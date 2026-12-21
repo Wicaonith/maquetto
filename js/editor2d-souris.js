@@ -1,0 +1,299 @@
+/* Éditeur 2D : souris (sélection, glisser, vue, dépôt depuis le catalogue) et clavier */
+(function () {
+  'use strict';
+  const S3D = window.S3D, U = S3D.U, M = S3D.Model, E = S3D.Editor;
+  const { OPEN_TOOLS, canvas, etat, view, mouse, keys, toS, toW, cancelTool, snapPoint, snapRoomCorner, hitTest, furnHandles } = E.base;
+  const { wallSnap, wallClick, wallKey, endDraft, finishRoom, updateGhost, openingClick, calibClick, closeDimInput, editDim } = E.base;
+
+  E.base.ecouter = function () {
+    canvas.addEventListener('pointerdown', onDown);
+    canvas.addEventListener('pointermove', onMove);
+    canvas.addEventListener('pointerup', onUp);
+    canvas.addEventListener('pointercancel', onUp);
+    canvas.addEventListener('pointerleave', () => {
+      mouse.inside = false;
+      etat.hover = null;
+      etat.ghost = null;
+      E.requestDraw();
+    });
+    canvas.addEventListener('wheel', onWheel, { passive: false });
+    canvas.addEventListener('dblclick', onDbl);
+    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+    canvas.addEventListener('dragover', onDragOver);
+    canvas.addEventListener('dragleave', () => {
+      etat.dropGhost = null;
+      E.requestDraw();
+    });
+    canvas.addEventListener('drop', onDrop);
+  };
+
+  function setMouse(e) {
+    const r = canvas.getBoundingClientRect();
+    mouse.sx = e.clientX - r.left;
+    mouse.sy = e.clientY - r.top;
+    mouse.w = toW(mouse.sx, mouse.sy);
+    mouse.inside = true;
+    keys.alt = e.altKey;
+  }
+  function startPan() {
+    etat.drag = { type: 'pan', sx: mouse.sx, sy: mouse.sy, ox: view.ox, oy: view.oy };
+    canvas.style.cursor = 'grabbing';
+  }
+  function onDown(e) {
+    S3D.activePane = '2d';
+    closeDimInput();
+    setMouse(e);
+    canvas.setPointerCapture(e.pointerId);
+    const p = mouse.w;
+    if (e.button === 2 && etat.draft) {
+      endDraft();
+      return;
+    }
+    if (e.button === 1 || e.button === 2 || keys.space) {
+      startPan();
+      return;
+    }
+    if (e.button !== 0) return;
+    if (E.tool === 'select') selectDown(p);
+    else if (E.tool === 'wall') wallClick(p);
+    else if (E.tool === 'room') {
+      if (etat.roomDraft && etat.roomDraft.click) finishRoom();
+      else {
+        const c = snapRoomCorner(p);
+        etat.roomDraft = { a: c, b: c, sx: mouse.sx, sy: mouse.sy, click: false };
+      }
+    } else if (OPEN_TOOLS[E.tool]) openingClick();
+    else if (E.tool === 'calib') calibClick(p);
+    E.requestDraw();
+  }
+
+  // ------------------------------------------------------------------ sélection : ce que l'on commence à glisser
+  function selectDown(p) {
+    const base = { moved: false, sx: mouse.sx, sy: mouse.sy }, poignee = poigneeSous(M.sel);
+    if (poignee) {
+      etat.drag = Object.assign(base, poignee);
+      return;
+    }
+    const hit = hitTest(p);
+    M.select(hit);
+    if (!hit || hit.kind === 'room') startPan();
+    else etat.drag = Object.assign(base, SAISIR[hit.kind](hit.id, p));
+  }
+  // poignée de l'objet déjà sélectionné, sous le curseur : bout de mur, coin ou rotation d'un meuble
+  function poigneeSous(sel) {
+    const near = (q) => Math.hypot(q.x - mouse.sx, q.y - mouse.sy) < 9;
+    const w = sel && sel.kind === 'wall' && M.wallById(sel.id), m = sel && sel.kind === 'furniture' && M.furnById(sel.id);
+    if (w) for (const end of ['a', 'b']) if (near(toS(w[end]))) {
+      const k = U.key(w[end]), refs = M.endpointsAt(new Set([k]));
+      return { type: 'node', refs, skipPts: new Set(refs), skipWalls: new Set(M.walls.filter((x) => U.key(x.a) === k || U.key(x.b) === k)) };
+    }
+    const h = m && furnHandles(m).find((x) => near(x.p));
+    if (!h) return null;
+    if (h.type === 'rotate') return { type: 'rotate', id: m.id };
+    const fix = U.add(m, U.rot({ x: (-h.sx * m.w) / 2, y: (-h.sy * m.d) / 2 }, U.rad(m.rot))); // coin opposé, qui ne bouge pas
+    return { type: 'resize', id: m.id, hx: h.sx, hy: h.sy, fix, w0: m.w, d0: m.d, h0: m.h };
+  }
+  const SAISIR = {
+    furniture: (id, p) => ({ type: 'furn', id, off: U.sub(M.furnById(id), p) }),
+    opening: (id) => ({ type: 'opening', id }),
+    wall: (id, p) => {
+      const w = M.wallById(id), j = M.derived.joints.get(w.id);
+      return { type: 'wall', refs: M.endpointsAt(M.chainKeys(w)).map((pt) => ({ pt, x: pt.x, y: pt.y })), n: j.n, p0: p, base: U.dot(w.a, j.n) };
+    },
+  };
+
+  // ------------------------------------------------------------------ glisser : une fonction par etat.drag.type ; grid : pas de la grille, 0 sans aimantation
+  const GLISSER = {
+    node(drag, p) {
+      const s = snapPoint(p, { skipPts: drag.skipPts, skipWalls: drag.skipWalls });
+      etat.snapInfo = s;
+      for (const pt of drag.refs) {
+        pt.x = s.x;
+        pt.y = s.y;
+      }
+    },
+    wall(drag, p, grid) {
+      let delta = U.dot(U.sub(p, drag.p0), drag.n);
+      if (grid) delta = U.snap(drag.base + delta, grid) - drag.base;
+      for (const r of drag.refs) {
+        r.pt.x = r.x + drag.n.x * delta;
+        r.pt.y = r.y + drag.n.y * delta;
+      }
+    },
+    furn(drag, p) {
+      const m = M.furnById(drag.id);
+      if (!m) return;
+      const q = U.add(p, drag.off), s = M.snapFurniture(m, q.x, q.y, { tol: Math.min(0.15, 12 / view.scale), free: keys.alt });
+      m.x = U.r3(s.x);
+      m.y = U.r3(s.y);
+      if (s.rot != null) m.rot = s.rot;
+    },
+    rotate(drag, p) {
+      const m = M.furnById(drag.id);
+      if (!m) return;
+      let a = U.deg(Math.atan2(p.y - m.y, p.x - m.x)) + 90;
+      if (!keys.alt) a = U.snap(a, 15);
+      m.rot = ((a % 360) + 360) % 360;
+    },
+    resize(drag, p, grid) {
+      const m = M.furnById(drag.id);
+      if (!m) return;
+      const r = U.rad(m.rot), u = { x: Math.cos(r), y: Math.sin(r) }, v = { x: -Math.sin(r), y: Math.cos(r) }, q = U.sub(p, drag.fix);
+      let nw = Math.max(0.05, drag.hx * U.dot(q, u)), nd = Math.max(0.02, drag.hy * U.dot(q, v));
+      if (grid) {
+        nw = Math.max(0.05, U.snap(nw, grid));
+        nd = Math.max(0.02, U.snap(nd, grid));
+      }
+      if (m.lock && drag.w0 > 0 && drag.d0 > 0) {
+        // proportions verrouillées : la poignée met tout le meuble à l'échelle, hauteur comprise
+        const k = Math.max(nw / drag.w0, nd / drag.d0);
+        nw = drag.w0 * k;
+        nd = drag.d0 * k;
+        m.h = U.r3(drag.h0 * k);
+      }
+      m.w = U.r3(nw);
+      m.d = U.r3(nd);
+      const c = U.add(drag.fix, U.add(U.mul(u, (drag.hx * nw) / 2), U.mul(v, (drag.hy * nd) / 2)));
+      m.x = U.r3(c.x);
+      m.y = U.r3(c.y);
+    },
+    // le long du mur le plus proche ; une porte s'ouvre du côté où passe le curseur
+    opening(drag, p, grid) {
+      const o = M.openingById(drag.id), w = o && (M.nearestWall(p, 0.7) || M.wallById(o.wall));
+      if (!w) return;
+      o.wall = w.id;
+      const d = M.wallDir(w), v = U.sub(p, w.a), pos = U.dot(v, d), t = U.dot(v, U.perp(d));
+      o.pos = grid ? U.snap(pos - o.w / 2, grid) + o.w / 2 : pos;
+      if (o.kind === 'door' && Math.abs(t) > w.t / 2 + 0.08) o.swing = t > 0 ? 1 : -1;
+    },
+  };
+  function onMove(e) {
+    setMouse(e);
+    const p = mouse.w;
+    if (etat.drag) {
+      if (etat.drag.type === 'pan') {
+        view.ox = etat.drag.ox + mouse.sx - etat.drag.sx;
+        view.oy = etat.drag.oy + mouse.sy - etat.drag.sy;
+        E.requestDraw();
+        return;
+      }
+      if (!etat.drag.moved && Math.hypot(mouse.sx - etat.drag.sx, mouse.sy - etat.drag.sy) < 4) return;
+      etat.drag.moved = true;
+      const st = M.state.settings;
+      GLISSER[etat.drag.type](etat.drag, p, st.snap && !keys.alt ? st.grid : 0);
+      M.touch();
+      return;
+    }
+    if (E.tool === 'select') {
+      etat.hover = hitTest(p);
+      canvas.style.cursor = etat.hover && etat.hover.kind !== 'room' ? 'move' : 'default';
+    } else if (E.tool === 'wall') etat.snapInfo = wallSnap(p);
+    else if (E.tool === 'room') {
+      if (etat.roomDraft) etat.roomDraft.b = snapRoomCorner(p);
+      else etat.snapInfo = snapRoomCorner(p);
+    } else if (OPEN_TOOLS[E.tool]) updateGhost(p);
+    else if (E.tool === 'calib') etat.snapInfo = { x: p.x, y: p.y };
+    M.emit('cursor', p);
+    E.requestDraw();
+  }
+  function onUp(e) {
+    if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
+    if (E.tool === 'room' && etat.roomDraft && !etat.roomDraft.click) {
+      if (Math.hypot(mouse.sx - etat.roomDraft.sx, mouse.sy - etat.roomDraft.sy) > 6) finishRoom();
+      else etat.roomDraft.click = true;
+    }
+    if (etat.drag) {
+      const d = etat.drag;
+      etat.drag = null;
+      etat.snapInfo = null;
+      canvas.style.cursor = E.tool === 'select' ? 'default' : 'crosshair';
+      if (d.type !== 'pan' && d.moved) M.commit();
+    }
+    E.requestDraw();
+  }
+  function onWheel(e) {
+    e.preventDefault();
+    setMouse(e);
+    const k = e.ctrlKey ? 0.012 : 0.0016;
+    E.zoom(Math.exp(-e.deltaY * k), mouse.sx, mouse.sy);
+  }
+  function onDbl(e) {
+    setMouse(e);
+    if (E.tool !== 'select') return;
+    const hit = etat.dimHits.find((h) => {
+      const l = U.rot({ x: mouse.sx - h.cx, y: mouse.sy - h.cy }, -h.angle);
+      return Math.abs(l.x) <= h.w / 2 + 3 && Math.abs(l.y) <= h.h / 2 + 3;
+    });
+    if (hit) editDim(hit);
+    else if (M.sel && M.sel.kind === 'room') M.emit('focusname');
+  }
+
+  // ------------------------------------------------------------------ dépôt depuis le catalogue
+  function onDragOver(e) {
+    if (!S3D.dragType) return;
+    e.preventDefault();
+    setMouse(e);
+    etat.dropGhost = { type: S3D.dragType, x: mouse.w.x, y: mouse.w.y };
+    E.requestDraw();
+  }
+  function onDrop(e) {
+    if (!S3D.dragType) return;
+    e.preventDefault();
+    setMouse(e);
+    etat.dropGhost = null;
+    E.place(S3D.dragType, mouse.w);
+    S3D.dragType = null;
+  }
+
+  // ------------------------------------------------------------------ clavier
+  E.handleKey = function (e) {
+    const k = e.key;
+    if (k === 'Alt') {
+      keys.alt = true;
+      return false;
+    }
+    if (k === ' ') {
+      keys.space = true;
+      e.preventDefault();
+      return true;
+    }
+    if (E.tool === 'wall' && etat.draft && wallKey(k)) return true;
+    if (k === 'Escape') {
+      if (etat.draft || etat.roomDraft || (etat.calib && etat.calib.pts.length)) {
+        cancelTool();
+        if (E.tool === 'calib') E.setTool('select');
+        M.emit('tool');
+      } else if (E.tool !== 'select') E.setTool('select');
+      else M.select(null);
+      E.requestDraw();
+      return true;
+    }
+    if (k === 'Delete' || k === 'Backspace') return M.removeSel();
+    const sel = M.sel, f = sel && sel.kind === 'furniture' ? M.furnById(sel.id) : null;
+    if ((k === 'r' || k === 'R') && f && !e.ctrlKey && !e.metaKey) {
+      f.rot = (((f.rot + (e.shiftKey ? -90 : 90)) % 360) + 360) % 360;
+      M.commit();
+      return true;
+    }
+    if (f && k.startsWith('Arrow')) {
+      const st = M.state.settings, s = (st.snap ? st.grid : 0.01) * (e.shiftKey ? 10 : 1);
+      f.x = U.r3(f.x + (k === 'ArrowLeft' ? -s : k === 'ArrowRight' ? s : 0));
+      f.y = U.r3(f.y + (k === 'ArrowUp' ? -s : k === 'ArrowDown' ? s : 0));
+      M.commit();
+      e.preventDefault();
+      return true;
+    }
+    if (!e.ctrlKey && !e.metaKey) {
+      const t = { v: 'select', m: 'wall', p: 'room' }[k.toLowerCase()];
+      if (t) {
+        E.setTool(t);
+        return true;
+      }
+    }
+    return false;
+  };
+  E.handleKeyUp = function (e) {
+    if (e.key === ' ') keys.space = false;
+    if (e.key === 'Alt') keys.alt = false;
+  };
+})();

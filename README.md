@@ -53,8 +53,8 @@ On peut aussi ouvrir `index.html` dans un navigateur.
 | `tools/` | Essai de l'application, notes de version, serveur local |
 | `vendor/` | [three.js](https://threejs.org), sous licence MIT |
 
-Dans `js/`, les fichiers `ui-*.js` sont les panneaux et les fenêtres, `formes-*.js` les dessins 3D des meubles et `cat-*.js` les listes de
-modèles. `reglages.js` contient ce que partagent les meubles réglables. L'ordre de chargement est dans `index.html`.
+Dans `js/`, les fichiers `editor2d*.js` sont le plan 2D, `ui-*.js` les panneaux et les fenêtres, `formes-*.js` les dessins 3D des meubles et
+`cat-*.js` les listes de modèles. `reglages.js` contient ce que partagent les meubles réglables. L'ordre de chargement est dans `index.html`.
 
 ### Publier une version
 

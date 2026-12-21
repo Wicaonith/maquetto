@@ -1,0 +1,264 @@
+/* Éditeur 2D : dessin du plan (fond, pièces, meubles, murs, ouvertures, cotes) */
+(function () {
+  'use strict';
+  const S3D = window.S3D, U = S3D.U, M = S3D.Model, C = S3D.Catalog, X = S3D.Tex, E = S3D.Editor;
+  const { ctx, etat, view, toS, toW, sortedFurniture } = E.base;
+  const ACCENT = '#0e8f7e', WALL = '#3c4452', WALL_HOVER = '#5a6578', INK = '#5a6270';
+
+  function polyPath(poly) {
+    for (let i = 0; i < poly.length; i++) {
+      const s = toS(poly[i]);
+      if (i) ctx.lineTo(s.x, s.y);
+      else ctx.moveTo(s.x, s.y);
+    }
+    ctx.closePath();
+  }
+  function rrect(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+  // étiquette centrée sur (sx, sy) ; o : bg, color, size, bold, angle. Rend sa taille à l'écran
+  function tag(text, sx, sy, o) {
+    o = o || {};
+    const size = o.size || 11;
+    ctx.save();
+    ctx.translate(sx, sy);
+    if (o.angle) ctx.rotate(o.angle);
+    ctx.font = (o.bold ? '600 ' : '') + size + 'px system-ui, -apple-system, "Segoe UI", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const tw = ctx.measureText(text).width, pad = 5, h = size + 6;
+    if (o.bg) {
+      ctx.fillStyle = o.bg;
+      rrect(-tw / 2 - pad, -h / 2, tw + pad * 2, h, 4);
+      ctx.fill();
+    } else {
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(251,250,247,0.92)';
+      ctx.lineJoin = 'round';
+      ctx.strokeText(text, 0, 0.5);
+    }
+    ctx.fillStyle = o.color || INK;
+    ctx.fillText(text, 0, 0.5);
+    ctx.restore();
+    return { w: tw + pad * 2, h };
+  }
+  const readable = (a) => {
+    while (a > Math.PI / 2 + 0.001) a -= Math.PI;
+    while (a <= -Math.PI / 2 + 0.001) a += Math.PI;
+    return a;
+  };
+
+  // ------------------------------------------------------------------ le plan, du fond vers le dessus
+  function drawBg() {
+    const bg = M.bg, img = M.bgImg;
+    if (!bg || !img) return;
+    ctx.save();
+    ctx.globalAlpha = bg.opacity == null ? 0.5 : bg.opacity;
+    const p = toS(bg);
+    ctx.drawImage(img, p.x, p.y, img.width * bg.mpp * view.scale, img.height * bg.mpp * view.scale);
+    ctx.restore();
+  }
+  function drawGrid() {
+    const s = view.scale, tl = toW(0, 0), br = toW(etat.W, etat.H), steps = [];
+    if (s * 0.1 >= 9) steps.push([0.1, 'rgba(60,70,90,0.05)']);
+    if (s * 0.5 >= 9) steps.push([0.5, 'rgba(60,70,90,0.08)']);
+    steps.push([s >= 9 ? 1 : 5, 'rgba(60,70,90,0.15)']);
+    ctx.lineWidth = 1;
+    for (const [st, col] of steps) {
+      ctx.strokeStyle = col;
+      ctx.beginPath();
+      for (let i = Math.ceil(tl.x / st); i <= Math.floor(br.x / st); i++) {
+        const x = Math.round(i * st * s + view.ox) + 0.5;
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, etat.H);
+      }
+      for (let i = Math.ceil(tl.y / st); i <= Math.floor(br.y / st); i++) {
+        const y = Math.round(i * st * s + view.oy) + 0.5;
+        ctx.moveTo(0, y);
+        ctx.lineTo(etat.W, y);
+      }
+      ctx.stroke();
+    }
+  }
+  // niveau inférieur en filigrane (repère pour aligner l'étage)
+  function drawBelow() {
+    const i = M.state.cur;
+    if (i < 1) return;
+    const lv = M.state.levels[i - 1], d = M.derivedOf(i - 1);
+    ctx.fillStyle = 'rgba(64,92,150,0.26)';
+    ctx.beginPath();
+    for (const w of lv.walls) {
+      const j = d.joints.get(w.id);
+      if (j) polyPath(j.poly);
+    }
+    ctx.fill();
+    ctx.save();
+    ctx.globalAlpha = 0.4;
+    for (const f of lv.furniture) {
+      const def = C.get(f.type);
+      if (!def || !def.fitLevel) continue;
+      drawFurn(f, def);
+    }
+    ctx.restore();
+  }
+  function drawRooms() {
+    for (const r of M.derived.rooms) {
+      const st = M.roomStyle(r);
+      ctx.beginPath();
+      polyPath(r.poly);
+      for (const h of r.holes) if (h.closed) polyPath(h.poly);
+      ctx.save();
+      ctx.globalAlpha = 0.62;
+      ctx.fillStyle = X.pattern(ctx, st.floor, st.floorColor, view.scale, view.ox, view.oy, st.floorRot);
+      ctx.fill('evenodd');
+      ctx.restore();
+    }
+  }
+  function drawFurn(f, def) {
+    const p = toS(f);
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate(U.rad(f.rot));
+    ctx.scale(view.scale, view.scale);
+    C.draw2d(ctx, f, 1 / view.scale, def);
+    ctx.restore();
+  }
+  function drawFurniture() {
+    for (const f of sortedFurniture()) {
+      const def = C.get(f.type);
+      ctx.save();
+      if (f.elev > 1.2) ctx.globalAlpha = 0.7;
+      drawFurn(f, def);
+      ctx.restore();
+    }
+  }
+  function drawWalls() {
+    const joints = M.derived.joints, sel = M.sel;
+    ctx.fillStyle = WALL;
+    ctx.beginPath();
+    for (const w of M.walls) {
+      const j = joints.get(w.id);
+      if (j) polyPath(j.poly);
+    }
+    ctx.fill();
+    const one = (id, col) => {
+      const j = joints.get(id);
+      if (!j) return;
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      polyPath(j.poly);
+      ctx.fill();
+    };
+    if (etat.hover && etat.hover.kind === 'wall' && E.tool === 'select' && !etat.drag) one(etat.hover.id, WALL_HOVER);
+    if (sel && sel.kind === 'wall') one(sel.id, ACCENT);
+  }
+  function drawOpening(o, w, isSel, isGhost) {
+    const j = M.derived.joints.get(w.id);
+    if (!j) return;
+    const c = toS({ x: w.a.x + j.d.x * o.pos, y: w.a.y + j.d.y * o.pos }), px = 1 / view.scale, t = w.t, hw = o.w / 2;
+    ctx.save();
+    ctx.translate(c.x, c.y);
+    ctx.rotate(Math.atan2(j.d.y, j.d.x));
+    ctx.scale(view.scale, view.scale);
+    ctx.fillStyle = isGhost ? 'rgba(255,255,255,0.92)' : '#ffffff';
+    ctx.fillRect(-hw, -t / 2 - px, o.w, t + 2 * px);
+    ctx.strokeStyle = isSel ? ACCENT : isGhost ? 'rgba(14,143,126,0.75)' : '#4d5868';
+    ctx.lineWidth = 1.3 * px;
+    if (o.kind === 'window' || o.kind === 'bay') vitrage(hw, t, px, isSel);
+    else if (o.kind === 'passage') passage(hw, t, px);
+    else porte(o, t, px);
+    ctx.restore();
+  }
+  // les trois se dessinent dans le repère de l'ouverture : centre en (0, 0), mur à l'horizontale, en mètres
+  function vitrage(hw, t, px, isSel) {
+    ctx.strokeRect(-hw, -t / 2, 2 * hw, t);
+    ctx.strokeStyle = isSel ? ACCENT : '#5b8fb9';
+    ctx.lineWidth = 2 * px;
+    segments([-hw, 0, hw, 0]);
+  }
+  function passage(hw, t, px) {
+    ctx.setLineDash([4 * px, 3 * px]);
+    segments([-hw, -t / 2, hw, -t / 2], [-hw, t / 2, hw, t / 2]);
+  }
+  function porte(o, t, px) {
+    const hw = o.w / 2, fr = o.frame > 0 ? Math.min(o.frame, o.w / 4) : 0, lw = o.w - 2 * fr; // battant = largeur hors tout moins l'encadrement
+    const hs = o.hinge === 'b' ? 1 : -1, sg = o.swing < 0 ? -1 : 1, hx = hs * (hw - fr);
+    segments([-hw, -t / 2, -hw, t / 2], [hw, -t / 2, hw, t / 2]);
+    ctx.lineWidth = 2 * px;
+    const th = U.rad(o.open != null ? U.clamp(o.open, 0, 180) : 90), sweep = Math.max(th, Math.PI / 2); // battant dessiné à son angle d'ouverture
+    segments([hx, 0, hx - hs * lw * Math.cos(th), sg * lw * Math.sin(th)]);
+    ctx.lineWidth = 1 * px;
+    ctx.setLineDash([3 * px, 3 * px]);
+    ctx.beginPath();
+    ctx.arc(hx, 0, lw, hs < 0 ? 0 : Math.PI, hs < 0 ? sg * sweep : Math.PI - sg * sweep, hs < 0 ? sg < 0 : sg > 0);
+    ctx.stroke();
+  }
+  // un seul trait fait de segments [x1, y1, x2, y2]
+  function segments(...liste) {
+    ctx.beginPath();
+    for (const [x1, y1, x2, y2] of liste) {
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+    }
+    ctx.stroke();
+  }
+  function drawOpenings() {
+    const sel = M.sel;
+    for (const o of M.openings) {
+      const w = M.wallById(o.wall);
+      if (w) drawOpening(o, w, sel && sel.kind === 'opening' && sel.id === o.id, false);
+    }
+  }
+  function drawDims() {
+    etat.dimHits = [];
+    if (!M.state.settings.showDims) return;
+    const s = view.scale, d = M.derived;
+    const put = (mid, n, dirAng, text, extra) => {
+      const p = toS(mid), a = readable(dirAng), cx = p.x + n.x * 13, cy = p.y + n.y * 13;
+      const box = tag(text, cx, cy, { angle: a, size: 10.5 });
+      etat.dimHits.push(Object.assign({ cx, cy, w: box.w, h: box.h, angle: a }, extra));
+    };
+    for (const r of d.rooms)
+      for (const run of r.runs) {
+        if (run.len * s < 38) continue;
+        put(U.mid(run.p0, run.p1), run.n, Math.atan2(run.dir.y, run.dir.x), U.fmt(run.len, 2), { run });
+      }
+    for (const w of M.walls) {
+      if (d.wallRooms.has(w.id)) continue;
+      const j = d.joints.get(w.id);
+      if (!j || j.L * s < 38) continue;
+      const off = (w.t / 2) * s;
+      put({ x: (w.a.x + w.b.x) / 2 + (j.n.x * off) / s, y: (w.a.y + w.b.y) / 2 + (j.n.y * off) / s }, j.n, Math.atan2(j.d.y, j.d.x), U.fmt(j.L, 2), { wall: w });
+    }
+  }
+  function drawRoomLabels() {
+    for (const r of M.derived.rooms) {
+      const b = U.bbox(r.inner);
+      if (b.w * view.scale < 54 || b.h * view.scale < 34) continue;
+      const st = M.roomStyle(r), p = toS(r.label);
+      if (st.name) {
+        tag(st.name, p.x, p.y - 8, { bold: true, size: 12.5, color: '#2c333d' });
+        tag(U.fmtArea(r.area), p.x, p.y + 9, { size: 11 });
+      } else tag(U.fmtArea(r.area), p.x, p.y, { size: 11 });
+    }
+  }
+
+  const drawPlan = () => {
+    drawBg();
+    drawGrid();
+    drawRooms();
+    drawBelow();
+    drawFurniture();
+    drawWalls();
+    drawOpenings();
+    drawDims();
+    drawRoomLabels();
+  };
+  Object.assign(E.base, { ACCENT, polyPath, tag, readable, segments, drawFurn, drawOpening, drawPlan });
+})();
