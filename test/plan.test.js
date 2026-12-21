@@ -342,7 +342,7 @@ test('au milieu de la pièce, un meuble suit la grille, ou rien si elle est coup
 test('un objet mural se tourne dos au mur, des quatre côtés', () => {
   rectangle(4, 3);
   M.commit();
-  const f = M.addFurniture(C.list().find((d) => d.wall).id, 2, 1.5);
+  const f = M.addFurniture('khigh', 2, 1.5, { w: 0.9, d: 0.5 });
   const e = 0.1 + f.d / 2 + 0.02;
   const vu = [[2, e], [4 - e, 1.5], [2, 3 - e], [e, 1.5]].map(([x, y]) => {
     const r = M.snapFurniture(f, x, y);
@@ -424,7 +424,7 @@ test('un objet mural se plaque à plat contre un mur en biais', () => {
   const w = M.addWall({ x: 0, y: 0 }, { x: 4, y: 4 }, { t: 0.2 });
   M.commit();
   M.state.settings.snap = false;
-  const f = M.addFurniture(C.list().find((d) => d.wall).id, 0, 0);
+  const f = M.addFurniture('khigh', 0, 0, { w: 0.9, d: 0.5 });
   for (const cote of [1, -1]) {
     const loin = (0.1 + f.d / 2 + 0.05) * cote * Math.SQRT1_2;
     const r = M.snapFurniture(f, 2 - loin, 2 + loin);
@@ -436,7 +436,7 @@ test('un mur n’attire rien au-delà de ses bouts', () => {
   M.addWall({ x: 2, y: 0 }, { x: 4, y: 0 }, { t: 0.2 });
   M.commit();
   M.state.settings.snap = false;
-  const f = M.addFurniture('box', 0, 0, { w: 0.4, d: 0.4 }), m = M.addFurniture(C.list().find((d) => d.wall).id, 0, 0);
+  const f = M.addFurniture('box', 0, 0, { w: 0.4, d: 0.4 }), m = M.addFurniture('khigh', 0, 0, { w: 0.9, d: 0.5 });
   for (const x of [0.5, 5.5]) {
     presque(M.snapFurniture(f, x, 0.35).y, 0.35, '', 1e-9);
     assert.equal(M.snapFurniture(m, x, 0.35).rot, null);

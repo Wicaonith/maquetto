@@ -14,7 +14,7 @@
     if (!c || typeof c !== 'object') return null;
     const n = (v, lo, hi, d) => (Number.isFinite(+v) && v !== null && v !== '' ? U.clamp(+v, lo, hi) : d);
     const hex = (v, d) => (/^#[0-9a-f]{6}$/i.test(v || '') ? v.toLowerCase() : d);
-    const base = C.list().find((d) => d.id === c.base) || C.list().find((d) => d.id === 'box');
+    const base = C.modele(c.base) || C.modele('box');
     const pieces = S3D.Assemblage.lire(c.pieces);
     return Object.assign({
       name: String(c.name || base.name).slice(0, 80), base: base.id,

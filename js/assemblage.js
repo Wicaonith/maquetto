@@ -6,7 +6,7 @@
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, T = window.THREE, C = S3D.Catalog;
-  const { def, SYM, mat, box, cyl } = C.atelier;
+  const { def, RETIRE, SYM, mat, box, cyl } = C.atelier;
   const A = (S3D.Assemblage = {});
   const FORMES = ['bloc', 'cylindre', 'cone', 'boule', 'coupe', 'niche'], MAX = 60, HEX = /^#[0-9a-f]{6}$/i;
   const borne = (v, lo, hi, d) => (typeof v === 'number' && Number.isFinite(v) ? U.r3(U.clamp(v, lo, hi)) : d);
@@ -149,5 +149,5 @@
       q('cylindre', 12, 92, 32, 0.5, 0.5, 14, SOMBRE), q('boule', 12, 84, 32, 5, 5, 5, SOMBRE), q('cylindre', 23, 28, 48, 1.5, 1.5, 18, R),
     ],
   };
-  def('m_arbrechat2', 'Arbre à chat à hamac, niche et rampe', 'maison', 0.5, 0.5, 1.06, Object.assign({ c1: P, c2: R }, A.definition(A.depuisClaude(A.ARBRE))));
+  def('m_arbrechat2', 'Arbre à chat à hamac, niche et rampe', RETIRE, 0.5, 0.5, 1.06, Object.assign({ c1: P, c2: R }, A.definition(A.depuisClaude(A.ARBRE))));
 })();

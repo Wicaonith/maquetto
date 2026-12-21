@@ -30,11 +30,11 @@ test('l’enseigne vient de la rubrique, ou de la marque pour le sport', () => {
   assert.equal(F.enseigne(nomme('Canapé 3 places')), 'Sans marque');
   assert.equal(F.enseigne(nomme('Ballon de gym DOMYOS 65')), 'Decathlon');
   assert.equal(F.enseigne(nomme('Tapis de yoga 173 × 61')), 'Sans marque');
-  assert.equal(F.enseigne(C.get('m_tv')), 'Meubles Alex');
 });
 
 test('un meuble sur mesure suit la forme dont il part, ou va partout', () => {
   assert.deepEqual(F.pieces({ custom: true, name: 'Le mien', base: 'sofa3' }), ['salon']);
+  assert.deepEqual(F.pieces({ custom: true, name: 'Le mien', base: 'm_tv' }), ['salon']);
   assert.equal(F.pieces({ custom: true, name: 'Le mien', base: 'box' }).length, F.PIECES.length);
   assert.equal(F.pieces({ custom: true, name: 'Le mien', base: 'disparu' }).length, F.PIECES.length);
   assert.equal(F.enseigne({ custom: true, name: 'Le mien', base: 'box' }), 'Mes meubles');

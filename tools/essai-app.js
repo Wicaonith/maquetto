@@ -15,7 +15,7 @@ const dansLaPage = async () => {
   const verifie = (ok, quoi) => ok || r.ennuis.push(quoi);
   verifie(S.View3D.ok, 'la vue 3D ne démarre pas');
   verifie(typeof window.require === 'undefined', 'la page a accès à Node');
-  const modeles = C.list();
+  const modeles = C.list().concat(C.retires());
   verifie(modeles.length > 100, 'le catalogue est vide ou incomplet');
   for (const d of modeles) {
     try {

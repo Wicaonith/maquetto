@@ -192,7 +192,7 @@
     row(zb + 0.015, zF - 0.02, (c, bw, bh, bd, m) => box(G, bd, bh, bw, x1 - 0.012 - bd / 2, t, c, m));
   };
 
-  // bibliothèque d'angle sous pente (chambre 1, sur le sol surélevé) : un corps contre le mur bas (au fond, côté -z) et un retour le long
+  // bibliothèque d'angle sous pente : un corps contre le mur bas (au fond, côté -z) et un retour le long
   // d'un mur de côté (o.opt.right, o.opt.left). Le dessus suit le rampant : o.opt.hb de haut au fond, h à l'avant du retour.
   const biblLay = (w, d, h, q) => {
     const hb = U.clamp(q.hb != null ? q.hb : 1.1, 0.2, h), pr = U.clamp(q.pr != null ? q.pr : 0.3, 0.12, Math.min(d, w / 2)), s = (h - hb) / d;

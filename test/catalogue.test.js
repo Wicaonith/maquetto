@@ -1,7 +1,7 @@
 // Chaque modèle du catalogue se construit, se dessine et tient dans les dimensions annoncées.
 'use strict';
 const { test } = require('node:test'), assert = require('node:assert/strict');
-const { C } = require('./outils.js');
+const { C, Lib } = require('./outils.js');
 const T = globalThis.THREE;
 
 const pose = (d) => ({ type: d.id, w: d.w, d: d.d, h: d.h });
@@ -20,6 +20,20 @@ test('chaque modèle a une rubrique, des dimensions et un symbole de plan', () =
   for (const c of C.cats) if (c.id !== 'perso') assert.ok(C.list().some((d) => d.cat === c.id), 'rubrique vide : ' + c.id);
 });
 
+test('les modèles retirés ne sont plus proposés, mais les plans et les meubles qui s’en servent restent entiers', () => {
+  const retires = C.retires(), proposes = new Set(C.list().map((d) => d.id));
+  assert.equal(retires.length, 44);
+  for (const d of retires) {
+    assert.ok(!proposes.has(d.id) && C.get(d.id) === d, d.id);
+    assert.equal(typeof C.atelier.SYM[d.sym], 'function', d.id);
+  }
+  Lib.importJSON(Lib.exportJSON([{ id: 'u_piano', name: 'Mon piano', base: 'm_piano', w: 0.9, d: 0.6, h: 0.9 }]));
+  const mien = C.get('u_piano');
+  assert.equal(mien.base, 'm_piano');
+  assert.equal(mien.build, C.get('m_piano').build);
+  assert.ok(C.customs().some((d) => d.id === 'u_piano'));
+});
+
 test('deux modèles ne peuvent pas porter le même identifiant', () => {
   const d = C.list()[0];
   assert.throws(() => C.atelier.def(d.id, 'Doublon', d.cat, 1, 1, 1), /deux fois/);
@@ -28,7 +42,7 @@ test('deux modèles ne peuvent pas porter le même identifiant', () => {
 test('chaque modèle se construit en 3D et se dessine sur le plan', () => {
   const appels = [];
   const ctx = new Proxy({}, { get: (o, k) => (k in o ? o[k] : (...a) => appels.push(...a.filter((x) => typeof x === 'number'))), set: (o, k, v) => ((o[k] = v), true) });
-  for (const d of C.list()) {
+  for (const d of C.list().concat(C.retires())) {
     const b = cadre(d);
     if (!d.hole) assert.ok([b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z].every(Number.isFinite), d.id);
     C.draw2d(ctx, pose(d), 0.01);

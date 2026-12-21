@@ -81,7 +81,6 @@
   const B = {}, SYM = {}; // constructeurs 3D et symboles de plan, remplis par formes-*.js et symboles.js
   C.cats = [
     { id: 'perso', name: 'Mes meubles' },
-    { id: 'maison', name: 'Meubles Alex' },
     { id: 'kallax', name: 'IKEA · KALLAX', fold: true },
     { id: 'ik_rang', name: 'IKEA · Rangements', fold: true },
     { id: 'ik_salon', name: 'IKEA · Salon', fold: true },
@@ -112,6 +111,7 @@
     { id: 'deco', name: 'Déco & luminaires' },
     { id: 'structure', name: 'Formes, escaliers' },
   ];
+  const RETIRE = 'retire'; // rubrique des modèles qui ne sont plus proposés (cat-retires.js)
   const defs = new Map();
   function def(id, name, cat, w, d, h, o) {
     if (defs.has(id)) throw new Error('Modèle déclaré deux fois : ' + id);
@@ -121,10 +121,13 @@
   const LIBELLES = { tissu: ['Tissu', 'Pieds'], table: ['Plateau', 'Pieds'], cuisine: ['Façades', 'Plan de travail'] };
 
   // ce qu'il faut pour dessiner et déclarer des modèles dans un fichier à part ; symboles.js, formes-*.js et gammes.js le complètent
-  C.atelier = { def, SYM, B, mat, glass, chrome, box, cyl, ball, rod, tube, legs, seeded, WHITE, WOOD, DARK, LIBELLES };
+  C.atelier = { def, RETIRE, SYM, B, mat, glass, chrome, box, cyl, ball, rod, tube, legs, seeded, WHITE, WOOD, DARK, LIBELLES };
 
   // ---------------------------------------------------------------- lecture
-  C.list = () => Array.from(defs.values());
+  C.list = () => Array.from(defs.values()).filter((d) => d.cat !== RETIRE);
+  C.retires = () => Array.from(defs.values()).filter((d) => d.cat === RETIRE);
+  // modèle déclaré, proposé ou retiré ; C.get cherche aussi parmi les meubles sur mesure
+  C.modele = (id) => defs.get(id) || null;
   // formes que Claude peut choisir pour l'import par photo : les modèles courants d'origine et, parmi les plus récents, un exemple de chaque silhouette
   // utile. Le relais (lib/claude-relais.js) refuse les listes de plus de 150 formes.
   const PHOTO = new Set(('canape_panoramique canape_chesterfield meridienne fauteuil_a_oreilles fauteuil_scandinave_en_bois pouf_coffre_carre pouf_poire tables_gigognes table_basse_a_tablette '

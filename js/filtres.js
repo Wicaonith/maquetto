@@ -8,7 +8,7 @@
     ['deco', 'Déco & luminaires'], ['enfant', 'Enfant'], ['jardin', 'Jardin & garage'], ['sport', 'Sport'], ['structure', 'Formes, escaliers'],
   ];
   // Pièce d'une rubrique, à défaut d'indice dans le nom du meuble. Rubriques d'enseigne : la fin de l'identifiant (ik_salon, ca_sdb…).
-  const RUBRIQUES = { kallax: 'rangement', rang: 'rangement', repas: 'cuisine', maison: 'rangement' };
+  const RUBRIQUES = { kallax: 'rangement', rang: 'rangement', repas: 'cuisine', retire: 'rangement' };
   // Le nom précise la rubrique : ces pièces la remplacent, la première règle qui convient l'emporte. Noms sans accents, en minuscules.
   const REGLES = [
     [/jardin|balcon|applaro|lacko|naterial|garage|etabli|armoire (haute|basse) resine/, ['jardin']],
@@ -52,7 +52,6 @@
   }
   function enseigne(d) {
     if (d.custom) return 'Mes meubles';
-    if (d.cat === 'maison') return C.cats.find((c) => c.id === 'maison').name;
     const nom = C.cats.find((c) => c.id === d.cat).name;
     return nom.includes(' · ') ? nom.split(' · ')[0] : DECATHLON.test(d.name) ? 'Decathlon' : 'Sans marque';
   }

@@ -34,8 +34,11 @@
     });
     frow('Nom', name);
     const basics = C.basics(), others = C.list().filter((d) => !d.basic && !d.hole);
+    // meuble parti d'un modèle retiré du catalogue : sa forme reste proposée, pour lui seul
+    const retire = C.retires().find((d) => d.id === s.base);
     const sel = el('select', null,
       compose ? el('option', { value: COMPOSE }, 'Composée de ' + compose.liste.length + ' pièces') : null,
+      retire ? el('option', { value: retire.id }, retire.name) : null,
       el('optgroup', { label: 'Formes simples' }, basics.map((d) => el('option', { value: d.id }, d.basic))),
       el('optgroup', { label: 'À partir d’un meuble du catalogue' }, others.map((d) => el('option', { value: d.id }, d.name))));
     sel.value = compose ? COMPOSE : s.base;

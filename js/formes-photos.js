@@ -1,4 +1,4 @@
-/* Maquetto — formes des « Meubles Alex », modélisées d’après photos */
+/* Maquetto — formes modélisées d’après photos, pour les modèles retirés du catalogue (cat-retires.js) */
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, C = S3D.Catalog;
