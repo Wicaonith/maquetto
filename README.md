@@ -17,6 +17,9 @@ Maquetto n'est affilié à aucune marque.
 
 ## L'application
 
+**[Télécharger la dernière version](https://github.com/Wicaonith/maquetto/releases/latest/download/Maquetto.exe)** (Windows, 105 Mo) ·
+[toutes les versions](https://github.com/Wicaonith/maquetto/releases)
+
 Un seul fichier, `Maquetto.exe`, à double-cliquer : rien à installer. L'ouverture prend une dizaine de secondes. Le programme n'est pas signé :
 au premier lancement, Windows peut demander une confirmation (« Informations complémentaires », puis « Exécuter quand même »).
 
