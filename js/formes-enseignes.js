@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, T = window.THREE;
-  const { FORMES, SYM, B, mat, chrome, box, cyl, tube, legs, body, ln, canape } = S3D.Catalog.atelier;
+  const { FORMES, SYM, B, mat, chrome, box, cyl, tube, legs, body, ln, canape, meubleVasque } = S3D.Catalog.atelier;
   const LITERIE = '#e9e6df', noir = () => mat('#141517', 0.2, 0.3), miroir = () => mat('#dfe7ea', 0.05, 0.9);
 
   // ---------------------------------------------------------------- salle de bain et chauffage
@@ -321,7 +321,7 @@
   };
 
   Object.assign(FORMES, {
-    vasque: (p) => ({ sym: 'vanity', labels: ['Façades'], build: (g, o) => vasque(g, o, p) }),
+    vasque: (p) => meubleVasque({ cols: (l) => (l > 1.1 ? 2 : 1), pose: p && p.sol ? 'socle' : 'mur', labels: ['Façades'] }, (g, o) => vasque(g, o, p), 'vanity'),
     toilette: () => ({ sym: 'wall', labels: ['Corps'], elev: 1.15, wall: true, build: toilette }),
     wc: (p) => ({ sym: 'toilet', build: (g, o) => wc(g, o, p) }),
     pontWC: () => ({ sym: 'cab', labels: ['Corps'], build: pontWC }),

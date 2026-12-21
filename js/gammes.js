@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, C = S3D.Catalog;
-  const { def, B, DARK, LIBELLES, casier, CASIERS, canape } = C.atelier;
+  const { def, B, DARK, LIBELLES, casier, CASIERS, canape, meubleVasque } = C.atelier;
 
   // Chaque ligne d'une gamme : nom, l, p, h (en cm), forme, couleur, options de forme, options du modèle.
   const FORMES = {
@@ -32,7 +32,9 @@
     stool: () => ({ sym: 'round', labels: ['Assise', 'Pieds'], build: B.stool }),
     kbase: () => ({ sym: 'cab', labels: LIBELLES.cuisine, c2: '#3b3e42', build: (g, o) => B.kbase(g, o) }),
     khigh: () => ({ sym: 'cab', elev: 1.45, wall: true, build: (g, o) => B.cabinet(g, o, { colW: 0.6, handleAt: 'bottom' }) }),
-    vanity: () => ({ sym: 'vanity', labels: ['Corps', 'Pieds'], build: B.vanity }),
+    vanity: () => meubleVasque({ cols: (l) => l / 0.45, mot: 'p', pose: 'pieds', pieds: true, labels: ['Corps', 'Pieds'] }, B.vanity, 'vanity'),
+    // meuble de salle de bain composé d'avance : p donne ses réglages de départ (formes-bain.js)
+    meubleVasque: (p) => meubleVasque(p),
     mirror: () => ({ sym: 'wall', labels: ['—', 'Cadre'], wall: true, elev: 0.1, build: B.mirror }),
     rug: () => ({ sym: 'rug', labels: ['Centre', 'Bordure'], flat: true, build: B.rug }),
     rugRound: () => ({ sym: 'rugRound', labels: ['Centre', 'Bordure'], flat: true, build: B.rugRound }),

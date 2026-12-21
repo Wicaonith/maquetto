@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const S3D = window.S3D, C = S3D.Catalog;
-  const { def, B, WOOD, DARK, LIBELLES, casier, CASIERS, canape } = C.atelier;
+  const { def, B, WOOD, DARK, LIBELLES, casier, CASIERS, canape, meubleVasque } = C.atelier;
   const cabinet = (p) => (g, o) => B.cabinet(g, o, p), SUR_PIEDS = { legs: 0.12, handle: false, colW: 0.55 }, BUFFET = { legs: 0.14, colW: 0.53, handleAt: 'top' };
 
   def('m_espalier', 'Espalier K-Sport : traction, dips et banc', 'sport', 1.0, 1.265, 2.2, { c1: '#1b1c1e', c2: '#d3151c', labels: ['Acier', 'Coussins'], sym: 'espalier', build: (g, o) => B.espalier(g, o, { bench: true }) });
@@ -47,7 +47,7 @@
 
   def('bathtub', 'Baignoire', 'sdb', 1.7, 0.75, 0.58, { c1: '#f6f6f4', sym: 'bath', build: B.bathtub });
   def('shower', 'Douche', 'sdb', 0.9, 0.9, 2.0, { c1: '#f6f6f4', labels: ['Receveur'], sym: 'shower', build: B.shower });
-  def('vanity', 'Meuble vasque', 'sdb', 0.8, 0.48, 0.85, { c1: WOOD, c2: DARK, labels: ['Corps', 'Pieds'], sym: 'vanity', build: B.vanity });
+  def('vanity', 'Meuble vasque', 'sdb', 0.8, 0.48, 0.85, Object.assign({ c1: WOOD, c2: DARK }, meubleVasque({ cols: (l) => l / 0.45, mot: 'p', pose: 'pieds', pieds: true, labels: ['Corps', 'Pieds'] }, B.vanity, 'vanity')));
   def('toilet', 'WC', 'sdb', 0.38, 0.68, 0.8, { c1: '#f6f6f4', sym: 'toilet', build: B.toilet });
   def('washer', 'Lave-linge', 'sdb', 0.6, 0.6, 0.85, { c1: '#f6f6f4', sym: 'washer', build: B.washer });
   def('mirror', 'Miroir', 'sdb', 0.6, 0.03, 0.9, { c1: '#e6eef2', c2: DARK, labels: ['—', 'Cadre'], elev: 1.0, wall: true, sym: 'wall', build: B.mirror });

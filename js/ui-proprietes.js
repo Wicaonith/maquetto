@@ -533,8 +533,9 @@
         }, { unit: p.unit, min: p.min, max: p.max });
         else if (p.type === 'interieur') interieurPanel(id, def, p);
         else if (p.type === 'choix') select(p.label, p.options, () => C.opt(F(), def)[p.k], (v) => {
+          const avant = C.opt(F(), def)[p.k];
           pset(p, p.options.find(([x]) => String(x) === v)[0]);
-          if (p.effet) p.effet(F(), v);
+          if (p.effet) p.effet(F(), v, avant);
         });
         else if (p.type === 'check') check(p.label, () => pget(p), (v) => pset(p, !!v));
         else if (p.type === 'num') num(p.label, () => pget(p), (v) => pset(p, v), { unit: p.unit, min: p.min, max: p.max }); // nombre brut (un angle en degrés), sans conversion en cm

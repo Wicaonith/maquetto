@@ -2,9 +2,9 @@
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, T = window.THREE;
-  const { gamme, FORMES, SYM, B, mat, chrome, box, cyl, tube, legs, body, ln, ell, couche, boule, lumiere, decale, miroir, forme, facadeFour, TEINTES } = S3D.Catalog.atelier;
+  const { gamme, FORMES, SYM, B, mat, chrome, box, cyl, tube, legs, body, ln, ell, couche, boule, lumiere, decale, miroir, forme, facadeFour, meubleVasque, TEINTES } = S3D.Catalog.atelier;
   const { BLANC, CHENE, CHENE_FONCE, NOYER, PIN, NOIR, BEIGE, GRAPHITE, TAUPE, SAUGE, CERAMIQUE } = TEINTES;
-  const cotes = [-1, 1], INOX = '#c9cdd1', PLAN = '#3b3e42';
+  const suspendu = { elev: 0.33, wall: true }, cotes = [-1, 1], INOX = '#c9cdd1', PLAN = '#3b3e42';
   const bois = (c) => mat(c, 0.6), tissu = (c, k) => mat(k ? U.shade(c, k) : c, 0.95), noir = () => mat('#141517', 0.2, 0.3), inox = (c) => mat(c || INOX, 0.35, 0.7), email = (c) => mat(c, 0.15);
   const verre = (m) => {
     m.material = S3D.glassMat();
@@ -495,9 +495,9 @@
     robot: forme('rect', ['Corps'], robot, pose),
     corbeille: forme('round', ['Coupe'], corbeille, pose),
     poubelle: forme('rect', ['Cuve', 'Couvercle'], B.poubelle, { c2: '#1d1e20' }),
-    doubleVasque: forme('doubleVasque', ['Meuble'], doubleVasque),
+    doubleVasque: () => meubleVasque({ vasques: 2, cols: () => 2 }, doubleVasque, 'doubleVasque'),
     lavaboColonne: forme('vanity', ['Céramique'], lavaboColonne),
-    laveMains: forme('vanity', ['Meuble'], laveMains),
+    laveMains: () => meubleVasque({ vasque: 'enc', cols: () => 1, mot: 'p', pose: 'socle' }, laveMains, 'vanity'),
     wcSuspendu: forme('toilet', ['Habillage'], wcSuspendu),
     bidet: forme('ilot', ['Céramique'], bidet),
     ilot: forme('ilot', ['Cuve'], ilot),
@@ -545,6 +545,9 @@
     ['Chaise coque', 47, 52, 82, 'coque', '#f2f1ed'], ['Chaise à accoudoirs', 58, 58, 82, 'coque', SAUGE, { bras: true }, { c2: NOIR }], ['Tabouret de bar à dossier', 44, 48, 100, 'tabouret', TAUPE, { assise: 0.68 }, { c2: NOIR }], ['Tabouret bas', 34, 34, 45, 'ovale', PIN], ['Chaise haute de bébé', 54, 60, 95, 'chaiseHaute', PIN], ['Banc à dossier', 140, 48, 88, 'bancDossier', CHENE], ["Banquette d'angle", 180, 140, 88, 'banquetteAngle', BEIGE],
   ]);
   gamme('g_', 'sdb', [
+    // meubles composés d'avance, à régler dans le panneau du meuble : voir formes-bain.js
+    ['Meuble vasque moulée 80 et miroir', 80, 46, 53, 'meubleVasque', CHENE, { vasque: 'enc', cols: () => 1, poignees: 'sans', miroir: 'lum' }, suspendu], ['Meuble 140 à deux vasques et miroirs ronds', 140, 48, 53, 'meubleVasque', SAUGE, { vasques: 2, vasque: 'ronde', cols: () => 2, metal: 'laiton', miroir: 'rond', plan: 'bois' }, suspendu],
+    ['Meuble vasque 95 avec colonne', 95, 46, 53, 'meubleVasque', BLANC, { vasque: 'enc', cols: () => 1, colonne: 'd', miroir: 'arm' }, suspendu], ['Plan de toilette bois 100, vasque noire', 100, 48, 53, 'meubleVasque', CHENE, { vasque: 'rect', email: 'noir', metal: 'noir', cols: () => 2, mot: 'n', plan: 'bois', robinet: 'mur' }, suspendu],
     ['Meuble double vasque', 120, 48, 86, 'doubleVasque', CHENE], ['Lavabo sur colonne', 60, 48, 85, 'lavaboColonne', CERAMIQUE], ['Lave-mains sur meuble', 42, 24, 84, 'laveMains', GRAPHITE],
     ['WC suspendu', 45, 72, 112, 'wcSuspendu', '#eceae5'], ['WC avec lave-mains', 37, 68, 90, 'wc', CERAMIQUE, { laveMains: true }], ['Bidet', 36, 54, 40, 'bidet', CERAMIQUE],
     ['Baignoire îlot', 170, 78, 58, 'ilot', CERAMIQUE], ["Baignoire d'angle", 140, 140, 58, 'bainAngle', CERAMIQUE], ['Petite baignoire', 140, 70, 57, 'bain', CERAMIQUE],

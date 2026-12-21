@@ -193,5 +193,5 @@
   // portes d'un rangement dessiné à l'origine par B.cabinet(…, p)
   CASIERS.portes = (p) => ({ cols: (w) => p.cols || w / (p.colW || 0.5), rangs: (h) => p.rows || h / 0.4, mot: (z) => (p.rows ? 'p' : 'g').repeat(z), poignees: p.handle === false ? 'sans' : 'barre', pose: p.legs ? 'pieds' : p.plinth ? 'socle' : 'sol', pieds: !!p.legs, socle: '#2b2d30' });
 
-  Object.assign(C.atelier, { EP, porte, battants, battantes, battantesPlan, casier, CASIERS });
+  Object.assign(C.atelier, { EP, porte, battants, battantes, battantesPlan, tiroir, casier, CASIERS });
 })();
