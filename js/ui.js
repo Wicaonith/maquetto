@@ -691,6 +691,16 @@
     C.draw2d(ctx, f, 1 / k, d);
     return cv.toDataURL();
   }
+  // les vignettes 3D ne se dessinent qu'à l'approche de l'écran : le catalogue en compte des centaines
+  const thumbWait = new Map();
+  const thumbWatch = new IntersectionObserver((seen) => {
+    for (const e of seen) if (e.isIntersecting && thumbWait.has(e.target)) {
+      thumbQueue.push(thumbWait.get(e.target));
+      thumbWait.delete(e.target);
+      thumbWatch.unobserve(e.target);
+    }
+    if (thumbQueue.length && !thumbRaf) thumbRaf = requestAnimationFrame(flushThumbs);
+  }, { root: $('catalog'), rootMargin: '300px' });
   function flushThumbs() {
     thumbRaf = 0;
     const q = thumbQueue;
@@ -714,8 +724,8 @@
       return;
     }
     img.src = icon2d(d);
-    thumbQueue.push({ img, d, k });
-    if (!thumbRaf) thumbRaf = requestAnimationFrame(flushThumbs);
+    thumbWait.set(img, { img, d, k });
+    thumbWatch.observe(img);
   }
   // emplacement libre le plus proche du centre de la vue : dans une pièce, sans chevaucher un autre meuble
   function freeSpot(def) {
@@ -834,6 +844,8 @@
   function renderCatalog() {
     const q = noAccent($('catSearch').value.trim()), root = $('catalog');
     root.textContent = '';
+    thumbWatch.disconnect();
+    thumbWait.clear();
     customSig = furnSig();
     for (const cat of C.cats) {
       let items = cat.id === 'perso' ? C.customs() : C.list().filter((d) => d.cat === cat.id);
@@ -1023,8 +1035,7 @@
     };
     im.src = url;
   });
-  const aiBases = () => C.list().filter((d) => !d.custom && !d.hole && ['salon', 'chambre', 'cuisine', 'sdb', 'deco', 'structure', 'sport'].includes(d.cat));
-  const aiBaseList = () => aiBases().map((d) => ({ id: d.id, name: d.name }));
+  const aiBaseList = () => C.photoBases().map((d) => ({ id: d.id, name: d.name }));
   // site en ligne avec relais (server.js) : la photo passe par le serveur, qui garde la clé
   async function aiRelay(url, kind, jpeg, hint) {
     let r;

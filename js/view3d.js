@@ -980,6 +980,7 @@
       renderer.setViewport(0, 0, cw, ch);
       renderer.setScissor(0, 0, cw, ch);
     }
+    if (visible) renderer.render(scene, camera); // les vignettes ont servi de brouillon sur la même toile : on remet la vue aussitôt
     needRender = true;
     return out;
   };
