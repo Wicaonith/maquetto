@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>Maquetto — mon appartement en plan 2D et en 3D</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="alternate icon" type="image/png" href="favicon.png">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header id="topbar">
+    <div class="brand">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21H3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 3v18M3 10.5h18" stroke="currentColor" stroke-width="1.2" opacity=".55"/></svg>
+      <span>Maquetto</span>
+    </div>
+    <input id="projName" class="proj-name" spellcheck="false" title="Nom du projet" aria-label="Nom du projet">
+    <div class="tb-group">
+      <button id="btnNew" title="Repartir d'un plan vide">Nouveau</button>
+      <button id="btnOpen" title="Ouvrir un fichier de projet (.json)">Ouvrir</button>
+      <button id="btnSave" title="Enregistrer le projet dans un fichier (Ctrl+S)">Enregistrer</button>
+      <div class="menu-wrap">
+        <button id="btnImages" title="Exporter une image">Images ▾</button>
+        <div id="menuImages" class="menu" hidden>
+          <button data-img="2d">Plan 2D (PNG)</button>
+          <button data-img="3d">Vue 3D (PNG)</button>
+        </div>
+      </div>
+    </div>
+    <div class="tb-group">
+      <button id="btnUndo" class="icon" title="Annuler (Ctrl+Z)" aria-label="Annuler">↶</button>
+      <button id="btnRedo" class="icon" title="Rétablir (Ctrl+Y)" aria-label="Rétablir">↷</button>
+    </div>
+    <div class="spacer"></div>
+    <div class="seg" id="viewSeg" role="group" aria-label="Affichage">
+      <button data-view="2d">Plan 2D</button>
+      <button data-view="split" class="on">2D + 3D</button>
+      <button data-view="3d">Vue 3D</button>
+    </div>
+    <button id="btnHelp" class="icon" title="Aide et raccourcis" aria-label="Aide">?</button>
+  </header>
+
+  <main id="app">
+    <aside id="left">
+      <section class="panel">
+        <h3>Construire</h3>
+        <div id="tools" class="tools"></div>
+      </section>
+      <section class="panel grow">
+        <h3>Meubles <button id="btnNewFurn" class="mini" title="Créer un meuble à vos mesures">＋ Créer</button> <button id="btnPhotoFurn" class="mini" title="Créer un meuble d’après une photo, avec Claude">＋ Photo</button></h3>
+        <input id="catSearch" type="search" placeholder="Rechercher un meuble…" aria-label="Rechercher un meuble">
+        <div id="catalog" class="catalog"></div>
+      </section>
+    </aside>
+
+    <section id="views" class="vsplit">
+      <div id="pane2d" class="pane">
+        <div id="levels" class="levels"></div>
+        <div class="pane-tools" id="tools2d">
+          <button data-z="out" title="Zoom arrière" aria-label="Zoom arrière">−</button>
+          <button data-z="in" title="Zoom avant" aria-label="Zoom avant">+</button>
+          <button data-z="fit" title="Cadrer tout le plan">Cadrer</button>
+        </div>
+      </div>
+      <div id="divider" title="Glisser pour redimensionner"></div>
+      <div id="pane3d" class="pane">
+        <div class="pane-tools" id="tools3d">
+          <div class="seg small" id="modeSeg">
+            <button data-mode="orbit" class="on" title="Tourner autour de la maquette">Maquette</button>
+            <button data-mode="walk" title="Se promener à hauteur d'yeux">Visite</button>
+          </div>
+          <select id="wallMode" title="Affichage des murs">
+            <option value="auto">Murs : coupe auto</option>
+            <option value="full">Murs : entiers</option>
+            <option value="low">Murs : bas (1 m)</option>
+          </select>
+          <select id="levelMode" title="Niveaux affichés" hidden>
+            <option value="upto">Jusqu'au niveau courant</option>
+            <option value="all">Tous les niveaux</option>
+            <option value="only">Niveau courant seul</option>
+          </select>
+          <button id="btnFit3d" title="Recadrer la vue">Recadrer</button>
+        </div>
+        <div id="walkHint" class="walk-hint" hidden>Flèches ou ZQSD pour avancer · glisser pour regarder · double-clic au sol pour s'y rendre · Échap pour quitter</div>
+      </div>
+    </section>
+
+    <aside id="right"><div id="props"></div></aside>
+    <button id="toggleLeft" class="side-toggle" type="button"></button>
+    <button id="toggleRight" class="side-toggle" type="button"></button>
+  </main>
+
+  <footer id="status">
+    <span id="hint"></span>
+    <span class="spacer"></span>
+    <span id="coords"></span>
+    <span id="areaTotal"></span>
+  </footer>
+
+  <div id="modal" class="modal" hidden></div>
+  <div id="toast" class="toast" hidden></div>
+  <input type="file" id="fileOpen" accept=".json,application/json" hidden>
+  <input type="file" id="fileBg" accept="image/*" hidden>
+
+  <script src="vendor/three.bundle.js"></script>
+  <script src="js/util.js"></script>
+  <script src="js/model.js"></script>
+  <script src="js/textures.js"></script>
+  <script src="js/catalog.js"></script>
+  <script src="js/biblio.js"></script>
+  <script src="js/editor2d.js"></script>
+  <script src="js/view3d.js"></script>
+  <script src="js/meuble-photo.js"></script>
+  <script src="js/cle-protegee.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

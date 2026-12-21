@@ -1,0 +1,188 @@
+/* Maquetto — utilitaires (géométrie 2D, formatage, DOM) */
+(function () {
+  'use strict';
+  const S3D = (window.S3D = window.S3D || {});
+  const U = (S3D.U = {});
+
+  U.uid = () => Math.random().toString(36).slice(2, 10);
+  U.clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  U.snap = (v, step) => (step > 0 ? Math.round(v / step) * step : v);
+  U.r3 = (v) => Math.round(v * 1000) / 1000;
+
+  // --- vecteurs ---
+  U.add = (a, b) => ({ x: a.x + b.x, y: a.y + b.y });
+  U.sub = (a, b) => ({ x: a.x - b.x, y: a.y - b.y });
+  U.mul = (a, k) => ({ x: a.x * k, y: a.y * k });
+  U.dot = (a, b) => a.x * b.x + a.y * b.y;
+  U.cross = (a, b) => a.x * b.y - a.y * b.x;
+  U.len = (a) => Math.hypot(a.x, a.y);
+  U.dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  U.norm = (a) => {
+    const l = Math.hypot(a.x, a.y) || 1;
+    return { x: a.x / l, y: a.y / l };
+  };
+  U.perp = (a) => ({ x: -a.y, y: a.x });
+  U.mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+  U.rot = (p, ang) => {
+    const c = Math.cos(ang), s = Math.sin(ang);
+    return { x: p.x * c - p.y * s, y: p.x * s + p.y * c };
+  };
+  U.key = (p) => Math.round(p.x * 1000) + ',' + Math.round(p.y * 1000);
+  U.angDiff = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+  U.rad = (deg) => (deg * Math.PI) / 180;
+  U.deg = (rad) => (rad * 180) / Math.PI;
+
+  // --- segments / droites ---
+  U.projSeg = (p, a, b) => {
+    const ab = U.sub(b, a), l2 = U.dot(ab, ab) || 1e-12;
+    const tRaw = U.dot(U.sub(p, a), ab) / l2;
+    const t = U.clamp(tRaw, 0, 1);
+    const pt = { x: a.x + ab.x * t, y: a.y + ab.y * t };
+    return { t, tRaw, pt, d: U.dist(p, pt) };
+  };
+  // intersection des droites p + t·r et q + u·s
+  U.lineInter = (p, r, q, s) => {
+    const rxs = U.cross(r, s);
+    if (Math.abs(rxs) < 1e-9) return null;
+    const t = U.cross(U.sub(q, p), s) / rxs;
+    return { x: p.x + r.x * t, y: p.y + r.y * t, t };
+  };
+  // intersection stricte de deux segments
+  U.segInter = (a, b, c, d) => {
+    const r = U.sub(b, a), s = U.sub(d, c), rxs = U.cross(r, s);
+    if (Math.abs(rxs) < 1e-9) return null;
+    const qp = U.sub(c, a);
+    const t = U.cross(qp, s) / rxs, u = U.cross(qp, r) / rxs;
+    if (t <= 0 || t >= 1 || u <= 0 || u >= 1) return null;
+    return { t, u, pt: { x: a.x + r.x * t, y: a.y + r.y * t } };
+  };
+
+  // --- polygones ---
+  U.area = (poly) => {
+    let s = 0;
+    for (let i = 0, n = poly.length; i < n; i++) {
+      const a = poly[i], b = poly[(i + 1) % n];
+      s += a.x * b.y - b.x * a.y;
+    }
+    return s / 2;
+  };
+  U.inPoly = (p, poly) => {
+    let inside = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const a = poly[i], b = poly[j];
+      if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) inside = !inside;
+    }
+    return inside;
+  };
+  U.centroid = (poly) => {
+    let cx = 0, cy = 0, s = 0;
+    for (let i = 0, n = poly.length; i < n; i++) {
+      const a = poly[i], b = poly[(i + 1) % n];
+      const k = a.x * b.y - b.x * a.y;
+      cx += (a.x + b.x) * k;
+      cy += (a.y + b.y) * k;
+      s += k;
+    }
+    if (Math.abs(s) < 1e-9) {
+      const n = poly.length || 1;
+      return { x: poly.reduce((t, p) => t + p.x, 0) / n, y: poly.reduce((t, p) => t + p.y, 0) / n };
+    }
+    return { x: cx / (3 * s), y: cy / (3 * s) };
+  };
+  U.distToPoly = (p, poly) => {
+    let m = Infinity;
+    for (let i = 0, n = poly.length; i < n; i++) m = Math.min(m, U.projSeg(p, poly[i], poly[(i + 1) % n]).d);
+    return m;
+  };
+  U.bbox = (pts) => {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const p of pts) {
+      if (p.x < x0) x0 = p.x;
+      if (p.y < y0) y0 = p.y;
+      if (p.x > x1) x1 = p.x;
+      if (p.y > y1) y1 = p.y;
+    }
+    return { x0, y0, x1, y1, w: x1 - x0, h: y1 - y0 };
+  };
+  // point « visuellement central » : le plus éloigné des bords
+  U.labelPoint = (poly, holes) => {
+    holes = holes || [];
+    const free = (p) => U.inPoly(p, poly) && !holes.some((h) => U.inPoly(p, h));
+    const dist = (p) => holes.reduce((m, h) => Math.min(m, U.distToPoly(p, h)), U.distToPoly(p, poly));
+    const c = U.centroid(poly);
+    let best = c, bestD = -1;
+    if (free(c)) bestD = dist(c) * 1.25;
+    const b = U.bbox(poly), N = 14;
+    for (let i = 0; i < N; i++)
+      for (let j = 0; j < N; j++) {
+        const p = { x: b.x0 + ((i + 0.5) / N) * b.w, y: b.y0 + ((j + 0.5) / N) * b.h };
+        if (!free(p)) continue;
+        const d = dist(p);
+        if (d > bestD) {
+          bestD = d;
+          best = p;
+        }
+      }
+    return best;
+  };
+
+  // --- formatage (français) ---
+  U.fmt = (v, dec = 2) => v.toLocaleString('fr-FR', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+  U.fmtM = (m) => U.fmt(m, 2) + ' m';
+  U.fmtArea = (a) => U.fmt(a, a < 10 ? 2 : 1) + ' m²';
+  U.cm = (m) => Math.round(m * 1000) / 10;
+
+  // --- couleurs ---
+  U.hexToRgb = (hex) => {
+    let h = String(hex || '#888888').replace('#', '');
+    if (h.length === 3) h = h.split('').map((c) => c + c).join('');
+    const n = parseInt(h, 16) || 0;
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  };
+  U.rgbToHex = (r, g, b) => '#' + [r, g, b].map((v) => U.clamp(Math.round(v), 0, 255).toString(16).padStart(2, '0')).join('');
+  U.mix = (a, b, t) => {
+    const A = U.hexToRgb(a), B = U.hexToRgb(b);
+    return U.rgbToHex(A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t, A[2] + (B[2] - A[2]) * t);
+  };
+  U.shade = (hex, amt) => (amt >= 0 ? U.mix(hex, '#ffffff', amt) : U.mix(hex, '#000000', -amt));
+  U.luma = (hex) => {
+    const [r, g, b] = U.hexToRgb(hex);
+    return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  };
+
+  // --- DOM ---
+  U.el = (tag, props, ...kids) => {
+    const e = document.createElement(tag);
+    if (props)
+      for (const k in props) {
+        const v = props[k];
+        if (k === 'class') e.className = v;
+        else if (k === 'style' && typeof v === 'object') Object.assign(e.style, v);
+        else if (k.startsWith('on') && typeof v === 'function') e.addEventListener(k.slice(2), v);
+        else if (k === 'html') e.innerHTML = v;
+        else if (k === 'value') e.value = v;
+        else if (v !== false && v != null) e.setAttribute(k, v === true ? '' : v);
+      }
+    for (const kid of kids.flat(3)) {
+      if (kid == null || kid === false) continue;
+      e.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+    }
+    return e;
+  };
+  U.download = (name, data, mime) => {
+    const a = document.createElement('a');
+    if (typeof data === 'string' && data.startsWith('data:')) a.href = data;
+    else a.href = URL.createObjectURL(new Blob([data], { type: mime || 'application/octet-stream' }));
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => {
+      if (a.href.startsWith('blob:')) URL.revokeObjectURL(a.href);
+      a.remove();
+    }, 500);
+  };
+  U.isTyping = (e) => {
+    const t = (e && e.target) || document.activeElement;
+    return !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
+  };
+})();

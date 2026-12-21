@@ -1,0 +1,886 @@
+/* Maquetto — modèle de données : niveaux, murs, ouvertures, meubles, pièces, historique */
+(function () {
+  'use strict';
+  const S3D = window.S3D, U = S3D.U;
+  const M = (S3D.Model = {});
+  const LS_KEY = 'simu3d.projet.v1';
+
+  const listeners = {};
+  M.on = (e, f) => {
+    (listeners[e] = listeners[e] || []).push(f);
+  };
+  M.emit = (e, d) => {
+    (listeners[e] || []).forEach((f) => f(d));
+  };
+
+  M.OPENINGS = {
+    // w = largeur hors tout, encadrement compris ; frame = largeur d'un montant de l'encadrement (porte de 83 dans 87)
+    door: { name: 'Porte', w: 0.87, h: 2.04, sill: 0, frame: 0.02 },
+    passage: { name: 'Passage libre', w: 0.9, h: 2.1, sill: 0 },
+    window: { name: 'Fenêtre', w: 1.2, h: 1.25, sill: 0.9 },
+    bay: { name: 'Baie vitrée', w: 1.8, h: 2.15, sill: 0 },
+  };
+  M.DEFAULT_ROOM = { name: '', floor: 'parquet', floorColor: '#c49a6c', floorRot: false };
+
+  const newLevel = (name, height) => ({ id: U.uid(), name, height, walls: [], openings: [], furniture: [], rooms: [] });
+  const defSettings = () => ({ wallHeight: 2.5, wallThickness: 0.15, wallColor: '#f4f1ea', slab: 0.2, grid: 0.05, snap: true, showDims: true });
+  M.blank = () => ({ app: 'simu3d', version: 1, name: 'Mon appartement', settings: defSettings(), levels: [newLevel('Rez-de-chaussée', 2.5)], cur: 0, custom: [] });
+
+  M.state = M.blank();
+  M.sel = null;
+  M.bgs = {}; // plans d'arrière-plan par niveau (hors historique)
+  M.bgImgs = {};
+  const EMPTY = { joints: new Map(), rooms: [], wallRooms: new Map() };
+  let derivedAll = [];
+
+  Object.defineProperties(M, {
+    level: { get: () => M.state.levels[M.state.cur] },
+    walls: { get: () => M.level.walls },
+    openings: { get: () => M.level.openings },
+    furniture: { get: () => M.level.furniture },
+    derived: { get: () => derivedAll[M.state.cur] || EMPTY },
+    bg: { get: () => M.bgs[M.level.id] || null },
+    bgImg: { get: () => M.bgImgs[M.level.id] || null },
+  });
+  M.derivedOf = (i) => derivedAll[i] || EMPTY;
+  M.levelBase = (i) => {
+    let y = 0;
+    for (let j = 0; j < i; j++) y += M.state.levels[j].height + M.state.settings.slab;
+    return y;
+  };
+
+  M.wallById = (id, lv) => (lv || M.level).walls.find((w) => w.id === id);
+  M.openingById = (id, lv) => (lv || M.level).openings.find((o) => o.id === id);
+  M.furnById = (id, lv) => (lv || M.level).furniture.find((f) => f.id === id);
+  M.wallDir = (w) => U.norm(U.sub(w.b, w.a));
+  M.wallLen = (w) => U.dist(w.a, w.b);
+
+  // ------------------------------------------------------------------
+  // Normalisation : fusion des extrémités, découpe aux jonctions en T / X
+  // ------------------------------------------------------------------
+  function normalizeLevel(lv) {
+    const EPS = 0.015, walls = lv.walls;
+    for (const w of walls) for (const e of ['a', 'b']) {
+      w[e].x = U.r3(w[e].x);
+      w[e].y = U.r3(w[e].y);
+    }
+    const pts = [];
+    for (const w of walls) for (const e of ['a', 'b']) {
+      const p = w[e];
+      let q = null;
+      for (const c of pts) if (Math.abs(c.x - p.x) < EPS && Math.abs(c.y - p.y) < EPS) {
+        q = c;
+        break;
+      }
+      if (q) {
+        p.x = q.x;
+        p.y = q.y;
+      } else pts.push({ x: p.x, y: p.y });
+    }
+    const drop = (pred) => {
+      for (let i = walls.length - 1; i >= 0; i--) if (pred(walls[i])) {
+        const id = walls[i].id;
+        walls.splice(i, 1);
+        lv.openings = lv.openings.filter((o) => o.wall !== id);
+      }
+    };
+    const split = (w, sp) => {
+      const L1 = U.dist(w.a, sp);
+      const nw = JSON.parse(JSON.stringify(w));
+      nw.id = U.uid();
+      nw.a = { x: sp.x, y: sp.y };
+      w.b = { x: sp.x, y: sp.y };
+      walls.splice(walls.indexOf(w) + 1, 0, nw);
+      for (const o of lv.openings) if (o.wall === w.id && o.pos > L1) {
+        o.wall = nw.id;
+        o.pos -= L1;
+      }
+    };
+    let guard = 0, again = true;
+    while (again && guard++ < 300) {
+      again = false;
+      drop((w) => U.dist(w.a, w.b) < 0.02);
+      search: for (const w of walls) {
+        const L = U.dist(w.a, w.b);
+        for (const o of walls) {
+          if (o === w) continue;
+          for (const e of ['a', 'b']) {
+            const p = o[e], pr = U.projSeg(p, w.a, w.b);
+            if (pr.d < EPS && pr.t * L > EPS && (1 - pr.t) * L > EPS) {
+              const sp = { x: U.r3(pr.pt.x), y: U.r3(pr.pt.y) }, k = U.key(p);
+              for (const x of walls) for (const ee of ['a', 'b']) if (U.key(x[ee]) === k) {
+                x[ee].x = sp.x;
+                x[ee].y = sp.y;
+              }
+              split(w, sp);
+              again = true;
+              break search;
+            }
+          }
+        }
+      }
+      if (again) continue;
+      cross: for (let i = 0; i < walls.length; i++) for (let j = i + 1; j < walls.length; j++) {
+        const a = walls[i], b = walls[j], r = U.segInter(a.a, a.b, b.a, b.b);
+        if (!r) continue;
+        const La = U.dist(a.a, a.b), Lb = U.dist(b.a, b.b);
+        if (r.t * La > EPS && (1 - r.t) * La > EPS && r.u * Lb > EPS && (1 - r.u) * Lb > EPS) {
+          const sp = { x: U.r3(r.pt.x), y: U.r3(r.pt.y) };
+          split(a, sp);
+          split(b, sp);
+          again = true;
+          break cross;
+        }
+      }
+    }
+    // doublons (mêmes extrémités)
+    const seen = new Map();
+    for (let i = 0; i < walls.length; i++) {
+      const w = walls[i], k1 = U.key(w.a), k2 = U.key(w.b), k = k1 < k2 ? k1 + '|' + k2 : k2 + '|' + k1;
+      const first = seen.get(k);
+      if (!first) {
+        seen.set(k, w);
+        continue;
+      }
+      const same = U.key(first.a) === k1, L = U.dist(w.a, w.b);
+      for (const o of lv.openings) if (o.wall === w.id) {
+        o.wall = first.id;
+        if (!same) o.pos = L - o.pos;
+      }
+      walls.splice(i--, 1);
+    }
+    const ids = new Set(walls.map((w) => w.id));
+    lv.openings = lv.openings.filter((o) => ids.has(o.wall));
+  }
+
+  // ------------------------------------------------------------------
+  // Raccords d'onglet entre murs → emprise polygonale de chaque mur
+  // ------------------------------------------------------------------
+  function computeJoints(walls) {
+    const joints = new Map(), nodes = new Map(), byId = new Map();
+    const push = (k, v) => {
+      if (!nodes.has(k)) nodes.set(k, []);
+      nodes.get(k).push(v);
+    };
+    for (const w of walls) {
+      const L = U.dist(w.a, w.b);
+      if (L < 1e-6) continue;
+      byId.set(w.id, w);
+      const d = { x: (w.b.x - w.a.x) / L, y: (w.b.y - w.a.y) / L }, n = { x: -d.y, y: d.x }, h = w.t / 2;
+      joints.set(w.id, {
+        d, n, L,
+        aL: { x: w.a.x + n.x * h, y: w.a.y + n.y * h },
+        aR: { x: w.a.x - n.x * h, y: w.a.y - n.y * h },
+        bL: { x: w.b.x + n.x * h, y: w.b.y + n.y * h },
+        bR: { x: w.b.x - n.x * h, y: w.b.y - n.y * h },
+        aN: 1, bN: 1, poly: null,
+      });
+      const ka = U.key(w.a), kb = U.key(w.b);
+      if (ka === kb) continue;
+      push(ka, { w, end: 'a', d, ang: Math.atan2(d.y, d.x), p: w.a });
+      push(kb, { w, end: 'b', d: { x: -d.x, y: -d.y }, ang: Math.atan2(-d.y, -d.x), p: w.b });
+    }
+    nodes.forEach((list) => {
+      const n = list.length;
+      for (const it of list) joints.get(it.w.id)[it.end + 'N'] = n;
+      if (n < 2) return;
+      list.sort((x, y) => x.ang - y.ang);
+      for (let i = 0; i < n; i++) {
+        const cur = list[i], nxt = list[(i + 1) % n];
+        let delta = nxt.ang - cur.ang;
+        if (delta <= 0) delta += Math.PI * 2;
+        if (delta < 0.12 || Math.abs(delta - Math.PI) < 0.02 || delta > Math.PI * 2 - 0.12) continue;
+        const p = cur.p;
+        const nc = { x: -cur.d.y, y: cur.d.x }, nn = { x: -nxt.d.y, y: nxt.d.x };
+        const p1 = { x: p.x + (nc.x * cur.w.t) / 2, y: p.y + (nc.y * cur.w.t) / 2 };
+        const p2 = { x: p.x - (nn.x * nxt.w.t) / 2, y: p.y - (nn.y * nxt.w.t) / 2 };
+        const hit = U.lineInter(p1, cur.d, p2, nxt.d);
+        if (!hit) continue;
+        if (U.dist(hit, p) > Math.max(cur.w.t, nxt.w.t) * 3) continue;
+        const P = { x: hit.x, y: hit.y };
+        const jc = joints.get(cur.w.id), jn = joints.get(nxt.w.id);
+        if (cur.end === 'a') jc.aL = P;
+        else jc.bR = P;
+        if (nxt.end === 'a') jn.aR = P;
+        else jn.bL = P;
+      }
+    });
+    joints.forEach((j, id) => {
+      const w = byId.get(id);
+      j.poly = [j.aR, j.bR];
+      if (j.bN >= 2) j.poly.push(w.b);
+      j.poly.push(j.bL, j.aL);
+      if (j.aN >= 2) j.poly.push(w.a);
+    });
+    return joints;
+  }
+
+  // plage autorisée pour le centre d'une ouverture de largeur donnée
+  function openingRange(w, width, joints) {
+    const j = joints.get(w.id), L = U.dist(w.a, w.b);
+    let mA = 0.02, mB = 0.02;
+    if (j) {
+      mA += Math.max(0, U.dot(U.sub(j.aL, w.a), j.d), U.dot(U.sub(j.aR, w.a), j.d));
+      mB += Math.max(0, L - U.dot(U.sub(j.bL, w.a), j.d), L - U.dot(U.sub(j.bR, w.a), j.d));
+    }
+    return { min: mA + width / 2, max: L - mB - width / 2, avail: L - mA - mB, L };
+  }
+  M.openingRange = (w, width) => openingRange(w, width, M.derived.joints);
+
+  function clampOpenings(lv, joints, shrink) {
+    const byId = new Map(lv.walls.map((w) => [w.id, w]));
+    for (const o of lv.openings) {
+      const w = byId.get(o.wall);
+      if (!w) continue;
+      o.sill = U.clamp(o.sill || 0, 0, Math.max(0, w.h - 0.4));
+      o.h = U.clamp(o.h, 0.2, Math.max(0.2, w.h - o.sill - 0.03));
+      let r = openingRange(w, o.w, joints);
+      if (shrink && r.avail < o.w) {
+        o.w = Math.max(0.2, Math.floor(r.avail * 100) / 100);
+        r = openingRange(w, o.w, joints);
+      }
+      o.pos = r.min <= r.max ? U.clamp(o.pos, r.min, r.max) : r.L / 2;
+    }
+  }
+
+  // ------------------------------------------------------------------
+  // Détection des pièces (faces du graphe planaire des murs)
+  // ------------------------------------------------------------------
+  function detectRooms(lv, joints) {
+    const nodes = new Map(), hes = [];
+    const list = (k) => {
+      if (!nodes.has(k)) nodes.set(k, []);
+      return nodes.get(k);
+    };
+    for (const w of lv.walls) {
+      const ka = U.key(w.a), kb = U.key(w.b);
+      if (ka === kb || !joints.has(w.id)) continue;
+      const h1 = { from: ka, to: kb, wall: w, dir: 1, ang: Math.atan2(w.b.y - w.a.y, w.b.x - w.a.x), p: w.a, used: false };
+      const h2 = { from: kb, to: ka, wall: w, dir: -1, ang: Math.atan2(w.a.y - w.b.y, w.a.x - w.b.x), p: w.b, used: false };
+      h1.twin = h2;
+      h2.twin = h1;
+      list(ka).push(h1);
+      list(kb).push(h2);
+      hes.push(h1, h2);
+    }
+    nodes.forEach((l) => l.sort((x, y) => x.ang - y.ang));
+    const rooms = [], others = [];
+    for (const start of hes) {
+      if (start.used) continue;
+      const loop = [];
+      let cur = start, guard = 0;
+      while (!cur.used && guard++ < 20000) {
+        cur.used = true;
+        loop.push(cur);
+        const out = nodes.get(cur.to), i = out.indexOf(cur.twin);
+        cur = out[(i - 1 + out.length) % out.length];
+      }
+      if (cur !== start) continue;
+      const poly = loop.map((h) => h.p), A = U.area(poly);
+      if (A > 0.25) rooms.push(makeRoom(loop, poly, joints));
+      else if (A < 1e-6) others.push({ loop, poly });
+    }
+    // îlots : murs ou pièces isolés au milieu d'une pièce → trous dans celle-ci
+    for (const o of others) {
+      const keys = new Set(o.loop.map((h) => h.from));
+      let host = null;
+      for (const r of rooms) {
+        if (r.keys.some((k) => keys.has(k))) continue;
+        if (!M.inRoom(o.poly[0], r)) continue;
+        if (!host || r.rawArea < host.rawArea) host = r;
+      }
+      if (!host) continue;
+      const foot = loopCorners(o.loop, joints), a = Math.abs(U.area(foot));
+      host.holes.push({ poly: o.poly, inner: foot, area: a, closed: Math.abs(U.area(o.poly)) > 0.25 });
+      for (const h of o.loop) host.edges.push({ wall: h.wall.id, side: h.dir > 0 ? 'L' : 'R' });
+    }
+    for (const r of rooms) if (r.holes.length) {
+      r.area = Math.max(0, r.rawArea - r.holes.reduce((s, h) => s + h.area, 0));
+      r.label = U.labelPoint(r.inner, r.holes.map((h) => h.inner).filter((p) => p.length > 2));
+    }
+    return rooms;
+  }
+
+  function loopCorners(loop, joints) {
+    const corner = (h, end) => {
+      const j = joints.get(h.wall.id);
+      return h.dir > 0 ? (end ? j.bL : j.aL) : end ? j.aR : j.bR;
+    };
+    const out = [];
+    for (const h of loop) for (const e of [0, 1]) {
+      const c = corner(h, e), l = out[out.length - 1];
+      if (!l || U.dist(l, c) > 0.001) out.push(c);
+    }
+    if (out.length > 1 && U.dist(out[0], out[out.length - 1]) <= 0.001) out.pop();
+    return out;
+  }
+  // point dans une pièce (hors îlots fermés)
+  M.inRoom = (p, r) => U.inPoly(p, r.poly) && !r.holes.some((h) => h.closed && U.inPoly(p, h.poly));
+
+  function makeRoom(loop, poly, joints) {
+    const corner = (h, end) => {
+      const j = joints.get(h.wall.id);
+      return h.dir > 0 ? (end ? j.bL : j.aL) : end ? j.aR : j.bR;
+    };
+    let inner = [];
+    for (const h of loop) for (const e of [0, 1]) {
+      const c = corner(h, e), l = inner[inner.length - 1];
+      if (!l || U.dist(l, c) > 0.001) inner.push(c);
+    }
+    if (inner.length > 1 && U.dist(inner[0], inner[inner.length - 1]) <= 0.001) inner.pop();
+    let area = U.area(inner);
+    if (!(area > 0.01) || inner.length < 3) {
+      inner = poly;
+      area = U.area(poly);
+    }
+    const n = loop.length;
+    let start = 0;
+    for (let i = 0; i < n; i++) if (U.angDiff(loop[i].ang, loop[(i - 1 + n) % n].ang) > 0.01) {
+      start = i;
+      break;
+    }
+    const groups = [];
+    let cur = null;
+    for (let k = 0; k < n; k++) {
+      const h = loop[(start + k) % n];
+      if (cur && U.angDiff(h.ang, cur.ang) <= 0.01) cur.hes.push(h);
+      else {
+        cur = { ang: h.ang, hes: [h] };
+        groups.push(cur);
+      }
+    }
+    const runs = groups.map((r) => {
+      const f = r.hes[0], l = r.hes[r.hes.length - 1];
+      const p0 = corner(f, 0), p1 = corner(l, 1), dir = { x: Math.cos(r.ang), y: Math.sin(r.ang) };
+      return { p0, p1, len: U.dist(p0, p1), dir, n: { x: -dir.y, y: dir.x }, kStart: f.from, kEnd: l.to, wallIds: r.hes.map((h) => h.wall.id) };
+    });
+    return {
+      poly, inner, area, rawArea: area, holes: [], keys: loop.map((h) => h.from), label: U.labelPoint(inner), runs, seed: null,
+      edges: loop.map((h) => ({ wall: h.wall.id, side: h.dir > 0 ? 'L' : 'R' })),
+      ceil: loop.reduce((m, h) => Math.max(m, h.wall.h), 0),
+    };
+  }
+
+  function computeLevel(lv, shrink) {
+    const joints = computeJoints(lv.walls);
+    clampOpenings(lv, joints, shrink);
+    const rooms = detectRooms(lv, joints);
+    for (const seed of lv.rooms) {
+      const r = rooms.find((x) => !x.seed && M.inRoom(seed, x));
+      if (r) r.seed = seed;
+    }
+    // une trémie n'est pas du plancher : sa surface est retirée de la pièce où elle se trouve
+    const C = S3D.Catalog;
+    if (C) for (const f of lv.furniture) {
+      const d = C.get(f.type);
+      if (!d || !d.hole) continue;
+      const r = rooms.find((x) => M.inRoom(f, x));
+      if (r) r.area = Math.max(0, r.area - f.w * f.d);
+    }
+    const wallRooms = new Map();
+    for (const r of rooms) for (const e of r.edges) {
+      if (!wallRooms.has(e.wall)) wallRooms.set(e.wall, {});
+      wallRooms.get(e.wall)[e.side] = r;
+    }
+    return { joints, rooms, wallRooms };
+  }
+
+  M.recompute = function (shrink) {
+    derivedAll = M.state.levels.map((lv) => computeLevel(lv, shrink));
+  };
+
+  // ------------------------------------------------------------------
+  // Historique / persistance
+  // ------------------------------------------------------------------
+  let hist = [], hi = -1;
+  function syncSeeds() {
+    M.state.levels.forEach((lv, i) => {
+      const keep = [];
+      for (const r of derivedAll[i].rooms) if (r.seed) {
+        r.seed.x = U.r3(r.label.x);
+        r.seed.y = U.r3(r.label.y);
+        keep.push(r.seed);
+      }
+      lv.rooms = keep;
+    });
+  }
+  function checkSel() {
+    const s = M.sel;
+    if (!s) return;
+    let ok = true;
+    if (s.kind === 'wall') ok = !!M.wallById(s.id);
+    else if (s.kind === 'opening') ok = !!M.openingById(s.id);
+    else if (s.kind === 'furniture') ok = !!M.furnById(s.id);
+    else if (s.kind === 'room') {
+      const r = M.roomAt(s);
+      ok = !!r;
+      if (r) {
+        s.x = r.label.x;
+        s.y = r.label.y;
+      }
+    }
+    if (!ok) {
+      M.sel = null;
+      M.emit('select');
+    }
+  }
+  function persist() {
+    try {
+      localStorage.setItem(LS_KEY, JSON.stringify({ state: M.state, bgs: M.bgs }));
+    } catch (e) {
+      try {
+        localStorage.setItem(LS_KEY, JSON.stringify({ state: M.state }));
+      } catch (e2) { /* stockage indisponible */ }
+    }
+  }
+  M.persist = persist;
+
+  // changement transitoire (pendant un glisser) : pas d'entrée d'historique
+  M.touch = function () {
+    M.recompute(false);
+    M.emit('change', { transient: true });
+  };
+  // changement validé
+  M.commit = function () {
+    M.state.levels.forEach(normalizeLevel);
+    M.recompute(true);
+    syncSeeds();
+    const j = JSON.stringify(M.state);
+    if (hist[hi] !== j) {
+      hist.length = hi + 1;
+      hist.push(j);
+      if (hist.length > 150) hist.shift();
+      hi = hist.length - 1;
+    }
+    persist();
+    checkSel();
+    M.emit('change', {});
+    M.emit('history');
+  };
+  function restoreAt(i) {
+    hi = i;
+    const before = M.state.cur;
+    M.state = JSON.parse(hist[hi]);
+    M.recompute(false);
+    persist();
+    checkSel();
+    if (M.state.cur !== before) M.emit('level');
+    M.emit('change', {});
+    M.emit('select');
+    M.emit('history');
+  }
+  M.undo = () => {
+    if (hi > 0) restoreAt(hi - 1);
+  };
+  M.redo = () => {
+    if (hi < hist.length - 1) restoreAt(hi + 1);
+  };
+  M.canUndo = () => hi > 0;
+  M.canRedo = () => hi < hist.length - 1;
+
+  M.select = function (sel) {
+    M.sel = sel || null;
+    M.emit('select');
+  };
+
+  function sanitize(st) {
+    const b = M.blank();
+    st.settings = Object.assign(b.settings, st.settings || {});
+    st.name = st.name || b.name;
+    st.custom = Array.isArray(st.custom) ? st.custom : [];
+    if (!Array.isArray(st.levels) || !st.levels.length) st.levels = b.levels;
+    for (const lv of st.levels) {
+      lv.id = lv.id || U.uid();
+      lv.name = lv.name || 'Niveau';
+      lv.height = lv.height || st.settings.wallHeight;
+      for (const k of ['walls', 'openings', 'furniture', 'rooms']) if (!Array.isArray(lv[k])) lv[k] = [];
+    }
+    st.cur = U.clamp(st.cur | 0, 0, st.levels.length - 1);
+    return st;
+  }
+  M.load = function (state, bgs) {
+    M.state = sanitize(state);
+    M.bgs = bgs || {};
+    M.bgImgs = {};
+    for (const id in M.bgs) loadBgImg(id);
+    M.sel = null;
+    hist = [];
+    hi = -1;
+    M.commit();
+    M.emit('load');
+    M.emit('level');
+    M.emit('select');
+  };
+  M.restore = function () {
+    try {
+      const raw = localStorage.getItem(LS_KEY);
+      if (!raw) return false;
+      const o = JSON.parse(raw);
+      if (!o || !o.state || !Array.isArray(o.state.levels)) return false;
+      M.load(o.state, o.bgs);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  };
+  M.exportJSON = () => JSON.stringify({ app: 'simu3d', version: 1, state: M.state, bgs: M.bgs });
+  M.importJSON = function (text) {
+    const o = JSON.parse(text);
+    const st = o && o.state ? o.state : o;
+    if (!st || !Array.isArray(st.levels)) throw new Error('Fichier non reconnu');
+    M.load(st, o.bgs);
+  };
+
+  function loadBgImg(id) {
+    const bg = M.bgs[id];
+    if (!bg) return;
+    const img = new Image();
+    img.onload = () => {
+      M.bgImgs[id] = img;
+      M.emit('change', { transient: true });
+    };
+    img.src = bg.src;
+  }
+  M.setBg = function (bg) {
+    const id = M.level.id;
+    if (bg) {
+      M.bgs[id] = bg;
+      loadBgImg(id);
+    } else {
+      delete M.bgs[id];
+      delete M.bgImgs[id];
+    }
+    persist();
+    M.emit('change', { transient: true });
+    M.emit('select');
+  };
+
+  // ------------------------------------------------------------------
+  // Niveaux (étages)
+  // ------------------------------------------------------------------
+  M.setLevel = function (i) {
+    i = U.clamp(i, 0, M.state.levels.length - 1);
+    if (i === M.state.cur) return;
+    M.state.cur = i;
+    M.sel = null;
+    persist();
+    M.emit('level');
+    M.emit('change', {});
+    M.emit('select');
+  };
+  M.addLevel = function (mode) {
+    const s = M.state, src = M.level, d = M.derived;
+    const lv = newLevel('Étage ' + s.levels.length, s.settings.wallHeight);
+    if (mode !== 'empty') for (const w of src.walls) {
+      const wr = d.wallRooms.get(w.id) || {};
+      const ext = !!wr.L !== !!wr.R;
+      if (mode === 'all' || ext) lv.walls.push(Object.assign(JSON.parse(JSON.stringify(w)), { id: U.uid(), h: lv.height, colorL: s.settings.wallColor, colorR: s.settings.wallColor }));
+    }
+    s.levels.push(lv);
+    s.cur = s.levels.length - 1;
+    M.sel = null;
+    M.commit();
+    M.emit('level');
+    M.emit('select');
+  };
+  M.removeLevel = function (i) {
+    const s = M.state;
+    if (s.levels.length < 2) return;
+    const lv = s.levels[i];
+    delete M.bgs[lv.id];
+    delete M.bgImgs[lv.id];
+    s.levels.splice(i, 1);
+    s.cur = U.clamp(s.cur > i ? s.cur - 1 : s.cur, 0, s.levels.length - 1);
+    M.sel = null;
+    M.commit();
+    M.emit('level');
+    M.emit('select');
+  };
+  M.setLevelHeight = function (h) {
+    const lv = M.level, old = lv.height;
+    lv.height = h;
+    for (const w of lv.walls) if (Math.abs(w.h - old) < 0.001) w.h = h;
+  };
+
+  // ------------------------------------------------------------------
+  // Requêtes
+  // ------------------------------------------------------------------
+  M.roomAt = (p) => M.derived.rooms.find((r) => M.inRoom(p, r)) || null;
+  M.selRoom = () => (M.sel && M.sel.kind === 'room' ? M.roomAt(M.sel) : null);
+  M.roomStyle = (room) => (room && room.seed) || M.DEFAULT_ROOM;
+  M.ensureSeed = function (room) {
+    if (!room.seed) {
+      room.seed = Object.assign({ x: U.r3(room.label.x), y: U.r3(room.label.y) }, M.DEFAULT_ROOM);
+      M.level.rooms.push(room.seed);
+    }
+    return room.seed;
+  };
+  M.wallSideRoom = (wallId, side) => (M.derived.wallRooms.get(wallId) || {})[side] || null;
+  // pièce « hors surface » (balcon, terrasse, gaine) : pas de plafond, pas comptée dans les totaux
+  M.isExt = (r) => !!(r && r.seed && r.seed.ext);
+  M.totalArea = (i) => M.derivedOf(i == null ? M.state.cur : i).rooms.reduce((s, r) => s + (M.isExt(r) ? 0 : r.area), 0);
+
+  M.nearestWall = function (p, maxD) {
+    let best = null, bd = maxD;
+    for (const w of M.walls) {
+      const pr = U.projSeg(p, w.a, w.b);
+      if (pr.d < bd) {
+        bd = pr.d;
+        best = w;
+      }
+    }
+    return best;
+  };
+
+  // ensemble des nœuds d'une file de murs alignés (pour déplacer un pan de mur entier)
+  M.chainKeys = function (w0) {
+    const d0 = M.wallDir(w0), walls = new Set([w0]), keys = new Set(), queue = [w0];
+    while (queue.length) {
+      const w = queue.pop();
+      for (const e of ['a', 'b']) {
+        const k = U.key(w[e]);
+        keys.add(k);
+        for (const o of M.walls) {
+          if (walls.has(o)) continue;
+          if (U.key(o.a) !== k && U.key(o.b) !== k) continue;
+          if (Math.abs(U.cross(M.wallDir(o), d0)) < 0.02) {
+            walls.add(o);
+            queue.push(o);
+          }
+        }
+      }
+    }
+    return keys;
+  };
+  M.endpointsAt = function (keys) {
+    const refs = [];
+    for (const w of M.walls) for (const e of ['a', 'b']) if (keys.has(U.key(w[e]))) refs.push(w[e]);
+    return refs;
+  };
+
+  M.furnCorners = function (f, x, y, rot) {
+    if (x == null) x = f.x;
+    if (y == null) y = f.y;
+    const r = U.rad(rot == null ? f.rot : rot), c = Math.cos(r), s = Math.sin(r), hw = f.w / 2, hd = f.d / 2;
+    return [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]].map(([lx, ly]) => ({ x: x + lx * c - ly * s, y: y + lx * s + ly * c }));
+  };
+
+  // aimantation d'un meuble : grille + plaquage contre les murs
+  M.snapFurniture = function (f, x, y, opts) {
+    opts = opts || {};
+    const st = M.state.settings, res = { x, y, rot: null };
+    if (opts.free) return res;
+    const tol = opts.tol || 0.12;
+    if (st.snap) {
+      res.x = U.snap(x, st.grid);
+      res.y = U.snap(y, st.grid);
+    }
+    const def = S3D.Catalog && S3D.Catalog.get(f.type);
+    let rot = f.rot;
+    if (def && def.wall) {
+      // objets muraux : s'orientent dos au mur le plus proche
+      let best = null, bd = 0.35;
+      for (const w of M.walls) {
+        const pr = U.projSeg(res, w.a, w.b);
+        if (pr.tRaw < 0 || pr.tRaw > 1) continue;
+        const gap = pr.d - w.t / 2 - f.d / 2;
+        if (Math.abs(gap) < bd) {
+          bd = Math.abs(gap);
+          best = { w, pr };
+        }
+      }
+      if (best) {
+        const n = U.perp(M.wallDir(best.w));
+        const side = U.dot(U.sub(res, best.w.a), n) >= 0 ? 1 : -1;
+        rot = U.deg(Math.atan2(-n.x * side, n.y * side));
+        res.rot = Math.round(rot * 100) / 100;
+      }
+    }
+    const used = new Set();
+    for (let pass = 0; pass < 2; pass++) {
+      const cs = M.furnCorners(f, res.x, res.y, rot);
+      let best = null;
+      for (const w of M.walls) {
+        if (used.has(w)) continue;
+        const d = M.wallDir(w), n = U.perp(d), L = M.wallLen(w);
+        const side = U.dot(U.sub(res, w.a), n) >= 0 ? 1 : -1;
+        const nn = U.mul(n, side);
+        let gap = Infinity, smin = Infinity, smax = -Infinity;
+        for (const c of cs) {
+          const v = U.sub(c, w.a);
+          gap = Math.min(gap, U.dot(v, nn) - w.t / 2);
+          const sc = U.dot(v, d);
+          smin = Math.min(smin, sc);
+          smax = Math.max(smax, sc);
+        }
+        if (smax < 0 || smin > L) continue;
+        if (Math.abs(gap) < 1e-5) {
+          used.add(w);
+          continue;
+        }
+        if (Math.abs(gap) < tol && (!best || Math.abs(gap) < Math.abs(best.gap))) best = { gap, nn, w };
+      }
+      if (!best) break;
+      res.x -= best.nn.x * best.gap;
+      res.y -= best.nn.y * best.gap;
+      used.add(best.w);
+    }
+    return res;
+  };
+
+  // ------------------------------------------------------------------
+  // Éditions
+  // ------------------------------------------------------------------
+  // met tout le plan à l'échelle, tous niveaux confondus : murs, positions, escaliers et blocs de structure.
+  // Les meubles et les ouvertures gardent leurs dimensions, seule leur position suit.
+  M.rescale = function (k) {
+    if (!(k > 0) || !isFinite(k) || Math.abs(k - 1) < 1e-6) return false;
+    const C = S3D.Catalog;
+    for (const lv of M.state.levels) {
+      for (const w of lv.walls) for (const e of ['a', 'b']) {
+        w[e].x *= k;
+        w[e].y *= k;
+      }
+      for (const o of lv.openings) o.pos *= k;
+      for (const f of lv.furniture) {
+        const d = C.get(f.type);
+        f.x = U.r3(f.x * k);
+        f.y = U.r3(f.y * k);
+        if (d && d.arch) {
+          f.w = U.r3(f.w * k);
+          f.d = U.r3(f.d * k);
+        }
+      }
+      for (const s of lv.rooms) {
+        s.x *= k;
+        s.y *= k;
+      }
+      const bg = M.bgs[lv.id];
+      if (bg) {
+        bg.x *= k;
+        bg.y *= k;
+        bg.mpp *= k;
+      }
+    }
+    M.commit();
+    return true;
+  };
+  M.addWall = function (a, b, opts) {
+    const s = M.state.settings;
+    const w = Object.assign({ id: U.uid(), a: { x: a.x, y: a.y }, b: { x: b.x, y: b.y }, t: s.wallThickness, h: M.level.height, colorL: s.wallColor, colorR: s.wallColor }, opts || {});
+    M.walls.push(w);
+    return w;
+  };
+  M.addOpening = function (wall, kind, pos, opts) {
+    const d = M.OPENINGS[kind] || M.OPENINGS.door;
+    const o = Object.assign({ id: U.uid(), wall: wall.id, kind, pos, w: d.w, h: d.h, sill: d.sill, hinge: 'a', swing: 1 }, kind === 'door' && d.frame ? { frame: d.frame } : null, opts || {});
+    M.openings.push(o);
+    return o;
+  };
+  M.addOpeningAt = function (p, kind, opts) {
+    const w = M.nearestWall(p, 0.6);
+    if (!w) return null;
+    return M.addOpening(w, kind, U.dot(U.sub(p, w.a), M.wallDir(w)), opts);
+  };
+  M.addFurniture = function (type, x, y, opts) {
+    const def = S3D.Catalog.get(type);
+    if (!def) return null;
+    // un modèle de la bibliothèque est copié dans le plan : son fichier reste complet
+    if (def.custom && !M.state.custom.some((c) => c.id === type)) M.state.custom.push(Object.assign({}, S3D.Catalog.customModel(type)));
+    const f = Object.assign({ id: U.uid(), type, x: U.r3(x), y: U.r3(y), rot: 0, w: def.w, d: def.d, h: def.h, elev: def.elev || 0, color: def.c1, color2: def.c2 }, opts || {});
+    if (def.fitLevel && !(opts && opts.h)) f.h = U.r3(M.level.height + M.state.settings.slab);
+    M.furniture.push(f);
+    return f;
+  };
+  M.removeSel = function () {
+    const s = M.sel, lv = M.level;
+    if (!s) return false;
+    if (s.kind === 'wall') {
+      lv.walls = lv.walls.filter((w) => w.id !== s.id);
+      lv.openings = lv.openings.filter((o) => o.wall !== s.id);
+    } else if (s.kind === 'opening') lv.openings = lv.openings.filter((o) => o.id !== s.id);
+    else if (s.kind === 'furniture') lv.furniture = lv.furniture.filter((f) => f.id !== s.id);
+    else return false;
+    M.sel = null;
+    M.commit();
+    M.emit('select');
+    return true;
+  };
+  M.duplicateSel = function () {
+    const s = M.sel;
+    if (!s) return;
+    if (s.kind === 'furniture') {
+      const f = M.furnById(s.id);
+      if (!f) return;
+      const c = Object.assign(JSON.parse(JSON.stringify(f)), { id: U.uid(), x: f.x + 0.3, y: f.y + 0.3 });
+      M.furniture.push(c);
+      M.sel = { kind: 'furniture', id: c.id };
+    } else if (s.kind === 'opening') {
+      const o = M.openingById(s.id);
+      if (!o) return;
+      const c = Object.assign(JSON.parse(JSON.stringify(o)), { id: U.uid(), pos: o.pos + o.w + 0.2 });
+      M.openings.push(c);
+      M.sel = { kind: 'opening', id: c.id };
+    } else return;
+    M.commit();
+    M.emit('select');
+  };
+  M.paintRoom = function (room, color) {
+    for (const e of room.edges) {
+      const w = M.wallById(e.wall);
+      if (w) w['color' + e.side] = color;
+    }
+  };
+  // ---- longueurs saisies au clavier
+  // Un bout de mur glisse le long de sa direction ; les murs qui en partent dans une autre direction suivent
+  // en bloc (avec leur prolongement), si bien qu'un plan d'équerre le reste.
+  function slideNode(key, dir, delta) {
+    const keys = new Set([key]);
+    for (const w of M.walls) {
+      if (U.key(w.a) !== key && U.key(w.b) !== key) continue;
+      if (Math.abs(U.cross(M.wallDir(w), dir)) < 0.05) continue;
+      M.chainKeys(w).forEach((k) => keys.add(k));
+    }
+    for (const p of M.endpointsAt(keys)) {
+      p.x += dir.x * delta;
+      p.y += dir.y * delta;
+    }
+  }
+  // le bout qui bouge est celui de droite / du bas ; « other » choisit l'autre
+  const movesStart = (dir, other) => dir.x + dir.y < -1e-6 !== !!other;
+
+  // longueur d'axe d'un mur (d'un nœud à l'autre, au milieu de l'épaisseur)
+  M.setWallLength = function (w, len, other) {
+    const delta = len - M.wallLen(w), d = M.wallDir(w);
+    if (Math.abs(delta) < 0.0005) return;
+    if (movesStart(d, other)) slideNode(U.key(w.a), U.mul(d, -1), delta);
+    else slideNode(U.key(w.b), d, delta);
+  };
+  // cote intérieure d'un côté de pièce, de face de mur à face de mur
+  M.setRunLength = function (run, newLen, other) {
+    const delta = newLen - run.len;
+    if (Math.abs(delta) < 0.0005) return;
+    if (movesStart(run.dir, other)) slideNode(run.kStart, U.mul(run.dir, -1), delta);
+    else slideNode(run.kEnd, run.dir, delta);
+  };
+  // le côté de pièce auquel appartient une face de mur (null côté extérieur)
+  M.wallRun = function (wallId, side) {
+    const r = M.wallSideRoom(wallId, side), w = M.wallById(wallId);
+    if (!r || !w) return null;
+    const d = M.wallDir(w), s = side === 'L' ? 1 : -1;
+    return r.runs.find((run) => run.wallIds.includes(wallId) && U.dot(run.dir, d) * s > 0) || null;
+  };
+  // écart d'un mur à l'horizontale ou à la verticale la plus proche, en mètres sur sa longueur
+  M.wallSkew = function (w) {
+    return Math.min(Math.abs(w.b.x - w.a.x), Math.abs(w.b.y - w.a.y));
+  };
+  // remet un mur à l'horizontale ou à la verticale en déplaçant un seul de ses bouts
+  M.squareWall = function (w, other) {
+    const d = M.wallDir(w), mv = movesStart(d, other) ? w.a : w.b, fix = mv === w.a ? w.b : w.a;
+    const horiz = Math.abs(d.x) >= Math.abs(d.y), x = fix.x, y = fix.y;
+    for (const p of M.endpointsAt(new Set([U.key(mv)]))) {
+      if (horiz) p.y = y;
+      else p.x = x;
+    }
+  };
+})();
