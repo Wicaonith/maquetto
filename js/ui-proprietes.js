@@ -417,13 +417,26 @@
       x.opt = Object.assign({}, x.opt, { [p.k]: l });
     };
     sect(X.titre);
-    if (tout.length) larg.forEach((l, i) => select(X.colonne + ' ' + (i + 1) + ' (' + Math.round(l * 100) + ' cm)', [...tout, ['', 'À ma façon']], () => (tout.some(([m]) => m === lu()[i]) ? lu()[i] : ''), (mot) => {
-      if (mot) change(i, mot);
+    if (tout.length) larg.forEach((l, i) => select(X.colonne + ' ' + (i + 1) + ' (' + Math.round(l * 100) + ' cm)', [...tout, ['', 'À ma façon']], () => (tout.some(([m]) => m === lu()[i].slice(0, zones)) ? lu()[i].slice(0, zones) : ''), (mot) => {
+      if (mot) change(i, mot + lu()[i].slice(zones)); // après les lettres des cases, le mot peut porter une largeur
     }));
-    note(X.avis(q()));
+    note(X.avis(q(), F()));
     const grille = el('div', { class: 'cell-grid', style: { gridTemplateColumns: 'repeat(' + n + ', minmax(58px, 1fr))' } });
+    if (X.choixLargeur) for (let i = 0; i < n; i++) {
+      const s = el('select', { 'aria-label': X.colonne + ' ' + (i + 1) + ', largeur' }, X.choixLargeur.map(([v, t]) => el('option', { value: v }, t)));
+      const sync = () => {
+        s.value = String(+(lu()[i] || '').slice(zones));
+      };
+      s.addEventListener('change', () => {
+        change(i, lu()[i].slice(0, zones) + s.value);
+        M.commit();
+      });
+      refreshers.push(sync);
+      sync();
+      grille.append(s);
+    }
     for (let z = 0; z < zones; z++) for (let i = 0; i < n; i++) {
-      const s = el('select', { 'aria-label': X.colonne + ' ' + (i + 1) + ', case ' + (z + 1) + ' en partant du haut' }, Object.entries(X.contenus).map(([v, t]) => el('option', { value: v }, t)));
+      const s = el('select', { 'aria-label': X.colonne + ' ' + (i + 1) + ', case ' + (z + 1) + ' en partant du haut' }, Object.entries(Array.isArray(X.contenus) ? X.contenus[z] : X.contenus).map(([v, t]) => el('option', { value: v }, t)));
       const sync = () => {
         s.value = (lu()[i] || '')[z];
         s.classList.toggle('on', s.value !== '-');
@@ -506,7 +519,7 @@
       // d'autres réglages apparaissent selon les choix faits (et selon la largeur, pour les caissons) : le panneau se refait alors
       const forme = () => {
         const q = C.opt(F(), def);
-        return JSON.stringify(def.params.map((p) => (p.si ? p.si(q) : p.cases ? [p.cases.largeurs(q, F()), p.cases.zones(q, F())] : 0)).concat(C.couleurs(F(), def)));
+        return JSON.stringify(def.params.map((p) => [!p.si || p.si(q), p.cases && (!p.si || p.si(q)) ? [p.cases.largeurs(q, F()), p.cases.zones(q, F())] : 0]).concat(C.couleurs(F(), def)));
       }, avant = forme();
       refreshers.push(() => {
         if (M.furnById(id) && forme() !== avant) setTimeout(rebuild, 0);

@@ -274,6 +274,7 @@
     for (const f of fs) {
       const l = U.rot(U.sub(p, f), -U.rad(f.rot)), fd = C.get(f.type);
       if (fd && fd.edgeHit && Math.abs(l.x) < f.w / 2 - tol && Math.abs(l.y) < f.d / 2 - tol) continue; // sous-pente : on l'attrape par son bord, pour laisser cliquer ce qui est dessous
+      if (fd && fd.creux && fd.creux(f, l.x, l.y, fd)) continue;
       if (Math.abs(l.x) <= f.w / 2 + tol * 0.6 && Math.abs(l.y) <= f.d / 2 + tol * 0.6) return { kind: 'furniture', id: f.id };
     }
     for (const w of M.walls) if (U.projSeg(p, w.a, w.b).d <= w.t / 2 + tol) return { kind: 'wall', id: w.id };

@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, T = window.THREE;
-  const { gamme, FORMES, SYM, B, mat, chrome, box, cyl, tube, legs, body, ln, ell, couche, boule, lumiere, decale, miroir, forme, TEINTES } = S3D.Catalog.atelier;
+  const { gamme, FORMES, SYM, B, mat, chrome, box, cyl, tube, legs, body, ln, ell, couche, boule, lumiere, decale, miroir, forme, facadeFour, TEINTES } = S3D.Catalog.atelier;
   const { BLANC, CHENE, CHENE_FONCE, NOYER, PIN, NOIR, BEIGE, GRAPHITE, TAUPE, SAUGE, CERAMIQUE } = TEINTES;
   const cotes = [-1, 1], INOX = '#c9cdd1', PLAN = '#3b3e42';
   const bois = (c) => mat(c, 0.6), tissu = (c, k) => mat(k ? U.shade(c, k) : c, 0.95), noir = () => mat('#141517', 0.2, 0.3), inox = (c) => mat(c || INOX, 0.35, 0.7), email = (c) => mat(c, 0.15);
@@ -54,13 +54,6 @@
     SYM.cab(ctx, f);
     for (const x of [-0.32, -0.02]) ctx.strokeRect((x - 0.135) * f.w, -f.d * 0.27, 0.27 * f.w, f.d * 0.6);
     for (let i = 0; i < 5; i++) ln(ctx, f.w * 0.2, -f.d * 0.2 + i * f.d * 0.11, f.w * 0.42, -f.d * 0.2 + i * f.d * 0.11);
-  };
-  // four, façade vitrée et bandeau de boutons, dans le cadre donné
-  const facadeFour = (g, w, h, y, z) => {
-    box(g, w, h, 0.02, 0, y, z, noir());
-    box(g, w * 0.8, h * 0.5, 0.004, 0, y + h * 0.16, z + 0.011, mat('#26292d', 0.08, 0.2));
-    box(g, w * 0.82, 0.016, 0.03, 0, y + h * 0.76, z + 0.024, chrome());
-    for (const x of [-0.36, -0.24, 0.24, 0.36]) couche(g, 0.014, 0.02, x * w, y + h * 0.9, z + 0.018, chrome(), 'z');
   };
   const cuisiniere = (g, o) => {
     const { w, d, h } = o, m = mat(o.c1, 0.35, 0.2);
@@ -538,6 +531,11 @@
   // Dimensions courantes en cm : largeur, profondeur, hauteur
   const FACADE = '#f0eee9';
   gamme('g_', 'cuisine', [
+    // cuisines complètes, à composer dans le panneau du meuble : voir formes-cuisine.js
+    ['Cuisine droite 300', 300, 62, 215, 'cuisine', FACADE, { int: ['--R60', 'pep80', 'p-l60', 'hqf60', 'p-t0'] }], ['Kitchenette 180', 180, 62, 215, 'cuisine', FACADE, { int: ['p-p0', 'pep60', 'hqf60'] }],
+    ['Cuisine en L 300 × 220', 300, 220, 215, 'cuisine', FACADE, { forme: 'G', int: ['p-p0', 'pep80', 'p-l60', '--R60'], gau: ['p-t0', 'hqf60', 'p-p0'] }],
+    ['Cuisine en U 320 × 240', 320, 240, 215, 'cuisine', FACADE, { forme: 'U', int: ['p-p0', '-ep80', 'p-p0'], gau: ['p-l60', 'p-t0', '--R60'], dro: ['p-c0', 'hqf60', 'p-p0'] }],
+    ['Cuisine basse 240', 240, 62, 90, 'cuisine', FACADE, { int: ['--t0', '-ep80', '--l60', '-qf60'] }], ['Mur de colonnes 300', 300, 62, 215, 'cuisine', FACADE, { int: ['--R60', '--F60', '--C60', '--C0', '--C0'], poignees: 'sans' }],
     ["Meuble bas d'angle", 92, 92, 90, 'angleBas', FACADE], ['Évier double bac', 120, 62, 90, 'evier2', FACADE], ['Colonne garde-manger', 60, 60, 215, 'doors', FACADE, { cols: 1, plinth: 0.1 }], ['Colonne four et micro-ondes', 60, 62, 215, 'colonneFours', FACADE], ['Meuble haut 80', 80, 35, 70, 'khigh', FACADE], ['Meuble haut sur hotte', 60, 35, 36, 'khigh', FACADE, null, { elev: 1.79 }], ['Bar de cuisine', 160, 60, 108, 'kbar', FACADE],
     ['Cuisinière', 60, 60, 90, 'cuisiniere', INOX], ['Lave-vaisselle', 60, 60, 85, 'lvaisselle', INOX], ['Lave-vaisselle 45', 45, 60, 85, 'lvaisselle', '#f0f0ee'], ['Réfrigérateur américain', 91, 74, 178, 'frigo2', INOX], ['Réfrigérateur sous plan', 55, 57, 85, 'petitFrigo', '#f4f4f2'], ['Réfrigérateur rétro', 60, 68, 150, 'petitFrigo', '#9cc3b8'], ['Congélateur coffre', 95, 60, 85, 'congeCoffre', '#f4f4f2'], ['Cave à vin', 60, 58, 125, 'caveVin', '#1b1c1e'],
     ['Hotte murale', 60, 50, 85, 'hotteMur', INOX], ['Hotte inclinée noire', 60, 38, 75, 'hotteInclinee', '#26282b'], ['Micro-ondes', 50, 38, 29, 'microondes', '#1b1c1e'], ['Machine à café', 24, 38, 34, 'cafetiere', '#26282b'], ['Grille-pain', 30, 18, 20, 'grillePain', '#b9362c'], ['Bouilloire', 22, 16, 25, 'bouilloire', INOX], ['Robot pâtissier', 24, 38, 36, 'robot', '#a8c6c0'], ['Corbeille de fruits', 30, 30, 15, 'corbeille', CHENE],
