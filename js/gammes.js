@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, C = S3D.Catalog;
-  const { def, B, DARK, LIBELLES, casier, CASIERS, canape, meubleVasque, lit } = C.atelier;
+  const { def, B, DARK, LIBELLES, casier, CASIERS, canape, meubleVasque, lit, commode, bureauRegle } = C.atelier;
 
   // Chaque ligne d'une gamme : nom, l, p, h (en cm), forme, couleur, options de forme, options du modèle.
   const FORMES = {
@@ -10,7 +10,15 @@
     open: () => casier(CASIERS.ouvert, (g, o) => B.shelves(g, o)),
     glass: () => casier(CASIERS.vitrine, B.billyVitre),
     doors: (p) => ({ sym: 'cab', labels: ['Corps', 'Pieds'], build: (g, o) => B.cabinet(g, o, Object.assign({ plinth: 0.05, colW: 0.5, handleAt: 'mid' }, p)) }),
-    drawers: (p) => ({ sym: 'cab', labels: ['Corps', 'Pieds'], build: (g, o) => B.cabinet(g, o, Object.assign({ rows: Math.max(1, Math.round(o.h / 0.24)), cols: Math.max(1, Math.round(o.w / 0.85)) }, p)) }),
+    // meuble à tiroirs, ou à abattants si p.abat (formes-commode.js)
+    drawers: (p) => {
+      const q = p || {}, reg = { rangs: q.rows || ((h) => h / 0.24), cols: q.cols || ((w) => w / 0.85), pose: q.legs ? 'pieds' : 'sol', hp: q.legs, poignees: q.handle === false ? 'sans' : 'barre', mots: q.abat ? ['a'] : null };
+      return commode(reg, (g, o) => B.cabinet(g, o, Object.assign({ rows: Math.max(1, Math.round(o.h / 0.24)), cols: Math.max(1, Math.round(o.w / 0.85)) }, p)));
+    },
+    // commode et bureau composés d'avance : p donne leurs réglages de départ
+    commode: (p) => commode(p),
+    bureauRegle: (p) => bureauRegle(p),
+    bureauTable: () => bureauRegle({}, B.table, 'table', { labels: LIBELLES.table }),
     tv: (p) => casier(CASIERS.tv, (g, o) => B.cabinet(g, o, Object.assign({ colW: 0.6, handle: false }, p))),
     // rangement bas : les mêmes portes que « doors », et des cases réglables
     bas: (p) => {

@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const S3D = window.S3D, C = S3D.Catalog;
-  const { def, B, WOOD, DARK, LIBELLES, casier, CASIERS, canape, meubleVasque, lit } = C.atelier;
+  const { def, B, WOOD, DARK, LIBELLES, casier, CASIERS, canape, meubleVasque, lit, commode, bureauRegle } = C.atelier;
   const cabinet = (p) => (g, o) => B.cabinet(g, o, p), SUR_PIEDS = { legs: 0.12, handle: false, colW: 0.55 }, BUFFET = { legs: 0.14, colW: 0.53, handleAt: 'top' };
 
   def('m_espalier', 'Espalier K-Sport : traction, dips et banc', 'sport', 1.0, 1.265, 2.2, { c1: '#1b1c1e', c2: '#d3151c', labels: ['Acier', 'Coussins'], sym: 'espalier', build: (g, o) => B.espalier(g, o, { bench: true }) });
@@ -26,10 +26,10 @@
   def('bed160', 'Lit double 160×200', 'chambre', 1.7, 2.1, 1.0, Object.assign({ c1: '#b8c4ca', c2: WOOD }, lit({}, (g, o) => B.bed(g, o), 'bed')));
   def('bed140', 'Lit double 140×190', 'chambre', 1.5, 2.0, 1.0, Object.assign({ c1: '#b8c4ca', c2: WOOD }, lit({}, (g, o) => B.bed(g, o), 'bed')));
   def('bed90', 'Lit simple 90×190', 'chambre', 1.0, 2.0, 0.9, Object.assign({ c1: '#d9c7a8', c2: WOOD }, lit({}, (g, o) => B.bed(g, o), 'bed')));
-  def('nightstand', 'Table de chevet', 'chambre', 0.45, 0.4, 0.5, { c1: WOOD, c2: DARK, labels: ['Corps', 'Pieds'], sym: 'cab', build: (g, o) => B.cabinet(g, o, { legs: 0.12, rows: 2, cols: 1 }) });
+  def('nightstand', 'Table de chevet', 'chambre', 0.45, 0.4, 0.5, Object.assign({ c1: WOOD, c2: DARK }, commode({ rangs: 2, cols: 1, pose: 'pieds' }, cabinet({ legs: 0.12, rows: 2, cols: 1 }))));
   def('wardrobe', 'Armoire', 'chambre', 1.5, 0.6, 2.1, { c1: '#ece9e3', sym: 'cab', basic: 'Rangement à portes', build: (g, o) => B.cabinet(g, o, { plinth: 0.06, colW: 0.5, handleAt: 'mid' }) });
-  def('dresser', 'Commode', 'chambre', 1.0, 0.45, 0.85, { c1: WOOD, c2: DARK, labels: ['Corps', 'Pieds'], sym: 'cab', basic: 'Rangement à tiroirs', build: (g, o) => B.cabinet(g, o, { legs: 0.1, rows: Math.max(1, Math.round((o.h - 0.1) / 0.2)), cols: Math.max(1, Math.round(o.w / 1.0)) }) });
-  def('desk', 'Bureau', 'chambre', 1.4, 0.65, 0.75, { c1: WOOD, c2: '#ece9e3', labels: ['Plateau', 'Caisson'], sym: 'table', build: B.desk });
+  def('dresser', 'Commode', 'chambre', 1.0, 0.45, 0.85, Object.assign({ c1: WOOD, c2: DARK, basic: 'Rangement à tiroirs' }, commode({ rangs: (h) => (h - 0.1) / 0.2, cols: (w) => w, pose: 'pieds', hp: 0.1 }, (g, o) => B.cabinet(g, o, { legs: 0.1, rows: Math.max(1, Math.round((o.h - 0.1) / 0.2)), cols: Math.max(1, Math.round(o.w)) }))));
+  def('desk', 'Bureau', 'chambre', 1.4, 0.65, 0.75, Object.assign({ c1: WOOD, c2: '#ece9e3' }, bureauRegle({ pieds: 'panneaux', cd: 'tiroirs' }, B.desk, 'table', { labels: ['Plateau', 'Caisson'] })));
   def('officechair', 'Chaise de bureau', 'chambre', 0.6, 0.6, 0.95, { c1: '#3d4046', c2: '#1f2023', labels: ['Assise', 'Structure'], sym: 'chair', build: B.officeChair });
 
   def('kbase', 'Meuble bas', 'cuisine', 0.6, 0.62, 0.9, { c1: '#f0eee9', c2: '#3b3e42', labels: LIBELLES.cuisine, sym: 'cab', basic: 'Meuble bas + plan de travail', build: (g, o) => B.kbase(g, o) });

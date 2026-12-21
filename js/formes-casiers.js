@@ -8,7 +8,7 @@
   const EP = 0.018, MAX = 12;
 
   // ---------------------------------------------------------------- portes battantes
-  const noirceur = (style) => (style === 'bouton' ? mat('#2b2d30', 0.4, 0.5) : chrome());
+  const noirceur = (style) => (style === 'bouton' || style === 'noire' ? mat('#2b2d30', 0.4, 0.5) : style === 'laiton' ? mat('#b9975b', 0.35, 0.7) : style === 'cuir' ? mat('#8a5a3a', 0.9) : chrome());
   // une porte de la couleur o.c2, centrée sur x et z, tournée vers l'avant ; `poignee` : -1 à gauche, 1 à droite, 0 aucune
   function porte(l, h, o, genre, poignee, style) {
     const s = new T.Group(), m = mat(o.c2, 0.6), ep = EP - 0.002;
@@ -52,9 +52,13 @@
   const CONTENUS = {
     '-': 'Vide', l: 'Livres', o: 'Objets', b: 'Boîtes', p: 'Porte', g: 'Grande porte', v: 'Vitrine', h: 'Grande vitrine', t: 'Tiroir', d: '2 tiroirs',
   };
-  const FACADES = 'pgvhtd', valide = (s) => typeof s === 'string' && s.length > 0 && s.length <= MAX && [...s].every((c) => Object.hasOwn(CONTENUS, c));
-  const caler = (mot, z) => (mot.length >= z ? mot.slice(-z) : mot.padStart(z, mot[0]));
-  const lire = (v) => (Array.isArray(v) && v.length ? v.slice(0, MAX).map((s) => (valide(s) ? s : '-')) : null);
+  const FACADES = 'pgvhtd', caler = (mot, z) => (mot.length >= z ? mot.slice(-z) : mot.padStart(z, mot[0]));
+  // relit des mots enregistrés : celui qui a d'autres lettres que celles de `contenus` est remplacé par `defaut`
+  const lecteur = (contenus, defaut) => {
+    const valide = (s) => typeof s === 'string' && s.length > 0 && s.length <= MAX && [...s].every((c) => Object.hasOwn(contenus, c));
+    return (v) => (Array.isArray(v) && v.length ? v.slice(0, MAX).map((s) => (valide(s) ? s : defaut)) : null);
+  };
+  const lire = lecteur(CONTENUS, '-');
   const entier = (v, auto) => U.clamp(Math.round(v > 0 ? v : auto), 1, MAX);
   const POSES = [['sol', 'Au sol'], ['socle', 'Sur un socle'], ['pieds', 'Sur pieds'], ['mur', 'Suspendu au mur']];
   const POIGNEES = [['sans', 'Sans'], ['barre', 'Barres'], ['bouton', 'Boutons']];
@@ -143,8 +147,10 @@
 
   function tiroir(g, l, h, x, y, z, o, style) {
     box(g, l, h, EP - 0.002, x, y, z, mat(o.c2, 0.6));
-    if (style === 'barre') box(g, Math.min(0.16, l * 0.4), 0.012, 0.024, x, y + h * 0.7, z + EP / 2 + 0.01, noirceur(style));
+    if (style === 'barre' || style === 'noire' || style === 'laiton') box(g, Math.min(0.16, l * 0.4), 0.012, 0.024, x, y + h * 0.7, z + EP / 2 + 0.01, noirceur(style));
     else if (style === 'bouton') ball(g, 0.012, x, y + h * 0.6, z + EP / 2 + 0.01, noirceur(style));
+    else if (style === 'coquille') box(g, Math.min(0.085, l * 0.4), Math.min(0.032, h * 0.4), 0.022, x, y + h * 0.55, z + EP / 2 + 0.009, noirceur(style), 0.01);
+    else if (style === 'cuir') box(g, 0.022, Math.min(0.06, h * 0.5), 0.006, x, y + h * 0.45, z + EP / 2 + 0.002, noirceur(style));
     else box(g, l, 0.004, 0.004, x, y + h - 0.003, z + EP / 2 - 0.001, mat(U.shade(o.c2, -0.3), 0.9)); // l'ombre du jour entre deux tiroirs
   }
   const COULEURS = ['#d9d4c9', '#a56a55', '#5c7a5f', '#2f4858', '#c9a063', '#b9bcc0', '#8b9a83'];
@@ -193,5 +199,5 @@
   // portes d'un rangement dessiné à l'origine par B.cabinet(…, p)
   CASIERS.portes = (p) => ({ cols: (w) => p.cols || w / (p.colW || 0.5), rangs: (h) => p.rows || h / 0.4, mot: (z) => (p.rows ? 'p' : 'g').repeat(z), poignees: p.handle === false ? 'sans' : 'barre', pose: p.legs ? 'pieds' : p.plinth ? 'socle' : 'sol', pieds: !!p.legs, socle: '#2b2d30' });
 
-  Object.assign(C.atelier, { EP, porte, battants, battantes, battantesPlan, tiroir, casier, CASIERS });
+  Object.assign(C.atelier, { EP, porte, battants, battantes, battantesPlan, tiroir, objets, lecteur, caler, entier, casier, CASIERS });
 })();

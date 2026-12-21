@@ -63,8 +63,8 @@ test('l’import par photo propose les nouvelles silhouettes, dans la limite du 
 });
 
 test('les modèles des enseignes, de sport et des rubriques générales remplissent leurs dimensions, sans en déborder', () => {
-  // ce qui dépasse exprès du dessus : filet de ping-pong, vasque, baignoire ou lave-mains et leur robinet, évier
-  const dessus = { pingpong: 0.16, vanity: 0.23, bath: 0.17, toilet: 0.13, evier2: 0.32, doubleVasque: 0.23, quart: 0.15, ilot: 0.12, cuisine: 0.27, meubleVasque: 0.23 };
+  // ce qui dépasse exprès du dessus : filet de ping-pong, vasque, baignoire ou lave-mains et leur robinet, évier, plan à langer, écrans et étagères d'un bureau
+  const dessus = { pingpong: 0.16, vanity: 0.23, bath: 0.17, toilet: 0.13, evier2: 0.32, doubleVasque: 0.23, quart: 0.15, ilot: 0.12, cuisine: 0.27, meubleVasque: 0.23, commode: 0.12, bureau: 0.96 };
   for (const d of C.list().filter((x) => (enseigne(x) && !x.id.startsWith('m_')) || x.id.startsWith('g_'))) {
     const b = cadre(d), vu = (n) => d.name + ' : ' + n.map((x) => Math.round(x * 1000) / 10).join(' × ');
     const t = [b.max.x - b.min.x, b.max.z - b.min.z, b.max.y], miroir = (d.params || []).some((p) => p.k === 'miroir' && p.def !== 'sans');

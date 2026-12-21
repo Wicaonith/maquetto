@@ -118,10 +118,10 @@
     ['HAUGA armoire 3 portes', 118, 55, 199, 'doors', IKW, { cols: 3 }], ['VIHALS armoire 2 portes', 105, 57, 200, 'doors', IKW, { cols: 2 }],
   ]);
   ikea('ik_bureau', [
-    ['MICKE bureau 73 × 50', 73, 50, 75, 'table', IKW], ['MICKE bureau 105 × 50', 105, 50, 75, 'table', IKW], ['MICKE bureau 142 × 50', 142, 50, 75, 'table', IKW], ['MALM bureau 140 × 65', 140, 65, 73, 'table', IKW], ['HEMNES bureau 155 × 65', 155, 65, 74, 'table', IKW],
-    ['LAGKAPTEN / ADILS bureau 120 × 60', 120, 60, 73, 'table', IKW], ['LAGKAPTEN / ADILS bureau 140 × 60', 140, 60, 73, 'table', IKW], ['LAGKAPTEN / ADILS bureau 160 × 80', 160, 80, 73, 'table', IKW], ['LAGKAPTEN / ADILS bureau 200 × 60', 200, 60, 73, 'table', IKW],
-    ['LINNMON / ADILS bureau 100 × 60', 100, 60, 73, 'table', IKW], ['LINNMON / ADILS bureau 150 × 75', 150, 75, 73, 'table', IKW], ['BEKANT bureau 120 × 80', 120, 80, 75, 'table', IKW], ['BEKANT bureau 160 × 80', 160, 80, 75, 'table', IKW],
-    ['IDÅSEN bureau 160 × 80', 160, 80, 75, 'table', IKN], ['TROTTEN bureau 120 × 70', 120, 70, 75, 'table', IKW], ['TROTTEN bureau 160 × 80', 160, 80, 75, 'table', IKW],
+    ['MICKE bureau 73 × 50', 73, 50, 75, 'bureauTable', IKW], ['MICKE bureau 105 × 50', 105, 50, 75, 'bureauTable', IKW], ['MICKE bureau 142 × 50', 142, 50, 75, 'bureauTable', IKW], ['MALM bureau 140 × 65', 140, 65, 73, 'bureauTable', IKW], ['HEMNES bureau 155 × 65', 155, 65, 74, 'bureauTable', IKW],
+    ['LAGKAPTEN / ADILS bureau 120 × 60', 120, 60, 73, 'bureauTable', IKW], ['LAGKAPTEN / ADILS bureau 140 × 60', 140, 60, 73, 'bureauTable', IKW], ['LAGKAPTEN / ADILS bureau 160 × 80', 160, 80, 73, 'bureauTable', IKW], ['LAGKAPTEN / ADILS bureau 200 × 60', 200, 60, 73, 'bureauTable', IKW],
+    ['LINNMON / ADILS bureau 100 × 60', 100, 60, 73, 'bureauTable', IKW], ['LINNMON / ADILS bureau 150 × 75', 150, 75, 73, 'bureauTable', IKW], ['BEKANT bureau 120 × 80', 120, 80, 75, 'bureauTable', IKW], ['BEKANT bureau 160 × 80', 160, 80, 75, 'bureauTable', IKW],
+    ['IDÅSEN bureau 160 × 80', 160, 80, 75, 'bureauTable', IKN], ['TROTTEN bureau 120 × 70', 120, 70, 75, 'bureauTable', IKW], ['TROTTEN bureau 160 × 80', 160, 80, 75, 'bureauTable', IKW],
     ['ALEX caisson à tiroirs 36 × 70', 36, 58, 70, 'drawers', IKW, { rows: 5, cols: 1 }], ['ALEX caisson 9 tiroirs 36 × 116', 36, 48, 116, 'drawers', IKW, { rows: 9, cols: 1 }],
     ['MARKUS chaise de bureau', 62, 60, 135, 'ochair', '#3d4046'], ['FLINTAN chaise de bureau', 74, 69, 108, 'ochair', '#3d4046'], ['LÅNGFJÄLL chaise de bureau', 68, 68, 98, 'ochair', IKE],
   ]);

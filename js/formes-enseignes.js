@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, T = window.THREE;
-  const { FORMES, SYM, B, mat, chrome, box, cyl, tube, legs, body, ln, canape, meubleVasque, lit } = S3D.Catalog.atelier;
+  const { FORMES, SYM, B, mat, chrome, box, cyl, tube, legs, body, ln, canape, meubleVasque, lit, bureauRegle } = S3D.Catalog.atelier;
   const LITERIE = '#e9e6df', noir = () => mat('#141517', 0.2, 0.3), miroir = () => mat('#dfe7ea', 0.05, 0.9);
 
   // ---------------------------------------------------------------- salle de bain et chauffage
@@ -336,8 +336,11 @@
     litChevets: () => Object.assign(lit({ inverse: true, chevets: 'sol', sous: 'coffre', chevet: cote }, litChevets, 'litChevets'), { c2: LITERIE }),
     dressing: () => ({ sym: 'cab', labels: ['Structure'], build: dressing }),
     cases: (p) => ({ sym: 'cab', labels: ['Structure'], build: (g, o) => B.kallax(g, o, p) }),
-    bureau: (p) => ({ sym: 'table', labels: ['Plateau', 'Structure'], build: (g, o) => bureau(g, o, p) }),
-    bureauAngle: (p) => ({ sym: 'bureauAngle', labels: ['Plateau', 'Structure'], c2: '#26282b', build: (g, o) => bureauAngle(g, o, p) }),
+    bureau: (p) => {
+      const q = p || {}, reg = q.plats ? { plats: q.plats } : { pieds: 'panneaux', voile: true, cd: 'tiroirs', cg: q.deux ? 'tiroirs' : 'sans', nt: q.tiroirs };
+      return bureauRegle(reg, (g, o) => bureau(g, o, p), 'table');
+    },
+    bureauAngle: (p) => bureauRegle({ forme: 'g', cg: p && p.tablettes ? 'niches' : 'sans' }, (g, o) => bureauAngle(g, o, p), 'bureauAngle', { c2: '#26282b' }),
     vestiaire: (p) => ({ sym: 'cab', labels: ['Structure', 'Fond'], build: (g, o) => vestiaire(g, o, p) }),
     four: () => ({ sym: 'cab', labels: ['Façades'], build: four }),
     transat: (p) => ({ sym: 'transat', labels: ['Toile', 'Cadre'], c2: '#4b4f55', build: (g, o) => transat(g, o, p) }),

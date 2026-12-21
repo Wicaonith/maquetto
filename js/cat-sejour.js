@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, T = window.THREE;
-  const { gamme, FORMES, B, mat, chrome, box, cyl, tube, legs, couche, boule, lumiere, decale, miroir, cale, forme, TEINTES } = S3D.Catalog.atelier;
+  const { gamme, FORMES, bureauRegle, B, mat, chrome, box, cyl, tube, legs, couche, boule, lumiere, decale, miroir, cale, forme, TEINTES } = S3D.Catalog.atelier;
   const { BLANC, CHENE, CHENE_FONCE, NOYER, PIN, NOIR, GRIS, FONCE, BEIGE, GRAPHITE, TAUPE, SAUGE, DORE } = TEINTES;
   const cotes = [-1, 1], tissu = (c, k) => mat(k ? U.shade(c, k) : c, 0.95), bois = (c) => mat(c, 0.6), acier = () => mat('#26282b', 0.45, 0.5);
 
@@ -414,7 +414,7 @@
     psyche: forme('table', ['Cadre'], psyche),
     bancBout: forme('table', FAB, bancBout, { c2: CHENE_FONCE }),
     coffre: forme('table', ['Coffre', 'Couvercle'], coffre),
-    bureauDebout: forme('table', ['Plateau', 'Structure'], bureauDebout),
+    bureauDebout: () => bureauRegle({ pieds: 't' }, bureauDebout, 'table'),
     teteLit: forme('wall', ['Tissu'], teteLit, { wall: true }),
   });
 
@@ -438,7 +438,11 @@
     ['Lit double 180×200', 192, 212, 105, 'bed', NOYER], ['Lit à baldaquin 160×200', 172, 212, 215, 'baldaquin', '#b8c4ca', null, { c2: NOYER }], ['Banquette-lit à tiroirs 90×200', 98, 206, 85, 'litTiroirs', BLANC], ['Lits superposés 90×190', 98, 200, 160, 'litHaut', PIN, { n: 2 }], ['Lit mezzanine avec bureau', 100, 206, 185, 'mezzBureau', BLANC],
     ['Lit cabane 90×190', 98, 200, 165, 'cabane', PIN], ['Lit bébé à barreaux', 66, 126, 88, 'litBebe', BLANC], ['Table à langer', 80, 54, 98, 'langer', BLANC], ['Tête de lit capitonnée', 165, 9, 115, 'teteLit', TAUPE],
     ['Armoire coulissante à miroir', 220, 65, 215, 'coulMiroir', CHENE], ['Armoire coulissante à miroir 150', 150, 65, 215, 'coulMiroir', BLANC], ['Dressing ouvert', 180, 55, 220, 'dressing', CHENE], ['Portant à vêtements', 105, 45, 162, 'portant', NOIR], ['Chiffonnier 6 tiroirs', 48, 40, 122, 'drawers', CHENE, { rows: 6, cols: 1 }],
+    ['Commode à langer 3 tiroirs', 90, 55, 88, 'commode', BLANC, { cols: 1, rangs: 3, pose: 'fuseles', hp: 0.15, poignees: 'cuir', dessus: 'langer' }, { c2: PIN }], ['Commode vert sauge 6 tiroirs', 140, 45, 82, 'commode', SAUGE, { cols: 2, rangs: 3, pose: 'fuseles', hp: 0.16, poignees: 'laiton', cplateau: 'chene', hauteurs: 'haut' }, { c2: CHENE }],
+    ['Commode tiroirs et portes', 150, 45, 80, 'commode', NOYER, { cols: 3, rangs: 3, mots: ['tpp', 'ttt', 'tpp'], pose: 'cadre', hp: 0.15, poignees: 'noire' }, { c2: NOIR }],
     ['Coiffeuse', 100, 45, 138, 'coiffeuse', BLANC, null, { c2: CHENE }], ['Miroir sur pied', 52, 46, 165, 'psyche', CHENE], ['Banc de bout de lit', 130, 42, 46, 'bancBout', TAUPE], ['Coffre à jouets', 80, 42, 46, 'coffre', BLANC, null, { c2: PIN }],
     ["Bureau d'angle", 150, 140, 75, 'bureauAngle', CHENE], ['Bureau à deux tiroirs', 120, 60, 75, 'bureau', NOYER, { plats: 2 }], ['Bureau assis-debout', 140, 70, 110, 'bureauDebout', CHENE, null, { c2: NOIR }],
+    ['Bureau sur tréteaux', 150, 70, 74, 'bureauRegle', PIN, { pieds: 'treteaux' }], ['Bureau à étagères et caisson', 120, 60, 75, 'bureauRegle', CHENE, { pieds: 'cadre', cd: 'tiroirs', haut: 'etageres' }, { c2: BLANC }],
+    ["Bureau d'angle à deux écrans", 160, 140, 75, 'bureauRegle', NOYER, { forme: 'd', pieds: 'cadre', cg: 'tiroirs', ecrans: '2', lampe: true }, { c2: NOIR }],
   ]);
 })();
