@@ -81,6 +81,12 @@
   const B = {}, SYM = {}; // constructeurs 3D et symboles de plan, remplis par formes-*.js et symboles.js
   C.cats = [
     { id: 'perso', name: 'Mes meubles' },
+    { id: 'salon', name: 'Salon' },
+    { id: 'chambre', name: 'Chambre' },
+    { id: 'cuisine', name: 'Cuisine & repas' },
+    { id: 'sdb', name: 'Salle de bain' },
+    { id: 'deco', name: 'Déco & luminaires' },
+    { id: 'structure', name: 'Formes, escaliers' },
     { id: 'kallax', name: 'IKEA · KALLAX', fold: true },
     { id: 'ik_rang', name: 'IKEA · Rangements', fold: true },
     { id: 'ik_salon', name: 'IKEA · Salon', fold: true },
@@ -104,12 +110,6 @@
     { id: 'ca_rang', name: 'Castorama · Rangement & atelier', fold: true },
     { id: 'ca_jardin', name: 'Castorama · Jardin', fold: true },
     { id: 'sport', name: 'Sport', fold: true },
-    { id: 'salon', name: 'Salon' },
-    { id: 'chambre', name: 'Chambre' },
-    { id: 'cuisine', name: 'Cuisine & repas' },
-    { id: 'sdb', name: 'Salle de bain' },
-    { id: 'deco', name: 'Déco & luminaires' },
-    { id: 'structure', name: 'Formes, escaliers' },
   ];
   const RETIRE = 'retire'; // rubrique des modèles qui ne sont plus proposés (cat-retires.js)
   const defs = new Map();
