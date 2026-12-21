@@ -359,14 +359,61 @@
       W().h = v / 100;
     }, { min: 20, max: 600 });
     sect('Peinture');
-    for (const side of ['L', 'R']) {
+    for (const side of sel.side === 'R' ? ['R', 'L'] : ['L', 'R']) {
       const r = color(sideLabel(id, side), () => W()['color' + side], (c) => {
         W()['color' + side] = c;
       }, WALL_COLORS);
       if (sel.side === side) r.querySelector('.lab').append(' ', el('span', { class: 'badge' }, 'face cliquée'));
+      zonesPanel(id, side);
     }
-    note('En vue 3D, cliquez directement la face d’un mur pour repérer le côté à peindre.');
+    note('En vue 3D, cliquez directement la face d’un mur pour repérer le côté à peindre. La gauche et la droite sont celles qu’on voit en regardant ce côté du mur.');
     actions(btn('Supprimer le mur', () => M.removeSel(), 'danger'));
+  }
+
+  // parties d'une face peintes d'une autre couleur (moitié, soubassement, bande…)
+  function zonesPanel(id, side) {
+    const PE = S3D.Peinture, key = 'zones' + side, zones = () => PE.lire((M.wallById(id) || {})[key]);
+    const change = (fn) => {
+      const l = JSON.parse(JSON.stringify(zones()));
+      fn(l);
+      M.setWallZones(id, side, l);
+    };
+    const redo = (fn) => {
+      change(fn);
+      M.commit();
+      rebuild();
+    };
+    const make = (f, c) => PE.nouvelle(f, M.wallFace(id, side).len, M.wallById(id).h, c);
+    // annuler / rétablir peut changer le nombre ou la forme des parties
+    const shape = () => zones().map((z) => z.f).join(), before = shape();
+    refreshers.push(() => {
+      if (M.wallById(id) && shape() !== before) setTimeout(rebuild, 0);
+    });
+    const panel = P;
+    zones().forEach((z0, i) => {
+      const Z = () => zones()[i] || {};
+      P = el('div', { class: 'zone' });
+      panel.append(P);
+      select('Partie peinte', PE.FORMES.map((f) => [f.id, f.nom]), () => Z().f, (f) => change((l) => {
+        l[i] = make(f, l[i].c);
+      }), { rebuild: true });
+      for (const [k, label, , sur] of PE.FORMES.find((f) => f.id === z0.f).cotes) num(label, () => cm(Z()[k]), (v) => change((l) => {
+        l[i][k] = v / 100;
+      }), { min: 0, max: sur === 'l' ? 9000 : 600 });
+      color('Couleur de cette partie', () => Z().c, (c) => change((l) => {
+        l[i].c = c;
+      }), WALL_COLORS);
+      actions(btn('Retirer cette partie', () => redo((l) => l.splice(i, 1))));
+    });
+    P = panel;
+    const room = M.wallSideRoom(id, side), n = zones().length;
+    actions(
+      n < PE.MAX ? btn(n ? '＋ Une autre partie' : '＋ Peindre une partie du mur', () => redo((l) => l.push(make('bas', '#486d8a')))) : null,
+      n && room ? btn('Pareil sur toute la pièce', () => {
+        M.setRoomZones(M.wallSideRoom(id, side), zones());
+        M.commit();
+        UI.toast('Parties peintes copiées sur tous les murs de la pièce');
+      }) : null);
   }
 
   // --- ouverture
@@ -598,6 +645,14 @@
     check('Tourner le motif de 90°', () => S().floorRot, (v) => {
       seed().floorRot = v;
     });
+
+    if (!S().ext) {
+      sect('Plafond');
+      color('Peinture', () => S().ceilColor || M.DEFAULT_CEIL, (c) => {
+        seed().ceilColor = c;
+      }, WALL_COLORS);
+      note('Le plafond se voit en 3D dans le mode « Visite ».');
+    }
 
     sect('Murs de la pièce');
     color('Repeindre tous les murs', () => {

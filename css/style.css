@@ -196,6 +196,7 @@ input[type="number"], input[type="text"], input[type="search"], select {
 .row input[type="range"] { flex: 1; accent-color: var(--accent); }
 .row input[type="checkbox"] { accent-color: var(--accent); width: 15px; height: 15px; }
 .hint-text { margin: 8px 0; color: var(--muted); font-size: 12px; }
+.zone { margin: 8px 0; padding: 4px 10px 10px; border: 1px solid var(--line); border-radius: 8px; }
 .badge { display: inline-block; padding: 1px 7px; border-radius: 10px; background: var(--accent-soft); color: var(--accent-ink); font-size: 11px; font-weight: 600; }
 .actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .actions button { flex: 1 1 auto; }

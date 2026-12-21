@@ -289,7 +289,7 @@
     return g;
   }
 
-  function buildWall(w, j, opsRaw, low, slab, fills) {
+  function buildWall(w, j, opsRaw, low, slab, fills, spans) {
     const g = new T.Group();
     const H = low ? Math.min(w.h, LOW_H) : w.h, Y0 = -slab, hT = w.t / 2, d = j.d, n = j.n;
     const sL0 = U.dot(U.sub(j.aL, w.a), d), sL1 = U.dot(U.sub(j.bL, w.a), d);
@@ -306,21 +306,37 @@
     const a3 = new T.Vector3(w.a.x, 0, w.a.y), d3 = new T.Vector3(d.x, 0, d.y), n3 = new T.Vector3(n.x, 0, n.y);
     const up = new T.Vector3(0, 1, 0), dn = new T.Vector3(0, -1, 0), d3n = d3.clone().negate();
 
-    const face = (side, s0, s1, list, color) => {
-      if (s1 - s0 < 0.01) return;
-      const shapes = faceShapes(s0, s1, Y0, H, list);
-      if (!shapes.length) return;
-      const geo = new T.ShapeGeometry(shapes), m4 = new T.Matrix4();
+    // une face : ses triangles, répartis entre la couleur du mur et celles de ses parties peintes
+    const face = (side, s0, s1, list) => {
+      const tris = [], shapes = s1 - s0 < 0.01 ? [] : faceShapes(s0, s1, Y0, H, list), span = spans[side], m4 = new T.Matrix4();
+      if (shapes.length) {
+        const sg = new T.ShapeGeometry(shapes), ps = sg.getAttribute('position'), ix = sg.getIndex().array;
+        for (let i = 0; i < ix.length; i += 3) tris.push([0, 1, 2].map((k) => [ps.getX(ix[i + k]), ps.getY(ix[i + k])]));
+        sg.dispose();
+      }
+      // au-dessus d'un mur bas qui bute sur ce mur : on rebouche l'entaille que la jonction y a creusée
+      for (const f of fills || []) if (f.side === side) {
+        const [u, v] = [f.c1, f.c2].map((c) => U.dot(U.sub(c, w.a), d) * (side === 'L' ? 1 : -1)).sort((a, b) => a - b);
+        tris.push([[u, f.y0], [v, f.y0], [v, f.y1]], [[u, f.y0], [v, f.y1], [u, f.y1]]);
+      }
       if (side === 'L') m4.makeBasis(d3, up, n3).setPosition(a3.clone().addScaledVector(n3, hT));
       else m4.makeBasis(d3n, up, n3.clone().negate()).setPosition(a3.clone().addScaledVector(n3, -hT));
-      geo.applyMatrix4(m4);
-      const mesh = new T.Mesh(geo, mat(color, 0.92));
-      mesh.castShadow = mesh.receiveShadow = true;
-      mesh.userData.side = side;
-      g.add(mesh);
+      const locaux = tris.map((t) => t.map(([x, y]) => [x - span.x0, y]));
+      S3D.Peinture.repartir(locaux, w['color' + side], w['zones' + side], span.len, w.h).forEach((polys, color) => {
+        const pos = [];
+        for (const p of polys) for (let i = 2; i < p.length; i++) for (const [x, y] of [p[0], p[i - 1], p[i]]) pos.push(x + span.x0, y, 0);
+        const geo = new T.BufferGeometry();
+        geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+        geo.applyMatrix4(m4);
+        geo.computeVertexNormals();
+        const mesh = new T.Mesh(geo, mat(color, 0.92));
+        mesh.castShadow = mesh.receiveShadow = true;
+        mesh.userData.side = side;
+        g.add(mesh);
+      });
     };
-    face('L', sL0, sL1, ops, w.colorL);
-    face('R', -sR1, -sR0, ops.map((o) => ({ x0: -o.x1, x1: -o.x0, y0: o.y0, y1: o.y1 })).reverse(), w.colorR);
+    face('L', sL0, sL1, ops);
+    face('R', -sR1, -sR0, ops.map((o) => ({ x0: -o.x1, x1: -o.x0, y0: o.y0, y1: o.y1 })).reverse());
 
     // tranches : dessus, abouts, tableaux des ouvertures
     const P = [];
@@ -339,30 +355,16 @@
       tri(a, b, c, want);
       tri(a, c, e, want);
     };
-    // au-dessus d'un mur bas qui bute sur ce mur : on rebouche l'entaille que la jonction y a creusée
-    for (const f of fills || []) {
-      const want = n3.clone().multiplyScalar(f.side === 'L' ? 1 : -1), q = [];
-      const corners = [p3(f.c1, f.y0), p3(f.c2, f.y0), p3(f.c2, f.y1), p3(f.c1, f.y1)];
-      if (new T.Vector3().subVectors(corners[1], corners[0]).cross(new T.Vector3().subVectors(corners[2], corners[0])).dot(want) < 0) corners.reverse();
-      for (const i of [0, 1, 2, 0, 2, 3]) q.push(corners[i].x, corners[i].y, corners[i].z);
-      const fg = new T.BufferGeometry();
-      fg.setAttribute('position', new T.Float32BufferAttribute(q, 3));
-      fg.computeVertexNormals();
-      const fm = new T.Mesh(fg, mat(f.side === 'L' ? w.colorL : w.colorR, 0.92));
-      fm.castShadow = fm.receiveShadow = true;
-      fm.userData.side = f.side;
-      g.add(fm);
-      tri(p3(f.c1, f.y1), p3(f.p, f.y1), p3(f.c2, f.y1), up);
-    }
-    const spans = [];
+    for (const f of fills || []) tri(p3(f.c1, f.y1), p3(f.p, f.y1), p3(f.c2, f.y1), up);
+    const pans = [];
     let start = null;
     for (const o of ops) if (o.y1 >= H - EPS) {
-      spans.push([start, o.x0]);
+      pans.push([start, o.x0]);
       start = o.x1;
     }
-    spans.push([start, null]);
+    pans.push([start, null]);
     const pt = (s, side) => ({ x: w.a.x + d.x * s + n.x * hT * side, y: w.a.y + d.y * s + n.y * hT * side });
-    for (const [u0, u1] of spans) {
+    for (const [u0, u1] of pans) {
       const poly = [u0 == null ? j.aR : pt(u0, -1), u1 == null ? j.bR : pt(u1, -1)];
       if (u1 == null && j.bN >= 2) poly.push(w.b);
       poly.push(u1 == null ? j.bL : pt(u1, 1), u0 == null ? j.aL : pt(u0, 1));
@@ -483,14 +485,16 @@
       if (!j) continue;
       seen.add(w.id);
       const ops = opsByWall.get(w.id) || [], fl = fills.get(w.id);
-      const sig = JSON.stringify([w.t, w.h, w.colorL, w.colorR, low, slab, r3(w.a), r3(w.b), r3(j.aL), r3(j.aR), r3(j.bL), r3(j.bR), j.aN >= 2, j.bN >= 2, ops.map((o) => [o.kind, o.pos, o.w, o.h, o.sill, o.hinge, o.swing, !!o.glass, o.frame, o.open]), (fl || []).map((f) => [r3(f.c1), r3(f.c2), mm(f.y0), mm(f.y1), f.side])]);
+      const spans = { L: M.wallFace(w.id, 'L', i), R: M.wallFace(w.id, 'R', i) };
+      const parts = ['L', 'R'].map((s) => w['zones' + s] && [w['zones' + s], mm(spans[s].x0), mm(spans[s].len)]);
+      const sig = JSON.stringify([w.t, w.h, w.colorL, w.colorR, parts, low, slab, r3(w.a), r3(w.b), r3(j.aL), r3(j.aR), r3(j.bL), r3(j.bR), j.aN >= 2, j.bN >= 2, ops.map((o) => [o.kind, o.pos, o.w, o.h, o.sill, o.hinge, o.swing, !!o.glass, o.frame, o.open]), (fl || []).map((f) => [r3(f.c1), r3(f.c2), mm(f.y0), mm(f.y1), f.side])]);
       let c = L.walls.get(w.id);
       if (!c || c.sig !== sig) {
         if (c) {
           disposeTree(c.group);
           L.gWalls.remove(c.group);
         }
-        c = { sig, group: buildWall(w, j, ops, low, slab, fl) };
+        c = { sig, group: buildWall(w, j, ops, low, slab, fl, spans) };
         L.gWalls.add(c.group);
         L.walls.set(w.id, c);
       }
@@ -537,7 +541,7 @@
     const hF = tremies(lv), hC = tremies(st.levels[i + 1]);
     const sig = JSON.stringify([d.rooms.map((r) => {
       const s = M.roomStyle(r);
-      return [r.poly.map(r3), r.holes.filter((h) => h.closed).map((h) => h.poly.map(r3)), s.floor, s.floorColor, !!s.floorRot, r.ceil, !!s.ext];
+      return [r.poly.map(r3), r.holes.filter((h) => h.closed).map((h) => h.poly.map(r3)), s.floor, s.floorColor, !!s.floorRot, r.ceil, !!s.ext, s.ceilColor];
     }), hF.map((h) => h.map(r3)), hC.map((h) => h.map(r3))]);
     if (sig !== L.roomsSig) {
       L.roomsSig = sig;
@@ -545,13 +549,12 @@
         disposeTree(grp);
         grp.clear();
       }
-      const ceilMat = mat('#f6f5f2', 0.95);
       for (const r of d.rooms) {
         const s = M.roomStyle(r), isl = r.holes.filter((h) => h.closed).map((h) => h.poly);
         let fl, ce = null;
         try {
           fl = new T.Mesh(polyGeometry(r.poly, hF.concat(isl), 0, true, !!s.floorRot), X.material(s.floor, s.floorColor));
-          if (!s.ext) ce = new T.Mesh(polyGeometry(r.poly, hC.concat(isl), r.ceil, false, false), ceilMat);
+          if (!s.ext) ce = new T.Mesh(polyGeometry(r.poly, hC.concat(isl), r.ceil, false, false), mat(s.ceilColor || M.DEFAULT_CEIL, 0.95));
         } catch (e) {
           continue;
         }
@@ -702,7 +705,7 @@
         }
         if (!tagged && p.userData && p.userData.kind) tagged = p;
       }
-      if (!vis || !tagged || tagged.userData.kind === 'ceiling') continue;
+      if (!vis || !tagged) continue;
       return { kind: tagged.userData.kind, id: tagged.userData.id, level: tagged.userData.level, side: h.object.userData.side, point: h.point };
     }
     return null;
@@ -777,7 +780,7 @@
     if (h.level != null && h.level !== M.state.cur) M.setLevel(h.level);
     if (h.kind === 'furniture') M.select({ kind: 'furniture', id: h.id });
     else if (h.kind === 'wall') M.select({ kind: 'wall', id: h.id, side: h.side });
-    else if (h.kind === 'room') {
+    else if (h.kind === 'room' || h.kind === 'ceiling') {
       const r = M.roomAt({ x: h.point.x, y: h.point.z });
       M.select(r ? { kind: 'room', x: r.label.x, y: r.label.y } : null);
     }

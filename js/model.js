@@ -20,6 +20,7 @@
     window: { name: 'Fenêtre', w: 1.2, h: 1.25, sill: 0.9 },
     bay: { name: 'Baie vitrée', w: 1.8, h: 2.15, sill: 0 },
   };
+  M.DEFAULT_CEIL = '#f6f5f2';
   M.DEFAULT_ROOM = { name: '', floor: 'parquet', floorColor: '#c49a6c', floorRot: false };
 
   const newLevel = (name, height) => ({ id: U.uid(), name, height, walls: [], openings: [], furniture: [], rooms: [] });
@@ -583,7 +584,11 @@
     if (mode !== 'empty') for (const w of src.walls) {
       const wr = d.wallRooms.get(w.id) || {};
       const ext = !!wr.L !== !!wr.R;
-      if (mode === 'all' || ext) lv.walls.push(Object.assign(JSON.parse(JSON.stringify(w)), { id: U.uid(), h: lv.height, colorL: s.settings.wallColor, colorR: s.settings.wallColor }));
+      if (mode !== 'all' && !ext) continue;
+      const nw = Object.assign(JSON.parse(JSON.stringify(w)), { id: U.uid(), h: lv.height, colorL: s.settings.wallColor, colorR: s.settings.wallColor });
+      delete nw.zonesL;
+      delete nw.zonesR;
+      lv.walls.push(nw);
     }
     s.levels.push(lv);
     s.cur = s.levels.length - 1;
@@ -873,11 +878,46 @@
     else slideNode(run.kEnd, run.dir, delta);
   };
   // le côté de pièce auquel appartient une face de mur (null côté extérieur)
-  M.wallRun = function (wallId, side) {
-    const r = M.wallSideRoom(wallId, side), w = M.wallById(wallId);
+  const sensDe = (side) => (side === 'L' ? 1 : -1);
+  M.wallRun = function (wallId, side, i) {
+    if (i == null) i = M.state.cur;
+    const r = (M.derivedOf(i).wallRooms.get(wallId) || {})[side], w = M.wallById(wallId, M.state.levels[i]);
     if (!r || !w) return null;
-    const d = M.wallDir(w), s = side === 'L' ? 1 : -1;
-    return r.runs.find((run) => run.wallIds.includes(wallId) && U.dot(run.dir, d) * s > 0) || null;
+    const d = M.wallDir(w);
+    return r.runs.find((run) => run.wallIds.includes(wallId) && U.dot(run.dir, d) * sensDe(side) > 0) || null;
+  };
+  // le pan de mur qu'on voit : le côté de pièce, prolongé au-dessus des murs bas (murets) qui butent dessus
+  function wallPan(wallId, side, i) {
+    const run = M.wallRun(wallId, side, i);
+    if (!run) return [];
+    const lv = M.state.levels[i], room = M.derivedOf(i).wallRooms.get(wallId)[side], h = M.wallById(wallId, lv).h;
+    const suite = (a, b) => a.kEnd === b.kStart && U.dot(a.dir, b.dir) > 0.9999 && lv.walls.every((w) => a.wallIds.includes(w.id) || b.wallIds.includes(w.id) || (U.key(w.a) !== a.kEnd && U.key(w.b) !== a.kEnd) || w.h < h - 0.01);
+    const pan = [run];
+    for (let r; (r = room.runs.find((x) => !pan.includes(x) && suite(x, pan[0]))); ) pan.unshift(r);
+    for (let r; (r = room.runs.find((x) => !pan.includes(x) && suite(pan[pan.length - 1], x))); ) pan.push(r);
+    return pan;
+  }
+  // étendue du mur vu de face, de coin à coin : x0 = son coin gauche, compté depuis le bout « a » de ce mur vers la droite
+  M.wallFace = function (wallId, side, i) {
+    if (i == null) i = M.state.cur;
+    const w = M.wallById(wallId, M.state.levels[i]), j = M.derivedOf(i).joints.get(wallId), pan = wallPan(wallId, side, i);
+    const d = M.wallDir(w), [p, q] = pan.length ? [pan[0].p0, pan[pan.length - 1].p1] : [j['a' + side], j['b' + side]];
+    const xs = [p, q].map((c) => U.dot(U.sub(c, w.a), d) * sensDe(side));
+    return { x0: Math.min(...xs), len: Math.abs(xs[1] - xs[0]) };
+  };
+  // parties peintes d'une face : les mêmes sur tous les murs alignés du même côté de la pièce
+  function setZones(id, side, zones) {
+    const w = M.wallById(id), k = 'zones' + side;
+    if (zones.length) w[k] = JSON.parse(JSON.stringify(zones));
+    else delete w[k];
+  }
+  M.setWallZones = function (wallId, side, zones) {
+    const pan = wallPan(wallId, side, M.state.cur);
+    if (!pan.length) return setZones(wallId, side, zones);
+    for (const run of pan) for (const id of run.wallIds) setZones(id, U.dot(run.dir, M.wallDir(M.wallById(id))) > 0 ? 'L' : 'R', zones);
+  };
+  M.setRoomZones = function (room, zones) {
+    for (const e of room.edges) setZones(e.wall, e.side, zones);
   };
   // écart d'un mur à l'horizontale ou à la verticale la plus proche, en mètres sur sa longueur
   M.wallSkew = function (w) {

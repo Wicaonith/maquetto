@@ -8,6 +8,7 @@ Maquetto — dessinez votre logement en plan 2D, visitez-le en 3D et testez votr
 
 - **Le plan** : murs, pièces, portes, fenêtres et baies vitrées, sur plusieurs étages. Les cotes se tapent directement.
 - **La 3D** : la maquette vue de dehors, ou la visite à hauteur d'yeux.
+- **La peinture** : chaque face de mur, le plafond, ou seulement une partie d'un mur (soubassement, moitié, bande, rectangle, diagonale).
 - **Les meubles** : un catalogue de formes redimensionnables, et un atelier pour créer les siens. Ils restent dans « Mes meubles »,
   communs à tous les plans, et s'exportent dans un fichier.
 - **L'import par photo** (facultatif) : un meuble modélisé pièce par pièce d'après une photo, ou un plan d'après une image. Le résultat est une proposition à vérifier.
