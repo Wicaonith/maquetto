@@ -1,27 +1,16 @@
 // Bibliothèques, meubles TV et rangements bas réglables : grille, cases, portes, pose.
 'use strict';
 const { test, beforeEach } = require('node:test'), assert = require('node:assert/strict');
-const { M, C, Lib, neuf } = require('./outils.js');
-const T = globalThis.THREE, BILLY = 'ik_billy_bibliotheque_80_202', TV = 'ik_besta_banc_tv_180';
+const { M, C, neuf } = require('./outils.js');
+const { meuble, cadre, pieces, reglage, dessinable, MINUSCULE, garde } = require('./meubles.js');
+const BILLY = 'ik_billy_bibliotheque_80_202', TV = 'ik_besta_banc_tv_180';
 
 beforeEach(neuf);
 const tous = C.list().filter((d) => d.sym === 'casier');
-const regle = (id, k) => C.get(id).params.find((p) => p.k === k);
-const meuble = (type, opt, plus) => {
-  const { w, d, h } = C.get(type);
-  return { type, w, d, h, opt, ...plus };
-};
-const cadre = (f) => new T.Box3().setFromObject(C.build(f));
-const pieces = (f) => {
-  let n = 0;
-  C.build(f).traverse((m) => (n += m.isMesh ? 1 : 0));
-  return n;
-};
 const mots = (f) => {
-  const q = C.opt(f), X = regle(f.type, 'int').cases;
+  const q = C.opt(f), X = reglage(f.type, 'int').cases;
   return X.mots(q, X.largeurs(q, f).length, X.zones(q, f));
 };
-const calcule = (type, label) => C.get(type).params.find((p) => p.label === label);
 
 test('sans réglage, le meuble garde son dessin d’origine ; au premier réglage, il garde ses cases et sa place', () => {
   assert.ok(tous.length > 60, tous.length + ' modèles réglables');
@@ -36,20 +25,16 @@ test('sans réglage, le meuble garde son dessin d’origine ; au premier réglag
 });
 
 test('toutes les poses, tailles et contenus se construisent et se dessinent', () => {
-  const vus = [], ctx = new Proxy({}, { get: (o, k) => (k in o ? o[k] : (...a) => vus.push(...a.filter((x) => typeof x === 'number'))), set: (o, k, v) => ((o[k] = v), true) });
-  const lettres = Object.keys(regle(BILLY, 'int').cases.contenus);
-  for (const [pose] of regle(BILLY, 'pose').options) for (const [poignees] of regle(BILLY, 'poignees').options) for (const ouvert of [false, true]) for (const sur of [0, 0.35])
-    for (const taille of [{}, { w: 0.02, d: 0.02, h: 0.02 }, { w: 3, h: 2.6 }]) {
-      const f = meuble(BILLY, { pose, poignees, ouvert, sur, cols: 2, rangs: lettres.length, int: [lettres.join(''), lettres.reverse().join('')] }, taille), b = cadre(f);
-      assert.ok([b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z].every(Number.isFinite), JSON.stringify(f));
-      C.draw2d(ctx, f, 0.01);
-      assert.ok(vus.every(Number.isFinite), JSON.stringify(f));
+  const lettres = Object.keys(reglage(BILLY, 'int').cases.contenus);
+  for (const [pose] of reglage(BILLY, 'pose').options) for (const [poignees] of reglage(BILLY, 'poignees').options) for (const ouvert of [false, true]) for (const sur of [0, 0.35])
+    for (const taille of [{}, MINUSCULE, { w: 3, h: 2.6 }]) {
+      dessinable(meuble(BILLY, { pose, poignees, ouvert, sur, cols: 2, rangs: lettres.length, int: [lettres.join(''), lettres.reverse().join('')] }, taille));
     }
 });
 
 test('chaque contenu ajoute quelque chose à la case', () => {
   const n = (mot) => pieces(meuble(TV, { cols: 1, rangs: 1, int: [mot], poignees: 'barre' }, { h: 0.45 }));
-  for (const c of Object.keys(regle(TV, 'int').cases.contenus).filter((k) => k !== '-')) assert.ok(n(c) > n('-'), c);
+  for (const c of Object.keys(reglage(TV, 'int').cases.contenus).filter((k) => k !== '-')) assert.ok(n(c) > n('-'), c);
 });
 
 test('des grandes portes l’une sous l’autre n’en font qu’une ; les petites restent séparées', () => {
@@ -67,7 +52,7 @@ test('changer le nombre de rangées garde le bas du meuble ; les colonnes suiven
   f.opt.rangs = 3;
   assert.deepEqual(mots(f), ['lgg']);
   assert.equal(mots({ ...f, w: 2.4 }).length, 3);
-  const cols = calcule(BILLY, 'Colonnes'), rangs = calcule(BILLY, 'Cases en hauteur');
+  const cols = reglage(BILLY, 'Colonnes'), rangs = reglage(BILLY, 'Cases en hauteur');
   assert.equal(cols.get(C.opt(f), { ...f, w: 1.6 }), 2);
   assert.deepEqual([cols.set({}, 4), rangs.set({}, 6)], [{ cols: 4 }, { rangs: 6 }]);
   assert.equal(rangs.get(C.opt(meuble(BILLY)), f), 6);
@@ -75,7 +60,7 @@ test('changer le nombre de rangées garde le bas du meuble ; les colonnes suiven
 });
 
 test('les aménagements proposés ont la bonne longueur et ne se répètent pas', () => {
-  const X = regle(BILLY, 'int').cases;
+  const X = reglage(BILLY, 'int').cases;
   assert.deepEqual(X.modeles(1), []);
   for (let z = 2; z <= 12; z++) {
     const l = X.modeles(z).map(([m]) => m);
@@ -85,7 +70,7 @@ test('les aménagements proposés ont la bonne longueur et ne se répètent pas'
 });
 
 test('suspendre un meuble le lève du sol, le reposer l’y ramène', () => {
-  const f = M.addFurniture(TV, 1, 1), { effet } = regle(TV, 'pose');
+  const f = M.addFurniture(TV, 1, 1), { effet } = reglage(TV, 'pose');
   effet(f, 'mur');
   assert.equal(f.elev, 0.3);
   f.elev = 0.8;
@@ -111,11 +96,5 @@ test('des cases abîmées sont vidées, et une bibliothèque réglée le reste d
   assert.deepEqual(C.opt(meuble(BILLY, { int: ['zz', 3, '', 'll', 'constructor'] })).int, ['-', '-', '-', 'll', '-']);
   for (const int of ['ll', [], {}]) assert.equal(C.opt(meuble(BILLY, { int })).int, null);
   const opt = { cols: 2, rangs: 5, pose: 'socle', int: ['lllgg', 'hhhgg'] };
-  Lib.put({ id: 'u_b', name: 'La mienne', base: BILLY, w: 1.6, d: 0.3, h: 2.02, color: '#ffffff', color2: '#ffffff', opt });
-  const fichier = Lib.exportJSON(Lib.list());
-  Lib.remove('u_b');
-  Lib.importJSON(fichier);
-  assert.deepEqual(Lib.list()[0].opt, opt);
-  const { w, d, h } = C.get('u_b');
-  assert.equal(pieces({ type: 'u_b', w, d, h }), pieces({ type: BILLY, w, d, h, opt }));
+  garde(BILLY, opt);
 });

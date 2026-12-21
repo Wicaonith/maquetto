@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, C = S3D.Catalog, T = window.THREE;
-  const { SYM, B, mat, chrome, box, cyl, tube, seeded, BOOKS, ln } = C.atelier;
+  const { SYM, B, mat, chrome, box, cyl, tube, seeded, BOOKS, ln, pointilles } = C.atelier;
 
   // mur avancé sous la pente (dessus parallèle au toit), avec une niche à dessus incliné dans le flanc droit
   B.blocNiche = (g, o) => {
@@ -307,10 +307,7 @@
       const q = C.opt(f), L = litLay(f.w), sx = q.left ? -1 : 1, hw = f.w / 2, hd = f.d / 2, bw = Math.min(0.5, L.xs + hw - 0.04), bd = Math.min(0.35, f.d - 0.05), cx = sx * ((L.xs - hw) / 2);
       ctx.fillRect(-hw, -hd, f.w, f.d);
       ctx.strokeRect(-hw, -hd, f.w, f.d);
-      ctx.save();
-      ctx.setLineDash([4 * px, 3 * px]);
-      ctx.strokeRect(cx - bw / 2, -bd / 2, bw, bd);
-      ctx.restore();
+      pointilles(ctx, px, () => ctx.strokeRect(cx - bw / 2, -bd / 2, bw, bd));
       ctx.save();
       ctx.lineWidth = 4 * px;
       if (q.front) ln(ctx, sx * (L.xs + 0.02), hd, sx * (hw - 0.04), hd);
@@ -366,10 +363,7 @@
       const q = C.opt(f), nd = U.clamp(q.nd != null ? q.nd : f.w, 0.1, f.w), z0 = -f.d / 2 + Math.min(0.1, f.d * 0.12), z1 = f.d / 2 - Math.min(0.13, f.d * 0.15);
       ctx.fillRect(-f.w / 2, -f.d / 2, f.w, f.d);
       ctx.strokeRect(-f.w / 2, -f.d / 2, f.w, f.d);
-      ctx.save();
-      ctx.setLineDash([4 * px, 3 * px]);
-      ctx.strokeRect(f.w / 2 - nd, z0, nd, z1 - z0);
-      ctx.restore();
+      pointilles(ctx, px, () => ctx.strokeRect(f.w / 2 - nd, z0, nd, z1 - z0));
     },
     espalier(ctx, f, px) {
       // vu de dessus : l'échelle contre le mur, la barre de traction devant, le banc quand il est déplié

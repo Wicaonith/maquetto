@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, C = S3D.Catalog, T = window.THREE;
-  const { SYM, mat, box, cyl, ball, ln, LIBELLES } = C.atelier;
+  const { SYM, mat, box, cyl, ball, ln, contour, rectangle, pointilles, LIBELLES, listeDeChoix, longueurAuto, nombreAuto, reglable } = C.atelier;
 
   const COTES = [['acc', 'Accoudoir'], ['sans', 'Sans accoudoir'], ['mer', 'Méridienne'], ['ang', 'Retour d’angle']];
   const ACCOUDOIRS = { droits: 0.17, fins: 0.08, larges: 0.27, ronds: 0.21 };
@@ -25,41 +25,34 @@
   }
 
   function canape(reg, ancien, symAncien) {
-    const params = [
-      { k: 'gauche', label: 'Côté gauche', type: 'choix', options: COTES, def: reg.gauche || 'acc' }, { k: 'droite', label: 'Côté droit', type: 'choix', options: COTES, def: reg.droite || 'acc' },
-      { label: 'Places au milieu', unit: ' ', min: 1, max: 8, get: (q, f) => mesures(q, f, reg).n, set: (q, v) => ({ places: Math.round(v) }) }, { k: 'places', cache: true, def: 0 },
-      { k: 'prof', label: 'Profondeur du canapé', min: 60, max: 130, def: 0.95, si: (q) => profond(q.gauche) || profond(q.droite) },
-      { k: 'larg', label: 'Largeur de la méridienne', min: 60, max: 150, def: 1, si: (q) => q.gauche === 'mer' || q.droite === 'mer' },
-      { label: 'Hauteur d’assise', min: 25, max: 60, get: (q, f) => Math.round(assise(q, f.h) * 100), set: (q, v) => ({ ass: v / 100 }) }, { k: 'ass', cache: true, def: 0 },
-      { k: 'bras', label: 'Accoudoirs', type: 'choix', options: [['droits', 'Droits'], ['fins', 'Fins'], ['larges', 'Larges'], ['ronds', 'Ronds']], def: reg.bras || 'droits', si: (q) => q.gauche !== 'sans' || q.droite !== 'sans' },
-      { k: 'dossier', label: 'Dossier', type: 'choix', options: DOSSIERS, def: reg.dossier || 'coussins' },
-      { k: 'pieds', label: 'Pieds', type: 'choix', options: PIEDS, def: reg.pieds || 'courts' },
-      { k: 'ouvert', label: 'Ouvert', type: 'choix', options: OUVERT, def: reg.ouvert || 'non' },
-      { k: 'deco', label: 'Petits coussins', type: 'num', unit: ' ', min: 0, max: 10, def: reg.deco || 0 },
-      { k: 'ton', label: 'Couleurs des coussins et du plaid', type: 'choix', options: TONS, def: reg.ton || 'neutre', si: (q) => q.deco > 0 || q.plaid },
-      { k: 'plaid', label: 'Plaid', type: 'check', def: false },
-    ];
-    const depart = Object.fromEntries(params.filter((p) => p.k).map((p) => [p.k, p.def]));
-    const intact = (q) => !!ancien && Object.keys(depart).every((k) => q[k] === depart[k]);
+    const choix = listeDeChoix(reg);
     // un côté profond a besoin de place vers l'avant ; sans lui, le canapé reprend sa profondeur
     const effet = (f) => {
       const q = C.opt(f), long = profond(q.gauche) || profond(q.droite);
       f.d = long ? Math.max(f.d, 1.6) : f.d > 1.2 ? q.prof : f.d;
     };
-    for (const p of params.slice(0, 2)) p.effet = effet;
-    return {
-      params, sym: 'canape', labels: LIBELLES.tissu, c2: '#3b2f27', intact, symAncien, mesures: (q, f) => mesures(q, f, reg),
-      build: (g, o) => {
-        const q = o.opt || depart;
-        if (intact(q)) ancien(g, o);
-        else dessiner(g, o, q, mesures(q, o, reg));
-      },
+    const params = [
+      choix('gauche', 'Côté gauche', COTES, 'acc', { effet }), choix('droite', 'Côté droit', COTES, 'acc', { effet }),
+      ...nombreAuto('places', 'Places au milieu', 8, (q, f) => mesures(q, f, reg).n),
+      { k: 'prof', label: 'Profondeur du canapé', min: 60, max: 130, def: 0.95, si: (q) => profond(q.gauche) || profond(q.droite) },
+      { k: 'larg', label: 'Largeur de la méridienne', min: 60, max: 150, def: 1, si: (q) => q.gauche === 'mer' || q.droite === 'mer' },
+      ...longueurAuto('ass', 'Hauteur d’assise', 25, 60, (q, f) => Math.round(assise(q, f.h) * 100)),
+      choix('bras', 'Accoudoirs', [['droits', 'Droits'], ['fins', 'Fins'], ['larges', 'Larges'], ['ronds', 'Ronds']], 'droits', { si: (q) => q.gauche !== 'sans' || q.droite !== 'sans' }),
+      choix('dossier', 'Dossier', DOSSIERS, 'coussins'),
+      choix('pieds', 'Pieds', PIEDS, 'courts'),
+      choix('ouvert', 'Ouvert', OUVERT, 'non'),
+      { k: 'deco', label: 'Petits coussins', type: 'num', unit: ' ', min: 0, max: 10, def: reg.deco || 0 },
+      choix('ton', 'Couleurs des coussins et du plaid', TONS, 'neutre', { si: (q) => q.deco > 0 || q.plaid }),
+      { k: 'plaid', label: 'Plaid', type: 'check', def: false },
+    ];
+    return Object.assign(reglable(params, ancien, (g, o, q) => dessiner(g, o, q, mesures(q, o, reg))), {
+      sym: 'canape', labels: LIBELLES.tissu, c2: '#3b2f27', symAncien, mesures: (q, f) => mesures(q, f, reg),
       // devant l'assise d'un canapé en L ou en U, il n'y a rien : un clic passe au travers
       creux: (f, x, y, d) => {
         const q = C.opt(f, d), m = mesures(q, f, reg), libre = (c, bord) => !profond(c.genre) || Math.abs(x) < bord;
         return m.long && q.ouvert !== 'lit' && y > m.zf && (x < 0 ? libre(m.g, -m.xa) : libre(m.dr, m.xb));
       },
-    };
+    });
   }
 
   // ---------------------------------------------------------------- 3D
@@ -170,18 +163,11 @@
   SYM.canape = (ctx, f, px, d) => {
     const q = C.opt(f, d);
     if (d.intact(q)) return SYM[d.symAncien](ctx, f, px, d);
-    const m = d.mesures(q, f), w = f.w / 2, p = f.d / 2, trace = (pts) => {
-      ctx.beginPath();
-      pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-    };
-    ctx.save();
-    ctx.setLineDash([4 * px, 3 * px]);
-    for (const [x0, x1, y0, y1] of ouverture(q, m, f.d)) trace([[x0, y0], [x1, y0], [x1, y1], [x0, y1]]);
-    ctx.restore();
-    trace([[-w, -p], [w, -p], ...(profond(q.droite) ? [[w, p], [m.xb, p], [m.xb, m.zf]] : [[w, m.zf]]), ...(profond(q.gauche) ? [[m.xa, m.zf], [m.xa, p], [-w, p]] : [[-w, m.zf]])]);
+    const m = d.mesures(q, f), w = f.w / 2, p = f.d / 2;
+    pointilles(ctx, px, () => {
+      for (const [x0, x1, y0, y1] of ouverture(q, m, f.d)) rectangle(ctx, x0, y0, x1, y1);
+    });
+    contour(ctx, [[-w, -p], [w, -p], ...(profond(q.droite) ? [[w, p], [m.xb, p], [m.xb, m.zf]] : [[w, m.zf]]), ...(profond(q.gauche) ? [[m.xa, m.zf], [m.xa, p], [-w, p]] : [[-w, m.zf]])]);
     ln(ctx, -w, m.dos - p, w, m.dos - p);
     for (let i = 0; i <= m.n; i++) ln(ctx, m.xa + (i * (m.xb - m.xa)) / m.n, m.dos - p, m.xa + (i * (m.xb - m.xa)) / m.n, m.zf);
     for (const [c, cote, bord] of [[-1, m.g, m.xa], [1, m.dr, m.xb]]) if (cote.genre === 'ang') {

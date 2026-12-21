@@ -1,22 +1,12 @@
 // Commodes, chevets et caissons réglables : tiroirs, portes, pose, façades.
 'use strict';
 const { test, beforeEach } = require('node:test'), assert = require('node:assert/strict');
-const { M, C, Lib, neuf } = require('./outils.js');
-const T = globalThis.THREE;
+const { M, C, neuf } = require('./outils.js');
+const { meuble, cadre, pieces, reglage, valeurs, dessinable, MINUSCULE, garde } = require('./meubles.js');
 
 beforeEach(neuf);
 const tous = C.list().filter((d) => d.sym === 'commode'), LARGE = 'ik_malm_commode_6_tiroirs_large';
-const regle = (k) => C.get('dresser').params.find((p) => p.k === k), valeurs = (k) => regle(k).options.map(([v]) => v);
-const meuble = (type, opt, plus) => {
-  const { w, d, h } = C.get(type);
-  return { type, w, d, h, opt, ...plus };
-};
-const cadre = (f) => new T.Box3().setFromObject(C.build(f));
-const pieces = (f) => {
-  let n = 0;
-  C.build(f).traverse((m) => (n += m.isMesh ? 1 : 0));
-  return n;
-};
+const regle = (k) => reglage('dresser', k), de = (k) => valeurs('dresser', k);
 const grille = (f) => C.get(f.type).grille(C.opt(f), f);
 
 test('chaque commode a le nombre de tiroirs de son nom', () => {
@@ -38,19 +28,10 @@ test('au premier réglage, une commode garde sa place et sa taille', () => {
 });
 
 test('tous les réglages se construisent et se dessinent, même sur un meuble minuscule', () => {
-  const vus = [], ctx = new Proxy({}, { get: (o, k) => (k in o ? o[k] : (...a) => vus.push(...a.filter((x) => typeof x === 'number'))), set: (o, k, v) => ((o[k] = v), true) });
-  const essai = (opt) => {
-    for (const taille of [{}, { w: 0.02, d: 0.02, h: 0.02 }]) {
-      const f = meuble(LARGE, opt, taille), b = cadre(f);
-      assert.ok([b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z].every(Number.isFinite), JSON.stringify(f));
-      C.draw2d(ctx, f, 0.01);
-      assert.ok(vus.every(Number.isFinite), JSON.stringify(f));
-      vus.length = 0;
-    }
-  };
-  for (const pose of valeurs('pose')) for (const hauteurs of valeurs('hauteurs')) for (const ouvert of [false, true]) essai({ pose, hauteurs, ouvert, hp: 0.6 });
-  for (const poignees of valeurs('poignees')) for (const dessus of valeurs('dessus')) essai({ poignees, dessus, int: ['dta', 'npp'] });
-  for (const cfacade of valeurs('cfacade')) for (const cplateau of valeurs('cplateau')) essai({ cfacade, cplateau });
+  const essai = (opt) => [{}, MINUSCULE].forEach((taille) => dessinable(meuble(LARGE, opt, taille)));
+  for (const pose of de('pose')) for (const hauteurs of de('hauteurs')) for (const ouvert of [false, true]) essai({ pose, hauteurs, ouvert, hp: 0.6 });
+  for (const poignees of de('poignees')) for (const dessus of de('dessus')) essai({ poignees, dessus, int: ['dta', 'npp'] });
+  for (const cfacade of de('cfacade')) for (const cplateau of de('cplateau')) essai({ cfacade, cplateau });
   for (const n of [1, 5, 12]) for (const ouvert of [false, true]) essai({ cols: n, rangs: n, int: ['p', 'ptptptptptpt'], ouvert });
 });
 
@@ -74,7 +55,7 @@ test('ouverts, les tiroirs, les portes et les abattants avancent', () => {
 });
 
 test('la rangée du haut, ou les suivantes, changent de hauteur sans changer le meuble', () => {
-  for (const hauteurs of valeurs('hauteurs')) for (const rangs of [1, 4]) {
+  for (const hauteurs of de('hauteurs')) for (const rangs of [1, 4]) {
     const b = cadre(meuble('dresser', { hauteurs, rangs }));
     assert.ok(Math.abs(b.max.y - 0.85) < 0.001 && Math.abs(b.min.y) < 0.001);
   }
@@ -100,7 +81,7 @@ test('la deuxième couleur n’est proposée que si le meuble a des pieds', () =
 });
 
 test('colonnes et rangées se lisent et se changent, des réglages abîmés sont ignorés', () => {
-  const [cols, rangs] = C.get(LARGE).params, f = meuble(LARGE);
+  const cols = reglage(LARGE, 'Colonnes'), rangs = reglage(LARGE, 'Tiroirs en hauteur'), f = meuble(LARGE);
   assert.deepEqual([cols.get(C.opt(f), f), rangs.get(C.opt(f), f), cols.set({}, 4), rangs.set({}, 5)], [2, 3, { cols: 4 }, { rangs: 5 }]);
   assert.deepEqual(C.opt(meuble('dresser', { pose: 'x', hp: 'haut', int: 'ttt', ouvert: 3 })).pose, 'pieds');
   assert.deepEqual(grille(meuble(LARGE, { int: ['txt', 'pp'] })), ['ttt', 'ppp']);
@@ -108,11 +89,5 @@ test('colonnes et rangées se lisent et se changent, des réglages abîmés sont
 
 test('une commode réglée se garde dans « Mes meubles »', () => {
   const opt = { pose: 'fuseles', int: ['tpp', 'ttt'], cols: 2, rangs: 3, cfacade: 'vert' };
-  Lib.put({ id: 'u_c', name: 'La mienne', base: 'dresser', w: 1.2, d: 0.45, h: 0.9, color: '#ffffff', color2: '#222222', opt });
-  const fichier = Lib.exportJSON(Lib.list());
-  Lib.remove('u_c');
-  Lib.importJSON(fichier);
-  assert.deepEqual(Lib.list()[0].opt, opt);
-  const { w, d, h } = C.get('u_c');
-  assert.equal(pieces({ type: 'u_c', w, d, h }), pieces({ type: 'dresser', w, d, h, opt }));
+  garde('dresser', opt);
 });

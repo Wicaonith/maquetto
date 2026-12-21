@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, T = window.THREE;
-  const { FORMES, SYM, B, mat, chrome, box, cyl, tube, legs, body, ln, canape, meubleVasque, lit, bureauRegle } = S3D.Catalog.atelier;
+  const { FORMES, SYM, B, mat, chrome, box, cyl, tube, legs, body, ln, contour, canape, meubleVasque, lit, bureauRegle } = S3D.Catalog.atelier;
   const LITERIE = '#e9e6df', noir = () => mat('#141517', 0.2, 0.3), miroir = () => mat('#dfe7ea', 0.05, 0.9);
 
   // ---------------------------------------------------------------- salle de bain et chauffage
@@ -225,11 +225,7 @@
   };
   SYM.bureauAngle = (ctx, f) => {
     const w = f.w / 2, d = f.d / 2, [lr, pr] = retour(f);
-    ctx.beginPath();
-    [[-w, -d], [w, -d], [w, pr - d], [lr - w, pr - d], [lr - w, d], [-w, d]].forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
+    contour(ctx, [[-w, -d], [w, -d], [w, pr - d], [lr - w, pr - d], [lr - w, d], [-w, d]]);
   };
   // vestiaire d'entrée : banc à chaussures (portes si p.portes, étagères sinon), panneau à patères ou miroir, casier en haut
   const vestiaire = (g, o, p) => {
@@ -384,9 +380,4 @@
   // déclare une forme : symbole de plan, noms des deux teintes, dessin (qui reçoit les options de la ligne) et réglages par défaut
   const forme = (sym, labels, build, o) => (p) => Object.assign({ sym, labels, build: (g, x) => build(g, x, p) }, o);
   Object.assign(S3D.Catalog.atelier, { couche, boule, lumiere, decale, miroir, cale, forme });
-  // teintes communes aux gammes
-  S3D.Catalog.atelier.TEINTES = {
-    BLANC: '#f4f3ef', CHENE: '#cfae7c', CHENE_FONCE: '#a27b4f', NOYER: '#7a5a3c', PIN: '#dcc08f', NOIR: '#2a2b2e', GRIS: '#8d969c', FONCE: '#4b4f55', BEIGE: '#d9cdb8',
-    GRAPHITE: '#5b5f64', TAUPE: '#9c8e80', SAUGE: '#8fa08a', CERAMIQUE: '#f6f6f4', DORE: '#b9975b',
-  };
 })();

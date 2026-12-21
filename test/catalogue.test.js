@@ -3,10 +3,8 @@
 const { test } = require('node:test'), assert = require('node:assert/strict');
 const { C, Lib } = require('./outils.js');
 const relais = require('../lib/claude-relais.js');
-const T = globalThis.THREE;
+const { meuble, cadre, dessinable } = require('./meubles.js');
 
-const pose = (d) => ({ type: d.id, w: d.w, d: d.d, h: d.h });
-const cadre = (d) => new T.Box3().setFromObject(C.build(pose(d)));
 const ENSEIGNES = { conforama: /^cf_/, but: /^bt_/, leroymerlin: /^lm_/, castorama: /^ca_/, sport: /^sport$/ };
 const enseigne = (d) => Object.keys(ENSEIGNES).find((e) => ENSEIGNES[e].test(d.cat));
 
@@ -41,14 +39,8 @@ test('deux modèles ne peuvent pas porter le même identifiant', () => {
 });
 
 test('chaque modèle se construit en 3D et se dessine sur le plan', () => {
-  const appels = [];
-  const ctx = new Proxy({}, { get: (o, k) => (k in o ? o[k] : (...a) => appels.push(...a.filter((x) => typeof x === 'number'))), set: (o, k, v) => ((o[k] = v), true) });
   for (const d of C.list().concat(C.retires())) {
-    const b = cadre(d);
-    if (!d.hole) assert.ok([b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z].every(Number.isFinite), d.id);
-    C.draw2d(ctx, pose(d), 0.01);
-    assert.ok(appels.every(Number.isFinite), 'symbole de ' + d.id);
-    appels.length = 0;
+    dessinable(meuble(d.id), d.id);
   }
 });
 
@@ -66,7 +58,7 @@ test('les modèles des enseignes, de sport et des rubriques générales rempliss
   // ce qui dépasse exprès du dessus : filet de ping-pong, vasque, baignoire ou lave-mains et leur robinet, évier, plan à langer, écrans et étagères d'un bureau
   const dessus = { pingpong: 0.16, vanity: 0.23, bath: 0.17, toilet: 0.13, evier2: 0.32, doubleVasque: 0.23, quart: 0.15, ilot: 0.12, cuisine: 0.27, meubleVasque: 0.23, commode: 0.12, bureau: 0.96 };
   for (const d of C.list().filter((x) => (enseigne(x) && !x.id.startsWith('m_')) || x.id.startsWith('g_'))) {
-    const b = cadre(d), vu = (n) => d.name + ' : ' + n.map((x) => Math.round(x * 1000) / 10).join(' × ');
+    const b = cadre(meuble(d.id)), vu = (n) => d.name + ' : ' + n.map((x) => Math.round(x * 1000) / 10).join(' × ');
     const t = [b.max.x - b.min.x, b.max.z - b.min.z, b.max.y], miroir = (d.params || []).some((p) => p.k === 'miroir' && p.def !== 'sans');
     assert.ok(t[0] <= d.w + 0.03 && t[1] <= d.d + 0.05 && t[2] <= d.h + 0.02 + (miroir ? 1.25 : dessus[d.sym] || 0), 'déborde — ' + vu(t));
     assert.ok(t[0] >= d.w * 0.9 && t[1] >= d.d * 0.9 && t[2] >= d.h * 0.95, 'trop petit — ' + vu(t));

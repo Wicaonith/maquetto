@@ -1,24 +1,13 @@
 // Lits réglables : matelas, encombrement, dessous, linge.
 'use strict';
 const { test, beforeEach } = require('node:test'), assert = require('node:assert/strict');
-const { M, C, Lib, neuf } = require('./outils.js');
-const T = globalThis.THREE;
+const { M, C, neuf, presque } = require('./outils.js');
+const { meuble, cadre, pieces, mesures, reglage, valeurs, dessinable, MINUSCULE, garde } = require('./meubles.js');
 
 beforeEach(neuf);
 const tous = C.list().filter((d) => d.sym === 'lit');
-const regle = (k) => C.get('bed160').params.find((p) => p.k === k), valeurs = (k) => regle(k).options.map(([v]) => v);
-const meuble = (type, opt, plus) => {
-  const { w, d, h } = C.get(type);
-  return { type, w, d, h, opt, ...plus };
-};
-const cadre = (f) => new T.Box3().setFromObject(C.build(f));
-const pieces = (f) => {
-  let n = 0;
-  C.build(f).traverse((m) => (n += m.isMesh ? 1 : 0));
-  return n;
-};
-const mesures = (f) => C.get(f.type).mesures(C.opt(f), f);
-const proche = (a, b, dit) => assert.ok(Math.abs(a - b) < 0.031, dit + ' : ' + a + ' au lieu de ' + b);
+const regle = (k) => reglage('bed160', k), de = (k) => valeurs('bed160', k);
+const proche = (a, b, dit) => presque(a, b, dit, 0.031);
 // choisit un réglage comme le fait le panneau
 const choisir = (f, k, v) => {
   const avant = C.opt(f)[k];
@@ -46,19 +35,10 @@ test('au premier réglage, un lit garde sa place et sa taille', () => {
 });
 
 test('tous les réglages se construisent et se dessinent, même sur un lit minuscule', () => {
-  const vus = [], ctx = new Proxy({}, { get: (o, k) => (k in o ? o[k] : (...a) => vus.push(...a.filter((x) => typeof x === 'number'))), set: (o, k, v) => ((o[k] = v), true) });
-  const essai = (opt) => {
-    for (const taille of [{}, { w: 0.02, d: 0.02, h: 0.02 }]) {
-      const f = meuble('bed160', opt, taille), b = cadre(f);
-      assert.ok([b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z].every(Number.isFinite), JSON.stringify(f));
-      C.draw2d(ctx, f, 0.01);
-      assert.ok(vus.every(Number.isFinite), JSON.stringify(f));
-      vus.length = 0;
-    }
-  };
-  for (const sous of valeurs('sous')) for (const cote of valeurs('cote')) for (const ouvert of [false, true]) for (const sens of ['g', 'd']) essai({ sous, cote, ouvert, sens, nt: 3 });
-  for (const tete of valeurs('tete')) for (const pied of valeurs('pied')) for (const chevets of valeurs('chevets')) essai({ tete, pied, chevets, ctete: 'couette' });
-  for (const linge of valeurs('linge')) for (const plaid of valeurs('plaid')) for (const barriere of valeurs('barriere')) essai({ linge, plaid, barriere, oreillers: 2, deco: 5, haut: 1.1, ep: 0.4 });
+  const essai = (opt) => [{}, MINUSCULE].forEach((taille) => dessinable(meuble('bed160', opt, taille)));
+  for (const sous of de('sous')) for (const cote of de('cote')) for (const ouvert of [false, true]) for (const sens of ['g', 'd']) essai({ sous, cote, ouvert, sens, nt: 3 });
+  for (const tete of de('tete')) for (const pied of de('pied')) for (const chevets of de('chevets')) essai({ tete, pied, chevets, ctete: 'couette' });
+  for (const linge of de('linge')) for (const plaid of de('plaid')) for (const barriere of de('barriere')) essai({ linge, plaid, barriere, oreillers: 2, deco: 5, haut: 1.1, ep: 0.4 });
 });
 
 test('changer de matelas ajuste le lit, dont la tête reste contre son mur', () => {
@@ -139,11 +119,5 @@ test('les couleurs du lit à chevets restent dans leur ordre', () => {
 test('des réglages abîmés sont ignorés, et un lit réglé se garde dans « Mes meubles »', () => {
   assert.deepEqual(C.opt(meuble('bed160', { larg: 1.55, sous: 'x', oreillers: 'deux', haut: NaN })), C.opt(meuble('bed160')));
   const opt = { sous: 'coffre', tete: 'capitonne', larg: 1.4, deco: 2 };
-  Lib.put({ id: 'u_l', name: 'Le mien', base: 'bed160', w: 1.5, d: 2.1, h: 1.1, color: '#ffffff', color2: '#222222', opt });
-  const fichier = Lib.exportJSON(Lib.list());
-  Lib.remove('u_l');
-  Lib.importJSON(fichier);
-  assert.deepEqual(Lib.list()[0].opt, opt);
-  const { w, d, h } = C.get('u_l');
-  assert.equal(pieces({ type: 'u_l', w, d, h }), pieces({ type: 'bed160', w, d, h, opt }));
+  garde('bed160', opt);
 });

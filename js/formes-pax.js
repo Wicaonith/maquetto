@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, C = S3D.Catalog, T = window.THREE;
-  const { B, SYM, FORMES, EP, mat, chrome, box, tube, body, ln, seeded, porte, battantes, battantesPlan } = C.atelier;
+  const { B, SYM, FORMES, EP, mat, chrome, box, tube, body, ln, seeded, porte, battantes, battantesPlan, pointilles, listeDeChoix } = C.atelier;
   const ZONES = 5, SOCLE = 0.065;
 
   const CONTENUS = { '-': 'Vide', e: 'Étagère', p: 'Penderie', t: 'Tiroirs', g: 'Paniers', c: 'Chaussures', n: 'Pantalons' };
@@ -34,9 +34,9 @@
 
   const aPortes = (o) => o.portes !== 'sans';
   const reglages = (p) => [
-    { k: 'portes', label: 'Portes', type: 'choix', options: PORTES, def: p.portes || 'battantes' },
+    listeDeChoix(p)('portes', 'Portes', PORTES, 'battantes'),
     { k: 'ouvert', label: 'Portes ouvertes', type: 'check', def: false, si: aPortes },
-    { k: 'module', label: 'Largeur des caissons', type: 'choix', options: MODULES, def: p.module || 1 },
+    listeDeChoix(p)('module', 'Largeur des caissons', MODULES, 1),
     { k: 'garni', label: 'Vêtements à l’intérieur', type: 'check', def: true },
     { k: 'int', type: 'interieur', def: p.int || null, lire, cases: {
       titre: 'Intérieur', colonne: 'Caisson', contenus: CONTENUS, modeles: () => MODELES,
@@ -179,10 +179,7 @@
     }
     if (aPortes(q)) return;
     // sans porte : la tringle, en pointillés
-    ctx.save();
-    ctx.setLineDash([4 * px, 3 * px]);
-    ln(ctx, -hw + 0.03, 0, hw - 0.03, 0);
-    ctx.restore();
+    pointilles(ctx, px, () => ln(ctx, -hw + 0.03, 0, hw - 0.03, 0));
   };
 
   FORMES.pax = (p) => ({ sym: 'pax', labels: ['Caissons', 'Portes'], params: reglages(p || {}), build: B.pax });

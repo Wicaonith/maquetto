@@ -1,24 +1,12 @@
 // Canapés et fauteuils réglables : côtés, places, assise, ouverture, petits coussins.
 'use strict';
 const { test, beforeEach } = require('node:test'), assert = require('node:assert/strict');
-const { M, C, Lib, neuf } = require('./outils.js');
-const T = globalThis.THREE;
+const { M, C, neuf } = require('./outils.js');
+const { meuble, cadre, pieces, mesures, reglage, dessinable, MINUSCULE, garde } = require('./meubles.js');
 
 beforeEach(neuf);
 const tous = C.list().filter((d) => d.sym === 'canape');
-const regle = (k, type) => C.get(type || 'sofa3').params.find((p) => p.k === k);
-const calcule = (label) => C.get('sofa3').params.find((p) => p.label === label);
-const meuble = (type, opt, plus) => {
-  const { w, d, h } = C.get(type);
-  return { type, w, d, h, opt, ...plus };
-};
-const cadre = (f) => new T.Box3().setFromObject(C.build(f));
-const pieces = (f) => {
-  let n = 0;
-  C.build(f).traverse((m) => (n += m.isMesh ? 1 : 0));
-  return n;
-};
-const mesures = (f) => C.get(f.type).mesures(C.opt(f), f);
+const regle = (k) => reglage('sofa3', k);
 const tient = (f, dit) => {
   const b = cadre(f), vu = dit + ' : ' + [b.min.x, b.max.x, b.min.y, b.max.y, b.min.z, b.max.z].map((x) => Math.round(x * 1000)).join();
   assert.ok(Math.abs(b.min.x + f.w / 2) < 0.02 && Math.abs(b.max.x - f.w / 2) < 0.02 && Math.abs(b.min.y) < 0.01 && b.max.y <= f.h + 0.02 && b.max.y >= f.h - 0.06, vu);
@@ -39,20 +27,15 @@ test('toutes les combinaisons de côtés tiennent dans les dimensions', () => {
 });
 
 test('tous les réglages se construisent et se dessinent, même sur un canapé minuscule', () => {
-  const vus = [], ctx = new Proxy({}, { get: (o, k) => (k in o ? o[k] : (...a) => vus.push(...a.filter((x) => typeof x === 'number'))), set: (o, k, v) => ((o[k] = v), true) });
   const cotes = regle('gauche').options.map(([v]) => v);
   for (const [dossier] of regle('dossier').options) for (const [pieds] of regle('pieds').options) for (const [ouvert] of regle('ouvert').options) for (const gauche of cotes) for (const droite of cotes)
-    for (const taille of [{ w: 3, d: 2.2 }, { w: 0.02, d: 0.02, h: 0.02 }]) {
-      const f = meuble('sofa3', { dossier, pieds, ouvert, gauche, droite, deco: 10, plaid: true, ass: 0.4, places: 3 }, taille), b = cadre(f);
-      assert.ok([b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z].every(Number.isFinite), JSON.stringify(f));
-      C.draw2d(ctx, f, 0.01);
-      assert.ok(vus.every(Number.isFinite), JSON.stringify(f));
-      vus.length = 0;
+    for (const taille of [{ w: 3, d: 2.2 }, MINUSCULE]) {
+      dessinable(meuble('sofa3', { dossier, pieds, ouvert, gauche, droite, deco: 10, plaid: true, ass: 0.4, places: 3 }, taille));
     }
 });
 
 test('le nombre de places et la hauteur d’assise se lisent et se changent', () => {
-  const places = calcule('Places au milieu'), ass = calcule('Hauteur d’assise'), f = meuble('sofa3');
+  const places = regle('Places au milieu'), ass = regle('Hauteur d’assise'), f = meuble('sofa3');
   assert.equal(places.get(C.opt(f), f), 3);
   assert.deepEqual([places.set({}, 4), ass.set({}, 45)], [{ places: 4 }, { ass: 0.45 }]);
   assert.equal(ass.get(C.opt(f), f), 41);
@@ -107,11 +90,5 @@ test('petits coussins et plaid s’ajoutent, dans la limite du canapé', () => {
 test('des réglages abîmés sont ignorés, et un canapé réglé se garde dans « Mes meubles »', () => {
   assert.deepEqual(C.opt(meuble('sofa3', { gauche: 'x', deco: 'dix', prof: NaN, places: null })), C.opt(meuble('sofa3')));
   const opt = { gauche: 'ang', places: 2, deco: 2, ton: 'vert' };
-  Lib.put({ id: 'u_s', name: 'Le mien', base: 'sofa3', w: 2.6, d: 2, h: 0.8, color: '#ffffff', color2: '#222222', opt });
-  const fichier = Lib.exportJSON(Lib.list());
-  Lib.remove('u_s');
-  Lib.importJSON(fichier);
-  assert.deepEqual(Lib.list()[0].opt, opt);
-  const { w, d, h } = C.get('u_s');
-  assert.equal(pieces({ type: 'u_s', w, d, h }), pieces({ type: 'sofa3', w, d, h, opt }));
+  garde('sofa3', opt);
 });

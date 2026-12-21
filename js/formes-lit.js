@@ -4,17 +4,16 @@
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, C = S3D.Catalog, T = window.THREE;
-  const { SYM, EP, mat, box, cyl, ball, legs, ln, rr, tiroir } = C.atelier;
+  const { SYM, EP, mat, box, cyl, ball, legs, ln, rr, rectangle, pointilles, tiroir, NUANCES, nuances, listeDeChoix, reglable, changerProfondeur } = C.atelier;
 
   const LARGEURS = [0.6, 0.7, 0.8, 0.9, 1.2, 1.4, 1.6, 1.8, 2], LONGUEURS = [1.2, 1.4, 1.6, 1.9, 2];
   const tailles = (l) => [[0, 'Selon la taille du lit'], ...l.map((x) => [x, Math.round(x * 100) + ' cm'])];
   const TETES = [['panneau', 'Panneau'], ['tissu', 'Rembourrée'], ['capitonne', 'Capitonnée'], ['barreaux', 'À barreaux'], ['niches', 'Avec rangements'], ['sans', 'Sans']];
-  const TEINTES_TETE = { beige: '#d9cdb8', gris: '#8d969c', vert: '#8fa08a', bleu: '#2f4858', rose: '#d8a7a0', chene: '#cfae7c', noyer: '#7a5a3c', noir: '#2a2b2e' };
   const DESSOUS = [['pieds', 'Sur pieds'], ['sol', 'Cadre jusqu’au sol'], ['tiroirs', 'Tiroirs'], ['coffre', 'Coffre relevable'], ['gigogne', 'Lit gigogne']];
   const COTES = [['d', 'À droite'], ['g', 'À gauche'], ['2', 'Des deux côtés'], ['p', 'Au pied']];
   const LINGE = [['plat', 'Couette à plat'], ['rabat', 'Couette rabattue'], ['defait', 'Lit défait'], ['nu', 'Matelas nu']];
-  const PLAIDS = { gris: '#8d969c', ocre: '#c98a4b', vert: '#5c7a5f', bleu: '#2f4858', rose: '#d8a7a0' };
-  const COUSSINS = ['#c9b79a', '#8d969c', '#e8e2d6'], TIROIR = 0.45, CHEVET = 0.4;
+  const PLAIDS = Object.assign({}, NUANCES, { ocre: '#c98a4b', vert: '#5c7a5f' });
+  const COUSSINS = ['#c9b79a', NUANCES.gris, '#e8e2d6'], TIROIR = 0.45, CHEVET = 0.4;
 
   // épaisseurs de la tête et du pied, prises sur la longueur du lit
   const epTete = (q) => (q.tete === 'sans' ? 0 : q.tete === 'niches' ? 0.25 : 0.07), epPied = (q) => (q.pied === 'sans' ? 0 : 0.04);
@@ -37,10 +36,10 @@
   /* Rend un lit réglable. `reg` : la valeur de départ des réglages du même nom, chevet(w) (largeur d'origine des chevets), inverse (la première couleur
      est celle du cadre, et non celle de la couette). */
   function lit(reg, ancien, symAncien) {
-    const M = (q, f) => mesures(q, f, reg), choix = (k, label, options, def, plus) => Object.assign({ k, label, type: 'choix', options, def: reg[k] || def }, plus);
+    const M = (q, f) => mesures(q, f, reg), choix = listeDeChoix(reg);
     // ce réglage change l'encombrement : le meuble s'ajuste, sa tête ne bouge pas
     const ajuste = (k) => (f, v, avant) => {
-      const q = C.opt(f), q0 = Object.assign({}, q, { [k]: avant }), m0 = M(q0, f), d0 = f.d, r = U.rad(f.rot || 0);
+      const q = C.opt(f), q0 = Object.assign({}, q, { [k]: avant }), m0 = M(q0, f);
       let l = f.w, p = f.d + epTete(q) + epPied(q) - epTete(q0) - epPied(q0);
       if (k === 'larg' && q.larg) l += q.larg - m0.mw;
       if (k === 'long' && q.long) p += q.long - m0.md;
@@ -48,9 +47,7 @@
       if (k === 'tete' && q.tete === 'sans') f.h = U.r3(q.haut + 0.12);
       if (k === 'tete' && avant === 'sans') f.h = U.r3(Math.max(f.h, q.haut + 0.5));
       f.w = U.r3(Math.max(0.4, l));
-      f.d = U.r3(Math.max(0.6, p));
-      f.x = U.r3(f.x - (Math.sin(r) * (f.d - d0)) / 2);
-      f.y = U.r3(f.y + (Math.cos(r) * (f.d - d0)) / 2);
+      changerProfondeur(f, Math.max(0.6, p));
     };
     const avecCouette = (q) => q.linge !== 'nu';
     const params = [
@@ -59,7 +56,7 @@
       { k: 'haut', label: 'Hauteur du couchage', min: 15, max: 120, def: reg.haut || 0.5 },
       { k: 'ep', label: 'Épaisseur du matelas', min: 5, max: 40, def: 0.2 },
       choix('tete', 'Tête de lit', TETES, 'panneau', { effet: ajuste('tete') }),
-      choix('ctete', 'Couleur de la tête', [['cadre', 'Comme le cadre'], ['couette', 'Comme la couette'], ['beige', 'Beige'], ['gris', 'Gris'], ['vert', 'Vert'], ['bleu', 'Bleu'], ['rose', 'Rose'], ['chene', 'Chêne'], ['noyer', 'Noyer'], ['noir', 'Noir']], 'cadre', { si: (q) => q.tete !== 'sans' }),
+      choix('ctete', 'Couleur de la tête', [['cadre', 'Comme le cadre'], ['couette', 'Comme la couette'], ...nuances('beige', 'gris', 'vert', 'bleu', 'rose', 'chene', 'noyer', 'noir')], 'cadre', { si: (q) => q.tete !== 'sans' }),
       choix('pied', 'Pied de lit', [['sans', 'Sans'], ['bas', 'Bas'], ['haut', 'Haut']], 'sans', { effet: ajuste('pied') }),
       choix('chevets', 'Chevets', [['sans', 'Sans'], ['sol', 'Posés au sol'], ['mur', 'Accrochés à la tête']], 'sans', { effet: ajuste('chevets') }),
       choix('sous', 'Dessous', DESSOUS, 'pieds'),
@@ -71,28 +68,21 @@
       choix('linge', 'Linge de lit', LINGE, 'plat'),
       { k: 'oreillers', label: 'Oreillers par personne', type: 'num', unit: ' ', min: 0, max: 2, def: 1 },
       { k: 'deco', label: 'Petits coussins', type: 'num', unit: ' ', min: 0, max: 5, def: reg.deco || 0 },
-      choix('plaid', 'Plaid', [['sans', 'Sans'], ['gris', 'Gris'], ['ocre', 'Ocre'], ['vert', 'Vert'], ['bleu', 'Bleu'], ['rose', 'Rose']], 'sans', { si: avecCouette }),
+      choix('plaid', 'Plaid', [['sans', 'Sans'], ...nuances('gris'), ['ocre', 'Ocre'], ...nuances('vert', 'bleu', 'rose')], 'sans', { si: avecCouette }),
     ];
-    const depart = Object.fromEntries(params.map((p) => [p.k, p.def]));
-    const intact = (q) => Object.keys(depart).every((k) => q[k] === depart[k]) && !!ancien;
-    return {
-      params, sym: 'lit', labels: reg.inverse ? ['Cadre', 'Couette'] : ['Couette', 'Cadre'], intact, symAncien, mesures: M,
-      build: (g, o) => {
-        const q = o.opt || depart;
-        if (intact(q)) ancien(g, o);
-        else dessiner(g, o, q, M(q, o), reg.inverse ? [o.c1, o.c2] : [o.c2, o.c1]);
-      },
+    return Object.assign(reglable(params, ancien, (g, o, q) => dessiner(g, o, q, M(q, o), reg.inverse ? [o.c1, o.c2] : [o.c2, o.c1])), {
+      sym: 'lit', labels: reg.inverse ? ['Cadre', 'Couette'] : ['Couette', 'Cadre'], symAncien, mesures: M,
       // à côté du lit, devant un chevet, il n'y a rien : un clic passe au travers
       creux: (f, x, y, d) => {
         const m = M(C.opt(f, d), f);
         return m.lc > 0 && Math.abs(x) > m.cw / 2 && y > m.z0 + CHEVET;
       },
-    };
+    });
   }
 
   // ---------------------------------------------------------------- 3D
   function dessiner(g, o, q, m, [cCadre, cCouette]) {
-    const { w, d, h } = o, cadre = mat(cCadre, 0.6), cTete = q.ctete === 'couette' ? cCouette : TEINTES_TETE[q.ctete] || cCadre, haut = Math.max(h, q.haut + 0.05);
+    const { w, d, h } = o, cadre = mat(cCadre, 0.6), cTete = q.ctete === 'couette' ? cCouette : NUANCES[q.ctete] || cCadre, haut = Math.max(h, q.haut + 0.05);
     const groupe = (x, y, z, tourne) => {
       const s = new T.Group();
       s.position.set(x, y, z);
@@ -226,24 +216,16 @@
   SYM.lit = (ctx, f, px, d) => {
     const q = C.opt(f, d);
     if (d.intact(q)) return SYM[d.symAncien](ctx, f, px, d);
-    const m = d.mesures(q, f), x = m.cw / 2, y0 = -f.d / 2, rect = (xa, xb, a, b) => {
-      ctx.beginPath();
-      ctx.rect(xa, a, xb - xa, b - a);
-      ctx.fill();
-      ctx.stroke();
-    };
+    const m = d.mesures(q, f), x = m.cw / 2, y0 = -f.d / 2, rect = (xa, xb, a, b) => rectangle(ctx, xa, a, xb, b);
     // la place prise par ce qui s'ouvre
-    if (m.ouvert) {
+    if (m.ouvert) pointilles(ctx, px, () => {
       const n = U.clamp(Math.round(q.nt), 1, 4), l = (m.z1 - m.z0) / n;
-      ctx.save();
-      ctx.setLineDash([4 * px, 3 * px]);
       for (const [c, s] of [['g', -1], ['d', 1]]) {
         if (q.sous === 'tiroirs' && vers(q, c)) for (let i = 0; i < n; i++) rect(s < 0 ? -x - TIROIR : x, s < 0 ? -x : x + TIROIR, m.z0 + i * l, m.z0 + (i + 1) * l);
         if (q.sous === 'gigogne' && q.sens === c) rect(s < 0 ? -x - m.gw - 0.04 : x, s < 0 ? -x : x + m.gw + 0.04, m.z0 + 0.05, m.z1 - 0.05);
       }
       if (q.sous === 'tiroirs' && q.cote === 'p') for (let i = 0; i < n; i++) rect(-x + (i * m.cw) / n, -x + ((i + 1) * m.cw) / n, f.d / 2, f.d / 2 + TIROIR);
-      ctx.restore();
-    }
+    });
     if (m.lc) for (const s of [-1, 1]) rect(s < 0 ? -f.w / 2 : x, s < 0 ? -x : f.w / 2, m.z0, m.z0 + CHEVET);
     rect(-x, x, y0, f.d / 2);
     if (q.tete !== 'sans') {

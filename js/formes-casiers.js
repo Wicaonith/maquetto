@@ -4,8 +4,8 @@
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, C = S3D.Catalog, T = window.THREE;
-  const { SYM, mat, glass, chrome, box, cyl, ball, legs, ln, seeded, rangeeDeLivres } = C.atelier;
-  const EP = 0.018, MAX = 12;
+  const { SYM, mat, glass, chrome, box, cyl, ball, legs, ln, seeded, rangeeDeLivres, listeDeChoix, reglable, decoupe, caler, lecteur } = C.atelier;
+  const EP = 0.018;
 
   // ---------------------------------------------------------------- portes battantes
   const noirceur = (style) => (style === 'bouton' || style === 'noire' ? mat('#2b2d30', 0.4, 0.5) : style === 'laiton' ? mat('#b9975b', 0.35, 0.7) : style === 'cuir' ? mat('#8a5a3a', 0.9) : chrome());
@@ -52,14 +52,7 @@
   const CONTENUS = {
     '-': 'Vide', l: 'Livres', o: 'Objets', b: 'Boîtes', p: 'Porte', g: 'Grande porte', v: 'Vitrine', h: 'Grande vitrine', t: 'Tiroir', d: '2 tiroirs',
   };
-  const FACADES = 'pgvhtd', caler = (mot, z) => (mot.length >= z ? mot.slice(-z) : mot.padStart(z, mot[0]));
-  // relit des mots enregistrés : celui qui a d'autres lettres que celles de `contenus` est remplacé par `defaut`
-  const lecteur = (contenus, defaut) => {
-    const valide = (s) => typeof s === 'string' && s.length > 0 && s.length <= MAX && [...s].every((c) => Object.hasOwn(contenus, c));
-    return (v) => (Array.isArray(v) && v.length ? v.slice(0, MAX).map((s) => (valide(s) ? s : defaut)) : null);
-  };
-  const lire = lecteur(CONTENUS, '-');
-  const entier = (v, auto) => U.clamp(Math.round(v > 0 ? v : auto), 1, MAX);
+  const FACADES = 'pgvhtd', lire = lecteur(CONTENUS, '-');
   const POSES = [['sol', 'Au sol'], ['socle', 'Sur un socle'], ['pieds', 'Sur pieds'], ['mur', 'Suspendu au mur']];
   const POIGNEES = [['sans', 'Sans'], ['barre', 'Barres'], ['bouton', 'Boutons']];
 
@@ -83,30 +76,24 @@
        pieds               la deuxième couleur est celle des pieds, et non celle des façades
      `ancien` est le dessin d'origine du modèle : il sert tant qu'aucun réglage n'a été touché, pour que les plans déjà faits ne changent pas. */
   function casier(reg, ancien) {
-    const nbCols = (q, w) => entier(q.cols, reg.cols(w)), nbRangs = (q, h) => entier(q.rangs, reg.rangs(h));
+    const { nbCols, nbRangs, params: taille, largeurs, zones } = decoupe(reg, 'Cases en hauteur'), choix = listeDeChoix(reg);
     const mots = (q, n, z) => Array.from({ length: n }, (_, i) => caler((q.int && q.int[i]) || reg.mot(z, i), z));
     const params = [
-      { label: 'Colonnes', unit: ' ', min: 1, max: MAX, get: (q, f) => nbCols(q, f.w), set: (q, v) => ({ cols: Math.round(v) }) },
-      { label: 'Cases en hauteur', unit: ' ', min: 1, max: MAX, get: (q, f) => nbRangs(q, f.h), set: (q, v) => ({ rangs: Math.round(v) }) },
-      { k: 'cols', cache: true, def: 0 }, { k: 'rangs', cache: true, def: 0 },
+      ...taille,
       { k: 'sur', label: 'Surmeuble : hauteur (0 = sans)', min: 0, max: 100, def: reg.sur || 0 },
       // suspendu, le meuble quitte le sol ; sa hauteur de pose se règle ensuite avec ses dimensions
-      { k: 'pose', label: 'Pose', type: 'choix', options: POSES, def: reg.pose || 'sol', effet: (f, v) => (f.elev = v === 'mur' ? f.elev || 0.3 : 0) },
-      { k: 'poignees', label: 'Poignées', type: 'choix', options: POIGNEES, def: reg.poignees || 'sans' },
+      choix('pose', 'Pose', POSES, 'sol', { effet: (f, v) => (f.elev = v === 'mur' ? f.elev || 0.3 : 0) }),
+      choix('poignees', 'Poignées', POIGNEES, 'sans'),
       ...(reg.pieds ? [] : [{ k: 'duo', label: 'Façades d’une autre couleur', type: 'check', def: false }]),
       { k: 'ouvert', label: 'Portes ouvertes', type: 'check', def: false },
       { k: 'int', type: 'interieur', def: reg.int || null, lire, cases: {
-        titre: 'Contenu des cases', colonne: 'Colonne', contenus: CONTENUS, modeles,
-        largeurs: (q, f) => new Array(nbCols(q, f.w)).fill(f.w / nbCols(q, f.w)), zones: (q, f) => nbRangs(q, f.h), mots,
+        titre: 'Contenu des cases', colonne: 'Colonne', contenus: CONTENUS, modeles, largeurs, zones, mots,
         avis: () => 'Changez chaque case, de haut en bas. Des « Grande porte » ou « Grande vitrine » l’une sous l’autre font une seule porte.',
       } },
     ];
-    const depart = Object.fromEntries(params.filter((p) => p.k).map((p) => [p.k, p.def]));
-    const intact = (q) => ancien && Object.keys(depart).every((k) => q[k] === depart[k]);
 
-    function build(g, o) {
-      const { w, d, h } = o, q = o.opt || depart;
-      if (intact(q)) return ancien(g, o);
+    function dessiner(g, o, q) {
+      const { w, d, h } = o;
       const n = nbCols(q, w), z = nbRangs(q, h), grille = mots(q, n, z), t = Math.min(0.02, w * 0.05, h * 0.1), m = mat(o.c1, 0.7);
       const teinte = { c2: q.duo ? o.c2 : U.shade(o.c1, -0.035) }; // couleur des façades
       const y0 = q.pose === 'pieds' ? Math.min(0.14, h * 0.3) : q.pose === 'socle' ? Math.min(0.06, h * 0.15) : 0;
@@ -142,6 +129,7 @@
         }
       });
     }
+    const { build } = reglable(params, ancien, dessiner);
     return { params, build, sym: 'casier', labels: reg.pieds ? ['Corps & façades', 'Pieds'] : ['Corps', 'Façades'], bicolore: (q) => reg.pieds || q.duo };
   }
 
@@ -199,5 +187,5 @@
   // portes d'un rangement dessiné à l'origine par B.cabinet(…, p)
   CASIERS.portes = (p) => ({ cols: (w) => p.cols || w / (p.colW || 0.5), rangs: (h) => p.rows || h / 0.4, mot: (z) => (p.rows ? 'p' : 'g').repeat(z), poignees: p.handle === false ? 'sans' : 'barre', pose: p.legs ? 'pieds' : p.plinth ? 'socle' : 'sol', pieds: !!p.legs, socle: '#2b2d30' });
 
-  Object.assign(C.atelier, { EP, porte, battants, battantes, battantesPlan, tiroir, objets, lecteur, caler, entier, casier, CASIERS });
+  Object.assign(C.atelier, { EP, porte, battants, battantes, battantesPlan, tiroir, objets, casier, CASIERS });
 })();

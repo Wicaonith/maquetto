@@ -5,7 +5,7 @@
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, C = S3D.Catalog, T = window.THREE;
-  const { B, SYM, FORMES, mat, glass, chrome, box, cyl, ball, ln, ell, couche, decale, LIBELLES } = C.atelier;
+  const { B, SYM, FORMES, mat, glass, chrome, box, cyl, ball, ln, ell, couche, decale, pointilles, listeDeChoix, LIBELLES } = C.atelier;
   const MAX = 12, EP = 0.018, PLAN = 0.04, INOX = '#c9cdd1';
 
   const HAUTS = { '-': 'Rien', p: 'Placard', v: 'Vitrine', o: 'Étagères', h: 'Hotte', c: 'Placard et hotte', m: 'Micro-ondes' };
@@ -47,16 +47,17 @@
     const pans = [['int', 'nb', 'Mur du fond', () => true], ['gau', 'ng', 'Retour à gauche', aGauche], ['dro', 'nd', 'Retour à droite', aDroite]];
     const mots = (k) => (q, n) => Array.from({ length: n }, (_, i) => (q[k] && q[k][i]) || (p[k] && p[k][i]) || NEUTRE);
     const longueur = (k, q, f) => (k === 'int' ? f.w - profondeur(q, f) * (aGauche(q) + aDroite(q)) : f.d - profondeur(q, f));
+    const choix = listeDeChoix(p);
     return [
-      { k: 'forme', label: 'Forme', type: 'choix', options: FORMES_CUISINE, def: p.forme || 'I', effet: (f, v) => (f.d = v === 'I' ? 0.62 : Math.max(f.d, 1.8)) },
+      choix('forme', 'Forme', FORMES_CUISINE, 'I', { effet: (f, v) => (f.d = v === 'I' ? 0.62 : Math.max(f.d, 1.8)) }),
       ...pans.map(([k, n, nom, si]) => ({ k: n, label: nom + ' : éléments', type: 'num', unit: ' ', min: 1, max: MAX, def: p[k] ? p[k].length : 3, si })),
       { k: 'prof', label: 'Profondeur du plan', min: 40, max: 100, def: 0.62, si: (q) => q.forme !== 'I' },
       { k: 'plan', label: 'Hauteur du plan', min: 70, max: 110, def: 0.9 },
       { k: 'haut', label: 'Bas des meubles hauts', min: 110, max: 200, def: 1.45 },
       { k: 'profh', label: 'Profondeur des meubles hauts', min: 20, max: 60, def: 0.35 },
-      { k: 'teinte', label: 'Couleur des meubles hauts', type: 'choix', options: TEINTE_HAUT, def: p.teinte || 'bas' },
-      { k: 'cred', label: 'Crédence', type: 'choix', options: CREDENCES, def: p.cred || 'plan' },
-      { k: 'poignees', label: 'Poignées', type: 'choix', options: POIGNEES, def: p.poignees || 'barre' },
+      choix('teinte', 'Couleur des meubles hauts', TEINTE_HAUT, 'bas'),
+      choix('cred', 'Crédence', CREDENCES, 'plan'),
+      choix('poignees', 'Poignées', POIGNEES, 'barre'),
       ...pans.map(([k, n, nom, si]) => ({ k, type: 'interieur', def: null, lire, si, cases: {
         titre: nom, colonne: 'Élément', contenus: [HAUTS, PLANS, BAS], modeles: () => MODELES, zones: () => 3, nombre: (q) => nombre(q[n]), mots: mots(k), longueur: (q, f) => longueur(k, q, f),
         largeurs: (q, f) => largeurs(mots(k)(q, nombre(q[n])), longueur(k, q, f)), choixLargeur: LARGEURS,
@@ -340,10 +341,9 @@
         }
       }
       // meubles hauts en pointillé, comme sur un plan de cuisiniste
-      ctx.save();
-      ctx.setLineDash([4 * px, 3 * px]);
-      for (const e of els) if (e.haut !== '-') contour(vers, e.x0, e.x1, 0, Math.min(q.profh, P));
-      ctx.restore();
+      pointilles(ctx, px, () => {
+        for (const e of els) if (e.haut !== '-') contour(vers, e.x0, e.x1, 0, Math.min(q.profh, P));
+      });
     }
   };
   // au milieu d'un L ou d'un U, il n'y a pas de meuble : un clic passe au travers

@@ -2,17 +2,11 @@
 'use strict';
 const { test, beforeEach } = require('node:test'), assert = require('node:assert/strict');
 const { M, C, Lib, neuf, signaler, presque } = require('./outils.js');
-const T = globalThis.THREE, X = C.pax, PAX = 'ik_pax_armoire_200_201';
+const { meuble, cadre, pieces, reglage, dessinable } = require('./meubles.js');
+const X = C.pax, PAX = 'ik_pax_armoire_200_201';
 
 beforeEach(neuf);
-const regle = (k) => C.get(PAX).params.find((p) => p.k === k);
-const meuble = (opt, w = 2, d = 0.6, h = 2.01) => ({ type: PAX, w, d, h, opt });
-const cadre = (f) => new T.Box3().setFromObject(C.build(f));
-const pieces = (f) => {
-  let n = 0;
-  C.build(f).traverse((m) => (n += m.isMesh ? 1 : 0));
-  return n;
-};
+const pax = (opt, w = 2, d = 0.6) => meuble(PAX, opt, { w, d, h: 2.01 });
 const somme = (l) => l.reduce((a, b) => a + b, 0);
 
 test('les caissons remplissent la largeur, le reste donne un caisson plus petit', () => {
@@ -28,12 +22,8 @@ test('les caissons remplissent la largeur, le reste donne un caisson plus petit'
 });
 
 test('chaque sorte de porte, ouverte ou fermée, se construit et se dessine ; fermée, elle reste dans l’emprise', () => {
-  const vus = [], ctx = new Proxy({}, { get: (o, k) => (k in o ? o[k] : (...a) => vus.push(...a.filter((x) => typeof x === 'number'))), set: (o, k, v) => ((o[k] = v), true) });
-  for (const [portes] of regle('portes').options) for (const ouvert of [false, true]) for (const module of [0.5, 0.75, 1]) for (const w of [0.02, 0.5, 1.5, 2.5]) {
-    const f = meuble({ portes, ouvert, module }, w), b = cadre(f), nom = [portes, ouvert, module, w].join();
-    assert.ok([b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z].every(Number.isFinite), nom);
-    C.draw2d(ctx, f, 0.01);
-    assert.ok(vus.every(Number.isFinite), nom);
+  for (const [portes] of reglage(PAX, 'portes').options) for (const ouvert of [false, true]) for (const module of [0.5, 0.75, 1]) for (const w of [0.02, 0.5, 1.5, 2.5]) {
+    const f = pax({ portes, ouvert, module }, w), nom = [portes, ouvert, module, w].join(), b = dessinable(f, nom);
     if (w < 0.5) continue;
     const cote = ouvert ? 0.03 : 0.012; // la poignée d'une porte ouverte dépasse sur le côté
     assert.ok(b.max.x <= w / 2 + cote && b.min.x >= -w / 2 - cote && b.max.y <= 2.02 && b.min.z >= -0.302, nom + ' déborde');
@@ -44,19 +34,19 @@ test('chaque sorte de porte, ouverte ou fermée, se construit et se dessine ; fe
 });
 
 test('l’intérieur se voit sans porte, ouvert ou vitré, pas derrière une porte pleine', () => {
-  const ferme = pieces(meuble({ portes: 'battantes' }));
-  for (const opt of [{ portes: 'sans' }, { portes: 'battantes', ouvert: true }, { portes: 'verre' }]) assert.ok(pieces(meuble(opt)) > ferme + 10);
+  const ferme = pieces(pax({ portes: 'battantes' }));
+  for (const opt of [{ portes: 'sans' }, { portes: 'battantes', ouvert: true }, { portes: 'verre' }]) assert.ok(pieces(pax(opt)) > ferme + 10);
 });
 
 test('chaque contenu ajoute quelque chose au caisson, avec ou sans vêtements', () => {
-  const n = (mot, garni) => pieces(meuble({ portes: 'sans', garni, int: [mot, mot] }));
+  const n = (mot, garni) => pieces(pax({ portes: 'sans', garni, int: [mot, mot] }));
   for (const c of Object.keys(X.CONTENUS).filter((k) => k !== '-')) {
     const mot = '-' + c + '---';
     assert.ok(n(mot, false) > n('-----', false), X.CONTENUS[c]);
     if (c !== 't') assert.ok(n(mot, true) > n(mot, false), X.CONTENUS[c] + ' garni');
   }
   for (const [mot] of X.MODELES) assert.deepEqual(X.interieur([mot], 1), [mot]);
-  assert.ok(Number.isFinite(cadre(meuble({ portes: 'sans', int: ['pcngt'] }, 1, 0.35)).max.x), 'peu profond');
+  assert.ok(Number.isFinite(cadre(pax({ portes: 'sans', int: ['pcngt'] }, 1, 0.35)).max.x), 'peu profond');
 });
 
 test('élargir l’armoire garde les caissons déjà réglés', () => {
@@ -65,9 +55,9 @@ test('élargir l’armoire garde les caissons déjà réglés', () => {
 });
 
 test('des réglages abîmés laissent la place à ceux de départ', () => {
-  const depart = C.opt(meuble());
-  for (const opt of [null, 'x', { portes: 'nimporte', module: 0, int: 'eeeee' }, { module: '1', int: [] }]) assert.deepEqual(C.opt(meuble(opt)), depart);
-  assert.ok(X.interieur(C.opt(meuble({ int: ['eeeee', 'constructor', 12, 'zzzzz'] })).int, 4).every((m) => m.length === X.ZONES));
+  const depart = C.opt(pax());
+  for (const opt of [null, 'x', { portes: 'nimporte', module: 0, int: 'eeeee' }, { module: '1', int: [] }]) assert.deepEqual(C.opt(pax(opt)), depart);
+  assert.ok(X.interieur(C.opt(pax({ int: ['eeeee', 'constructor', 12, 'zzzzz'] })).int, 4).every((m) => m.length === X.ZONES));
 });
 
 test('une PAX réglée le reste dans « Mes meubles », dans son fichier et dans un plan', () => {
@@ -80,7 +70,7 @@ test('une PAX réglée le reste dans « Mes meubles », dans son fichier et dans
   signaler('storage', { key: 'simu3d.biblio.v1' });
   assert.deepEqual(Lib.get('u_pax').opt, opt);
   assert.deepEqual(C.opt({ type: 'u_pax' }), { ouvert: false, ...opt });
-  assert.equal(C.opt(meuble()).portes, 'battantes', 'le modèle du catalogue ne change pas');
+  assert.equal(C.opt(pax()).portes, 'battantes', 'le modèle du catalogue ne change pas');
   const fichier = Lib.exportJSON(Lib.list());
   assert.deepEqual(Lib.importJSON(fichier), { added: 0, known: 1, saved: true });
   Lib.remove('u_pax');

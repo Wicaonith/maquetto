@@ -1,24 +1,13 @@
 // Bureaux réglables : forme, pieds, caissons, tiroirs, ce qui est posé dessus.
 'use strict';
 const { test, beforeEach } = require('node:test'), assert = require('node:assert/strict');
-const { M, C, Lib, neuf } = require('./outils.js');
-const T = globalThis.THREE;
+const { M, C, neuf, presque } = require('./outils.js');
+const { meuble, cadre, pieces, mesures, reglage, valeurs, dessinable, MINUSCULE, garde } = require('./meubles.js');
 
 beforeEach(neuf);
 const tous = C.list().filter((d) => d.sym === 'bureau'), IKEA = 'ik_malm_bureau_140_65', ANGLE = 'g_bureau_d_angle';
-const regle = (k) => C.get('desk').params.find((p) => p.k === k), valeurs = (k) => regle(k).options.map(([v]) => v);
-const meuble = (type, opt, plus) => {
-  const { w, d, h } = C.get(type);
-  return { type, w, d, h, opt, ...plus };
-};
-const cadre = (f) => new T.Box3().setFromObject(C.build(f));
-const pieces = (f) => {
-  let n = 0;
-  C.build(f).traverse((m) => (n += m.isMesh ? 1 : 0));
-  return n;
-};
-const mesures = (f) => C.get(f.type).mesures(C.opt(f), f);
-const proche = (a, b, dit) => assert.ok(Math.abs(a - b) < 0.012, dit + ' : ' + a + ' au lieu de ' + b);
+const regle = (k) => reglage('desk', k), de = (k) => valeurs('desk', k);
+const proche = (a, b, dit) => presque(a, b, dit, 0.012);
 
 test('au premier réglage, un bureau garde sa place, sa taille et ses tiroirs', () => {
   assert.ok(tous.length >= 35, tous.length + ' modèles');
@@ -32,22 +21,13 @@ test('au premier réglage, un bureau garde sa place, sa taille et ses tiroirs', 
 });
 
 test('tous les réglages se construisent et se dessinent, même sur un bureau minuscule', () => {
-  const vus = [], ctx = new Proxy({}, { get: (o, k) => (k in o ? o[k] : (...a) => vus.push(...a.filter((x) => typeof x === 'number'))), set: (o, k, v) => ((o[k] = v), true) });
-  const essai = (opt) => {
-    for (const taille of [{}, { d: 1.4 }, { w: 0.02, d: 0.02, h: 0.02 }]) {
-      const f = meuble(IKEA, opt, taille), b = cadre(f);
-      assert.ok([b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z].every(Number.isFinite), JSON.stringify(f));
-      C.draw2d(ctx, f, 0.01);
-      assert.ok(vus.every(Number.isFinite), JSON.stringify(f));
-      vus.length = 0;
-    }
-  };
-  for (const forme of valeurs('forme')) {
-    for (const pieds of valeurs('pieds')) essai({ forme, pieds, voile: true, recul: true });
-    for (const cg of valeurs('cg')) for (const cd of valeurs('cd')) for (const ouvert of [false, true]) essai({ forme, cg, cd, ouvert, plats: 2, lc: ouvert ? 0.8 : 0.4 });
-    for (const haut of valeurs('haut')) for (const ecrans of valeurs('ecrans')) essai({ forme, haut, ecrans, lampe: true });
+  const essai = (opt) => [{}, { d: 1.4 }, MINUSCULE].forEach((taille) => dessinable(meuble(IKEA, opt, taille)));
+  for (const forme of de('forme')) {
+    for (const pieds of de('pieds')) essai({ forme, pieds, voile: true, recul: true });
+    for (const cg of de('cg')) for (const cd of de('cd')) for (const ouvert of [false, true]) essai({ forme, cg, cd, ouvert, plats: 2, lc: ouvert ? 0.8 : 0.4 });
+    for (const haut of de('haut')) for (const ecrans of de('ecrans')) essai({ forme, haut, ecrans, lampe: true });
   }
-  for (const poignees of valeurs('poignees')) essai({ poignees, cd: 'porte', plats: 1 });
+  for (const poignees of de('poignees')) essai({ poignees, cd: 'porte', plats: 1 });
 });
 
 test('passer un bureau en angle l’allonge vers la pièce, son dos reste contre le mur', () => {
@@ -71,7 +51,7 @@ test('passer un bureau en angle l’allonge vers la pièce, son dos reste contre
 });
 
 test('le retour est du côté choisi, et se règle', () => {
-  const l = C.get(ANGLE).params, prof = l.find((p) => p.label === 'Profondeur du plateau'), larg = l.find((p) => p.label === 'Largeur du retour'), f = meuble(ANGLE);
+  const prof = reglage(ANGLE, 'Profondeur du plateau'), larg = reglage(ANGLE, 'Largeur du retour'), f = meuble(ANGLE);
   assert.deepEqual([prof.get(C.opt(f), f), larg.get(C.opt(f), f), prof.set({}, 60), larg.set({}, 70)], [55, 55, { prof: 0.6 }, { lr: 0.7 }]);
   const creux = (opt, x, y) => C.get(ANGLE).creux(meuble(ANGLE, opt), x, y, C.get(ANGLE));
   assert.deepEqual([creux({}, 0.5, 0.5), creux({}, -0.5, 0.5), creux({}, 0.5, -0.5)], [true, false, false]);
@@ -105,11 +85,5 @@ test('des réglages abîmés sont ignorés, et un bureau réglé se garde dans �
   assert.deepEqual(C.opt(meuble('desk', { forme: 'rond', cg: 4, nt: 'dix', ep: NaN, ouvert: 'oui' })).forme, 'droit');
   assert.deepEqual(C.couleurs({ type: 'desk' }, C.get('desk')), ['Plateau', 'Caisson']);
   const opt = { forme: 'd', prof: 0.65, cg: 'tiroirs', nt: 4, ecrans: '2' };
-  Lib.put({ id: 'u_b', name: 'Le mien', base: 'desk', w: 1.6, d: 1.4, h: 0.75, color: '#ffffff', color2: '#222222', opt });
-  const fichier = Lib.exportJSON(Lib.list());
-  Lib.remove('u_b');
-  Lib.importJSON(fichier);
-  assert.deepEqual(Lib.list()[0].opt, opt);
-  const { w, d, h } = C.get('u_b');
-  assert.equal(pieces({ type: 'u_b', w, d, h }), pieces({ type: 'desk', w, d, h, opt }));
+  garde('desk', opt);
 });

@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, C = S3D.Catalog, T = window.THREE;
-  const { SYM, EP, mat, box, rod, seeded, battantes, objets, rangeeDeLivres, coulisse, course, lampe } = C.atelier;
+  const { SYM, EP, mat, box, rod, seeded, battantes, objets, rangeeDeLivres, coulisse, course, lampe, contour, rectangle, pointilles, listeDeChoix, longueurAuto, reglable, changerProfondeur } = C.atelier;
 
   const FORMES = [['droit', 'Droit'], ['g', 'En angle, retour à gauche'], ['d', 'En angle, retour à droite']];
   const PIEDS = [['droits', 'Droits'], ['inclines', 'Inclinés'], ['treteaux', 'Tréteaux'], ['cadre', 'Cadre métallique'], ['t', 'En T, réglable en hauteur'], ['panneaux', 'Panneaux pleins'], ['mural', 'Fixé au mur, sans pieds']];
@@ -37,25 +37,20 @@
 
   /* Rend un bureau réglable. `reg` : la valeur de départ des réglages du même nom ; `plus` : le reste de la fiche du modèle. */
   function bureauRegle(reg, ancien, symAncien, plus) {
-    const choix = (k, label, options, def, p) => Object.assign({ k, label, type: 'choix', options, def: reg[k] || def }, p);
+    const choix = listeDeChoix(reg);
     // passer en angle allonge le meuble vers la pièce, le redresser le raccourcit : son dos reste contre le mur
     const effetForme = (f, v, avant) => {
       if ((v === 'droit') === (avant === 'droit')) return;
-      const d0 = f.d, q = C.opt(f), r = U.rad(f.rot || 0);
-      if (v === 'droit') f.d = U.r3(mesures(Object.assign({}, q, { forme: avant }), f).pr);
-      else {
-        f.d = U.r3(Math.max(d0, RETOUR));
-        f.opt = Object.assign({}, f.opt, { prof: q.prof || Math.min(d0, 0.8) });
-      }
-      f.x = U.r3(f.x - (Math.sin(r) * (f.d - d0)) / 2);
-      f.y = U.r3(f.y + (Math.cos(r) * (f.d - d0)) / 2);
+      const q = C.opt(f);
+      if (v === 'droit') return changerProfondeur(f, mesures(Object.assign({}, q, { forme: avant }), f).pr);
+      f.opt = Object.assign({}, f.opt, { prof: q.prof || Math.min(f.d, 0.8) });
+      changerProfondeur(f, Math.max(f.d, RETOUR));
     };
     const angle = (q) => q.forme !== 'droit', un = (q, genre) => q.cg === genre || q.cd === genre, ferme = (q) => un(q, 'tiroirs') || un(q, 'porte') || q.plats > 0, cm = (v) => Math.round(v * 1000) / 10;
     const params = [
       choix('forme', 'Forme', FORMES, 'droit', { effet: effetForme }),
-      { label: 'Profondeur du plateau', min: 30, max: 120, get: (q, f) => cm(mesures(q, f).pr), set: (q, v) => ({ prof: v / 100 }), si: angle },
-      { label: 'Largeur du retour', min: 30, max: 120, get: (q, f) => cm(mesures(q, f).lr), set: (q, v) => ({ lr: v / 100 }), si: angle },
-      { k: 'prof', cache: true, def: 0 }, { k: 'lr', cache: true, def: 0 },
+      ...longueurAuto('prof', 'Profondeur du plateau', 30, 120, (q, f) => cm(mesures(q, f).pr), angle),
+      ...longueurAuto('lr', 'Largeur du retour', 30, 120, (q, f) => cm(mesures(q, f).lr), angle),
       { k: 'ep', label: 'Épaisseur du plateau', min: 1, max: 10, def: 0.028 },
       choix('pieds', 'Pieds', PIEDS, 'droits'),
       choix('cg', 'Caisson à gauche', CAISSONS, 'sans'),
@@ -71,15 +66,8 @@
       { k: 'lampe', label: 'Lampe', type: 'check', def: !!reg.lampe },
       { k: 'recul', label: 'Recul de la chaise, sur le plan', type: 'check', def: false },
     ];
-    const depart = Object.fromEntries(params.filter((p) => p.k).map((p) => [p.k, p.def]));
-    const intact = (q) => !!ancien && Object.keys(depart).every((k) => q[k] === depart[k]);
-    return Object.assign({
-      params, sym: 'bureau', labels: ['Plateau', 'Structure'], intact, symAncien, mesures,
-      build: (g, o) => {
-        const q = o.opt || depart;
-        if (intact(q)) ancien(g, o);
-        else dessiner(g, o, q, mesures(q, o));
-      },
+    return Object.assign(reglable(params, ancien, (g, o, q) => dessiner(g, o, q, mesures(q, o))), {
+      sym: 'bureau', labels: ['Plateau', 'Structure'], symAncien, mesures,
       // dans le creux d'un bureau d'angle, il n'y a rien : un clic passe au travers
       creux: (f, x, y, d) => {
         const m = mesures(C.opt(f, d), f);
@@ -208,31 +196,22 @@
   SYM.bureau = (ctx, f, px, d) => {
     const q = C.opt(f, d);
     if (d.intact(q)) return SYM[d.symAncien](ctx, f, px, d);
-    const m = d.mesures(q, f), w = f.w / 2, h = f.d / 2, s = m.s, y = m.pr - h, E = ecrans(q, f.w), trace = (l) => {
-      ctx.beginPath();
-      l.forEach(([a, b], i) => (i ? ctx.lineTo(a, b) : ctx.moveTo(a, b)));
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-    };
-    const rect = (xa, ya, xb, yb) => trace([[xa, ya], [xb, ya], [xb, yb], [xa, yb]]);
-    ctx.save();
-    ctx.setLineDash([4 * px, 3 * px]);
-    // la place pour reculer la chaise, puis celle de ce qui s'ouvre
-    if (q.recul) {
-      const x = (m.xa + m.xb) / 2, l = Math.min(0.35, (m.xb - m.xa) / 2);
-      rect(x - l, y, x + l, y + RECUL);
-    }
-    if (q.ouvert) {
+    const m = d.mesures(q, f), w = f.w / 2, h = f.d / 2, s = m.s, y = m.pr - h, E = ecrans(q, f.w), rect = (...a) => rectangle(ctx, ...a);
+    pointilles(ctx, px, () => {
+      // la place pour reculer la chaise, puis celle de ce qui s'ouvre
+      if (q.recul) {
+        const x = (m.xa + m.xb) / 2, l = Math.min(0.35, (m.xb - m.xa) / 2);
+        rect(x - l, y, x + l, y + RECUL);
+      }
+      if (!q.ouvert) return;
       if (m.plats) rect(m.xa, y, m.xb, y + course(m.pr - 0.06));
       for (const k of m.caissons) {
         const sort = k.genre === 'tiroirs' ? course(k.prof) : k.genre === 'porte' ? (k.l > 0.6 ? k.l / 2 : k.l) : 0;
         if (sort && k.retour) rect(s * (w - m.lr), h - k.l, s * (w - m.lr - sort), h);
         else if (sort) rect(k.x - k.l / 2, y, k.x + k.l / 2, y + sort);
       }
-    }
-    ctx.restore();
-    if (m.angle) trace([[s * w, -h], [-s * w, -h], [-s * w, y], [s * (w - m.lr), y], [s * (w - m.lr), h], [s * w, h]]);
+    });
+    if (m.angle) contour(ctx, [[s * w, -h], [-s * w, -h], [-s * w, y], [s * (w - m.lr), y], [s * (w - m.lr), h], [s * w, h]]);
     else rect(-w, -h, w, h);
     if (q.haut !== 'sans') rect(-w * 0.96, -h, w * 0.96, -h + profHaut(m));
     const z = -h + Math.min(0.15, m.pr * 0.3);

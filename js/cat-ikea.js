@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const S3D = window.S3D, C = S3D.Catalog;
-  const { def, B, mat, chrome, box, ball, gamme } = C.atelier;
+  const { def, B, mat, chrome, box, ball, gamme, TEINTES } = C.atelier;
 
   // KALLAX (IKEA) : casier ouvert des deux côtés, cases d'environ 33,5 cm ; p = { cols, rows, base, cells }
   // contenu des cases, rangée du haut d'abord : '' vide, 'door' bloc porte, 'drawers' bloc 2 tiroirs, 'box' boîte, 'shelf' tablette
@@ -64,7 +64,7 @@
 
   // Formes génériques aux dimensions de catalogue : largeur, profondeur, hauteur en cm. Les cotes sont notées de mémoire, sans relecture
   // fiche par fiche : à vérifier sur ikea.com/fr avant d'acheter. Chaque ligne : nom, l, p, h, forme, couleur, options de forme, options du modèle.
-  const IKW = '#f4f3ef', IKB = '#4a3a2e', IKO = '#cfae7c', IKP = '#dcc08f', IKN = '#2a2b2e', IKG = '#8d969c', IKE = '#d9cdb8', IKA = '#4b4f55', IKM = '#b9bcbf';
+  const { BLANC: IKW, CHENE: IKO, PIN: IKP, NOIR: IKN, GRIS: IKG, BEIGE: IKE, FONCE: IKA } = TEINTES, IKB = '#4a3a2e', IKM = '#b9bcbf';
 
   const ikea = (cat, rows) => gamme('ik_', cat, rows);
   ikea('ik_rang', [

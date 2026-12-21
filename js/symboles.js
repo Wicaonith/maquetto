@@ -214,5 +214,21 @@
       ctx.restore();
     },
   });
-  Object.assign(C.atelier, { body, ln, ell, rr });
+  // contour fermé passant par les points, rempli
+  const contour = (ctx, points) => {
+    ctx.beginPath();
+    points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  };
+  const rectangle = (ctx, xa, ya, xb, yb) => contour(ctx, [[xa, ya], [xb, ya], [xb, yb], [xa, yb]]);
+  // ce que trace `dessin` est en pointillés : la place prise par ce qui s'ouvre, ou ce qui est caché
+  const pointilles = (ctx, px, dessin) => {
+    ctx.save();
+    ctx.setLineDash([4 * px, 3 * px]);
+    dessin();
+    ctx.restore();
+  };
+  Object.assign(C.atelier, { body, ln, ell, rr, contour, rectangle, pointilles });
 })();

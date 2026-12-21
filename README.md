@@ -73,4 +73,5 @@ visiteurs, dans la limite d'un quota par jour. Les réglages sont décrits en t�
 | `vendor/` | [three.js](https://threejs.org), sous licence MIT |
 
 Dans `js/`, le début du nom dit le rôle du fichier : `ui-*.js` pour les panneaux et les fenêtres, `formes-*.js` pour les dessins 3D des
-meubles, `cat-*.js` pour les listes de modèles. `index.html` donne l'ordre de chargement.
+meubles, `cat-*.js` pour les listes de modèles. `reglages.js` regroupe ce que partagent les meubles réglables. `index.html` donne
+l'ordre de chargement.

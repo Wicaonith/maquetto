@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, C = S3D.Catalog, T = window.THREE;
-  const { SYM, EP, mat, chrome, box, cyl, legs, ln, ell, battantes, battantesPlan, tiroir } = C.atelier;
+  const { SYM, EP, mat, chrome, box, cyl, legs, ln, ell, rectangle, pointilles, battantes, battantesPlan, tiroir, listeDeChoix, longueurAuto, nombreAuto, reglable, decaler } = C.atelier;
   const MAX = 6, SORTIE = 0.32; // longueur dont un tiroir ouvert avance
 
   const CONTENUS = { t: '1 tiroir', d: '2 tiroirs', r: '3 tiroirs', p: 'Portes', n: 'Serviettes', '-': 'Vide' };
@@ -38,11 +38,11 @@
      pieds (la deuxième couleur est celle des pieds), labels, et la valeur de départ des réglages du même nom. */
   function meubleVasque(reg, ancien, symAncien) {
     reg = Object.assign({ cols: (l) => l / 0.6 }, reg);
-    const M = (q, f) => mesures(q, f, reg), choix = (k, label, options, def, plus) => Object.assign({ k, label, type: 'choix', options, def: reg[k] || def }, plus);
+    const M = (q, f) => mesures(q, f, reg), choix = listeDeChoix(reg);
     const params = [
       { k: 'vasques', label: 'Vasques', type: 'num', unit: ' ', min: 0, max: 3, def: reg.vasques || 1 },
       choix('vasque', 'Forme des vasques', VASQUES, 'ovale', { si: (q) => q.vasques > 0 }),
-      { label: 'Largeur des vasques', min: 20, max: 140, si: (q) => q.vasques > 0, get: (q, f) => Math.round(M(q, f).bw * 100), set: (q, v) => ({ lv: v / 100 }) }, { k: 'lv', cache: true, def: 0 },
+      ...longueurAuto('lv', 'Largeur des vasques', 20, 140, (q, f) => Math.round(M(q, f).bw * 100), (q) => q.vasques > 0),
       { k: 'dec', label: 'Vasque décalée vers la droite', min: -120, max: 120, def: 0, si: (q) => q.vasques === 1 },
       choix('email', 'Couleur des vasques', [['blanc', 'Blanc'], ['gris', 'Gris'], ['beige', 'Beige'], ['noir', 'Noir']], 'blanc', { si: (q) => q.vasques > 0 }),
       choix('robinet', 'Robinet', [['plan', 'Posé sur le plan'], ['haut', 'Haut, sur le plan'], ['mur', 'Sortant du mur'], ['sans', 'Sans']], 'plan', { si: (q) => q.vasques > 0 }),
@@ -54,37 +54,29 @@
         f.h = U.r3(f.h + f.elev);
         f.elev = 0;
       } }),
-      { label: 'Hauteur du caisson', min: 10, max: 100, si: (q) => q.pose !== 'socle', get: (q, f) => Math.round(M(q, f).hc * 100), set: (q, v) => ({ corps: v / 100 }) }, { k: 'corps', cache: true, def: 0 },
+      ...longueurAuto('corps', 'Hauteur du caisson', 10, 100, (q, f) => Math.round(M(q, f).hc * 100), (q) => q.pose !== 'socle'),
       choix('poignees', 'Poignées', [['sans', 'Sans'], ['barre', 'Barres'], ['bouton', 'Boutons']], 'barre'),
       { k: 'ouvert', label: 'Tiroirs et portes ouverts', type: 'check', def: false },
       choix('miroir', 'Miroir', MIROIRS, 'sans'),
       { k: 'hm', label: 'Hauteur du miroir', min: 30, max: 140, def: 0.7, si: (q) => q.miroir !== 'sans' && q.miroir !== 'rond' },
       // la colonne s'ajoute à côté du meuble, qui garde sa largeur et sa place
       choix('colonne', 'Colonne de rangement', COTES, 'sans', { effet: (f, v, avant) => {
-        const l = C.opt(f).larg, dx = (l / 2) * ((v === 'd') - (v === 'g') - (avant === 'd') + (avant === 'g')), r = U.rad(f.rot || 0);
+        const l = C.opt(f).larg, dx = (l / 2) * ((v === 'd') - (v === 'g') - (avant === 'd') + (avant === 'g'));
         f.w = U.r3(Math.max(0.3, f.w + l * ((v !== 'sans') - (avant !== 'sans'))));
-        f.x = U.r3(f.x + Math.cos(r) * dx);
-        f.y = U.r3(f.y + Math.sin(r) * dx);
+        decaler(f, dx, 0);
       } }),
       { k: 'larg', label: 'Largeur de la colonne', min: 15, max: 80, def: 0.35, si: (q) => q.colonne !== 'sans' },
       { k: 'hcol', label: 'Hauteur de la colonne', min: 60, max: 240, def: 1.7, si: (q) => q.colonne !== 'sans' },
-      { label: 'Colonnes du caisson', unit: ' ', min: 1, max: MAX, get: (q, f) => M(q, f).n, set: (q, v) => ({ cols: Math.round(v) }) }, { k: 'cols', cache: true, def: 0 },
+      ...nombreAuto('cols', 'Colonnes du caisson', MAX, (q, f) => M(q, f).n),
       { k: 'int', type: 'interieur', def: null, lire, cases: {
         titre: 'Contenu du caisson', colonne: 'Colonne', contenus: CONTENUS, modeles: () => [], zones: () => 1,
         largeurs: (q, f) => new Array(M(q, f).n).fill(M(q, f).l / M(q, f).n), mots: (q, n) => Array.from({ length: n }, (_, i) => (q.int && q.int[i]) || reg.mot || 'd'),
         avis: () => 'De gauche à droite. « Vide » laisse la place libre sous le plan, pour un tabouret ou un panier à linge.',
       } },
     ];
-    const depart = Object.fromEntries(params.filter((p) => p.k).map((p) => [p.k, p.def]));
-    const intact = (q) => !!ancien && Object.keys(depart).every((k) => q[k] === depart[k]);
-    return {
-      params, sym: 'meubleVasque', labels: reg.labels || ['Meuble'], intact, symAncien, mesures: M, bicolore: (q) => !reg.pieds || q.pose === 'pieds',
-      build: (g, o) => {
-        const q = o.opt || depart;
-        if (intact(q)) ancien(g, o);
-        else dessiner(g, o, q, M(q, o), reg);
-      },
-    };
+    return Object.assign(reglable(params, ancien, (g, o, q) => dessiner(g, o, q, M(q, o), reg)), {
+      sym: 'meubleVasque', labels: reg.labels || ['Meuble'], symAncien, mesures: M, bicolore: (q) => !reg.pieds || q.pose === 'pieds',
+    });
   }
 
   // ---------------------------------------------------------------- 3D
@@ -227,15 +219,10 @@
   SYM.meubleVasque = (ctx, f, px, d) => {
     const q = C.opt(f, d);
     if (d.intact(q)) return SYM[d.symAncien](ctx, f, px, d);
-    const m = d.mesures(q, f), y0 = -f.d / 2, y1 = f.d / 2, cadre = (xa, xb, a, b) => {
-      ctx.beginPath();
-      ctx.rect(xa, a, xb - xa, b - a);
-      ctx.fill();
-      ctx.stroke();
-    };
-    cadre(m.xa, m.xb, y0, y1);
+    const m = d.mesures(q, f), y0 = -f.d / 2, y1 = f.d / 2;
+    rectangle(ctx, m.xa, y0, m.xb, y1);
     for (const x of m.xv) {
-      if (q.vasque === 'rect' || m.moule) cadre(x - m.bw / 2, x + m.bw / 2, m.bz - m.bd / 2, m.bz + m.bd / 2);
+      if (q.vasque === 'rect' || m.moule) rectangle(ctx, x - m.bw / 2, m.bz - m.bd / 2, x + m.bw / 2, m.bz + m.bd / 2);
       else {
         ell(ctx, x, m.bz, m.bw / 2, m.bd / 2);
         ctx.stroke();
@@ -245,26 +232,25 @@
     }
     const pc = Math.min(f.d, 0.38), xa = q.colonne === 'g' ? -f.w / 2 : m.xb, arm = q.miroir === 'arm';
     if (m.lc) {
-      cadre(xa, xa + m.lc, y0, y0 + pc);
+      rectangle(ctx, xa, y0, xa + m.lc, y0 + pc);
       ln(ctx, xa, y0, xa + m.lc, y0 + pc);
     }
     if (q.miroir !== 'sans') ln(ctx, m.xa + 0.01, y0 + (arm ? 0.15 : 0.03), m.xb - 0.01, y0 + (arm ? 0.15 : 0.03));
     if (!q.ouvert) return;
     // la place prise par les tiroirs et les portes ouverts
-    ctx.save();
-    ctx.setLineDash([4 * px, 3 * px]);
-    const lc = m.l / m.n;
-    m.mots.forEach((c, i) => {
-      const x = m.xa + i * lc;
-      if (c === 'p') battantesPlan(ctx, x, x + lc, y1, i % 2 === 0);
-      else if (TIROIRS[c]) {
-        ctx.beginPath();
-        ctx.rect(x + 0.01, y1, lc - 0.02, SORTIE);
-        ctx.stroke();
-      }
+    pointilles(ctx, px, () => {
+      const lc = m.l / m.n;
+      m.mots.forEach((c, i) => {
+        const x = m.xa + i * lc;
+        if (c === 'p') battantesPlan(ctx, x, x + lc, y1, i % 2 === 0);
+        else if (TIROIRS[c]) {
+          ctx.beginPath();
+          ctx.rect(x + 0.01, y1, lc - 0.02, SORTIE);
+          ctx.stroke();
+        }
+      });
+      if (m.lc) battantesPlan(ctx, xa, xa + m.lc, y0 + pc, q.colonne === 'g');
     });
-    if (m.lc) battantesPlan(ctx, xa, xa + m.lc, y0 + pc, q.colonne === 'g');
-    ctx.restore();
   };
 
   C.atelier.meubleVasque = meubleVasque;
