@@ -406,6 +406,40 @@
     actions(btn('Dupliquer', () => M.duplicateSel()), btn('Supprimer', () => M.removeSel(), 'danger'));
   }
 
+  // intérieur d'une armoire à caissons : un aménagement tout prêt par caisson, puis chaque zone se change une à une
+  function interieurPanel(id, def, p) {
+    const X = C.pax, F = () => M.furnById(id) || {}, q = () => C.opt(F(), def);
+    const larg = X.caissons(F().w, q().module), n = larg.length, lu = () => X.interieur(q()[p.k], n);
+    const change = (i, mot) => {
+      const x = F(), l = lu();
+      l[i] = mot;
+      x.opt = Object.assign({}, x.opt, { [p.k]: l });
+    };
+    sect('Intérieur');
+    if (q().portes !== 'sans' && q().portes !== 'verre') note('Cochez « Portes ouvertes » pour le voir en 3D.');
+    larg.forEach((l, i) => select('Caisson ' + (i + 1) + ' (' + Math.round(l * 100) + ' cm)', [...X.MODELES, ['', 'À ma façon']], () => (X.MODELES.some(([m]) => m === lu()[i]) ? lu()[i] : ''), (mot) => {
+      if (mot) change(i, mot);
+    }));
+    note('Pour varier, changez une zone ci-dessous, de haut en bas. Une penderie descend dans les zones vides qui la suivent.');
+    const grille = el('div', { class: 'cell-grid', style: { gridTemplateColumns: 'repeat(' + n + ', minmax(58px, 1fr))' } });
+    for (let z = 0; z < X.ZONES; z++) for (let i = 0; i < n; i++) {
+      const s = el('select', { 'aria-label': 'Caisson ' + (i + 1) + ', zone ' + (z + 1) + ' en partant du haut' }, Object.entries(X.CONTENUS).map(([v, t]) => el('option', { value: v }, t)));
+      const sync = () => {
+        s.value = lu()[i][z];
+        s.classList.toggle('on', s.value !== '-');
+      };
+      s.addEventListener('change', () => {
+        const mot = lu()[i];
+        change(i, mot.slice(0, z) + s.value + mot.slice(z + 1));
+        M.commit();
+      });
+      refreshers.push(sync);
+      sync();
+      grille.append(s);
+    }
+    P.append(grille);
+  }
+
   // --- meuble
   function furnPanel(id) {
     const F = () => M.furnById(id) || {}, f = F(), def = C.get(f.type) || C.get('box');
@@ -469,12 +503,23 @@
         const x = F();
         x.opt = Object.assign({}, x.opt, { [p.k]: v });
       };
+      // d'autres réglages apparaissent selon les choix faits (et selon la largeur, pour les caissons) : le panneau se refait alors
+      const forme = () => {
+        const q = C.opt(F(), def);
+        return JSON.stringify(def.params.map((p) => (p.si ? p.si(q) : p.type === 'interieur' ? C.pax.caissons(F().w, q.module) : 0)));
+      }, avant = forme();
+      refreshers.push(() => {
+        if (M.furnById(id) && forme() !== avant) setTimeout(rebuild, 0);
+      });
       for (const p of def.params) {
+        if (p.si && !p.si(C.opt(F(), def))) continue;
         // réglage calculé (un angle, par exemple) : il lit et modifie d'autres réglages du meuble
         if (p.get) num(p.label, () => p.get(C.opt(F(), def)), (v) => {
           const x = F();
           x.opt = Object.assign({}, x.opt, p.set(C.opt(x, def), v));
         }, { unit: p.unit, min: p.min, max: p.max });
+        else if (p.type === 'interieur') interieurPanel(id, def, p);
+        else if (p.type === 'choix') select(p.label, p.options, () => C.opt(F(), def)[p.k], (v) => pset(p, p.options.find(([x]) => String(x) === v)[0]));
         else if (p.type === 'check') check(p.label, () => pget(p), (v) => pset(p, !!v));
         else if (p.type === 'num') num(p.label, () => pget(p), (v) => pset(p, v), { unit: p.unit, min: p.min, max: p.max }); // nombre brut (un angle en degrés), sans conversion en cm
         else num(p.label, () => cm(pget(p)), (v) => pset(p, v / 100), { min: p.min, max: p.max });
@@ -482,7 +527,7 @@
     }
     if (def.grid) {
       // casier à cases : chaque case peut recevoir un bloc porte, un bloc 2 tiroirs, une boîte ou une tablette
-      const [gc, gr] = def.grid, KINDS = ['', 'door', 'drawers', 'box', 'shelf'], NAMES = { door: 'Porte', drawers: 'Tiroirs', box: 'Boîte', shelf: 'Tabl.' };
+      const [gc, gr] = def.grid, KINDS = C.CASES, NAMES = { door: 'Porte', drawers: 'Tiroirs', box: 'Boîte', shelf: 'Tabl.' };
       const cur = () => {
         const c = (F().cells || def.cells || []).slice(0, gc * gr);
         while (c.length < gc * gr) c.push('');
