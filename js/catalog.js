@@ -1718,7 +1718,7 @@
     for (const [name, w, d, h, kind, col, p, extra] of rows) {
       const o = Object.assign({}, FORMES[kind](p), kind === 'bed' ? { c1: '#e9e6df', c2: col } : { c1: col }, extra);
       if (o.c2 == null) o.c2 = kind === 'rug' || kind === 'rugRound' ? U.shade(col, -0.12) : col;
-      def(prefixe + name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, ''), name, cat, w / 100, d / 100, h / 100, o);
+      def(prefixe + U.sansAccent(name).replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, ''), name, cat, w / 100, d / 100, h / 100, o);
     }
   }
   const ikea = (cat, rows) => gamme('ik_', cat, rows);

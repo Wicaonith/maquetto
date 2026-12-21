@@ -31,7 +31,7 @@ poser('Image', class {
 });
 
 vm.runInThisContext(fs.readFileSync(path.join(racine, 'vendor/three.bundle.js'), 'utf8'), { filename: 'three.bundle.js' });
-for (const f of ['util', 'model', 'peinture', 'textures', 'catalog', 'formes-enseignes', 'cat-enseignes', 'cat-bricolage', 'cat-sport', 'cat-sejour', 'cat-maison', 'cat-deco', 'assemblage', 'biblio', 'plan-image']) require('../js/' + f + '.js');
+for (const f of ['util', 'model', 'peinture', 'textures', 'catalog', 'formes-enseignes', 'cat-enseignes', 'cat-bricolage', 'cat-sport', 'cat-sejour', 'cat-maison', 'cat-deco', 'filtres', 'assemblage', 'biblio', 'plan-image']) require('../js/' + f + '.js');
 const S3D = globalThis.S3D, U = S3D.U, M = S3D.Model;
 
 // un plan vide, sans historique ni bibliothèque

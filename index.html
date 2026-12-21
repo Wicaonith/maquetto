@@ -49,6 +49,11 @@
       <section class="panel grow">
         <h3>Meubles <button id="btnNewFurn" class="mini" title="Créer un meuble à vos mesures">＋ Créer</button> <button id="btnPhotoFurn" class="mini" title="Créer un meuble d’après une photo, avec Claude">＋ Photo</button></h3>
         <input id="catSearch" type="search" placeholder="Rechercher un meuble…" aria-label="Rechercher un meuble">
+        <div class="cat-filters">
+          <select id="catPiece" aria-label="Filtrer par pièce"></select>
+          <select id="catEnseigne" aria-label="Filtrer par enseigne"></select>
+        </div>
+        <p id="catResume" class="cat-resume" hidden><span id="catCompte" role="status"></span> <button id="catEffacer" type="button" class="mini">Effacer les filtres</button></p>
         <div id="catalog" class="catalog"></div>
       </section>
     </aside>
@@ -115,6 +120,7 @@
   <script src="js/cat-sejour.js"></script>
   <script src="js/cat-maison.js"></script>
   <script src="js/cat-deco.js"></script>
+  <script src="js/filtres.js"></script>
   <script src="js/assemblage.js"></script>
   <script src="js/biblio.js"></script>
   <script src="js/plan-image.js"></script>

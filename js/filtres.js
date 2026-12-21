@@ -1,0 +1,72 @@
+/* Maquetto — filtres du catalogue : par mots, par pièce et par enseigne */
+(function () {
+  'use strict';
+  const S3D = window.S3D, C = S3D.Catalog, sansAccent = S3D.U.sansAccent;
+
+  const PIECES = [
+    ['salon', 'Salon'], ['cuisine', 'Cuisine & repas'], ['chambre', 'Chambre'], ['sdb', 'Salle de bain'], ['bureau', 'Bureau'], ['entree', 'Entrée'], ['rangement', 'Rangement'],
+    ['deco', 'Déco & luminaires'], ['enfant', 'Enfant'], ['jardin', 'Jardin & garage'], ['sport', 'Sport'], ['structure', 'Formes, escaliers'],
+  ];
+  // Pièce d'une rubrique, à défaut d'indice dans le nom du meuble. Rubriques d'enseigne : la fin de l'identifiant (ik_salon, ca_sdb…).
+  const RUBRIQUES = { kallax: 'rangement', rang: 'rangement', repas: 'cuisine', maison: 'rangement' };
+  // Le nom précise la rubrique : ces pièces la remplacent, la première règle qui convient l'emporte. Noms sans accents, en minuscules.
+  const REGLES = [
+    [/jardin|balcon|applaro|lacko|naterial|garage|etabli|armoire (haute|basse) resine/, ['jardin']],
+    [/plante|litiere|arbre a chat/, ['deco']],
+    [/muret|mur avance/, ['structure']],
+    [/chevet|bout de lit/, ['chambre']],
+    [/toilette|salle de bain|vilto/, ['sdb']],
+    [/table enfant|chaise enfant|smastad|trofast/, ['enfant']],
+    [/lit (cabane|bebe|mezzanine)|lits superposes|table a langer|jouets/, ['enfant', 'chambre']],
+    [/chaise haute de bebe/, ['enfant', 'cuisine']],
+    [/chaise de bureau|bureau|caisson (9 tiroirs|a tiroirs|blanc a roulettes|metal)/, ['bureau']],
+    [/chaussures|vestiaire|entree|porte-?manteau|patere/, ['entree']],
+    [/table (basse|d.appoint)|tables gigognes|meuble tv|television/, ['salon']],
+    [/buffet|vaisselier/, ['cuisine', 'salon']],
+    [/cuisine|cuisson|\bevier|hotte|vaisselle|micro-ondes|poubelle|credence|epices|chaudiere|plan de travail|meuble (haut|bas)/, ['cuisine']],
+    [/douche|vasque|serviettes/, ['sdb']],
+    [/^(table|chaise|tabouret|banc)\b|table (extensible|ronde|a manger|ouverte)|tabouret de bar/, ['cuisine']],
+    [/matelas|\blit\b/, ['chambre']],
+    [/dressing|penderie|armoire/, ['chambre', 'rangement']],
+    [/miroir/, ['deco']],
+    [/biblioth|vitrine|billy|etagere/, ['rangement', 'salon']],
+    [/radiateur/, ['deco']],
+  ];
+  // dans ces rubriques, la pièce est sûre : le nom ne peut qu'en ajouter une
+  const SURES = new Set(['salon', 'chambre', 'cuisine', 'sdb', 'deco', 'sport', 'structure', 'jardin']);
+  const DECATHLON = /DOMYOS|CORENGTH|PONGORI|OUTSHOCK|TARMAK|VAN RYSEL/;
+
+  const rubrique = (cat) => {
+    const fin = cat.replace(/^[a-z]{2}_/, '');
+    return RUBRIQUES[fin] || fin;
+  };
+  // pièces où un modèle a sa place ; un meuble sur mesure suit la forme dont il part, et va partout s'il part d'une forme neutre
+  function pieces(d) {
+    if (d.custom) {
+      const base = C.get(d.base);
+      return base && base.cat !== 'structure' ? pieces(base) : PIECES.map((p) => p[0]);
+    }
+    const r = rubrique(d.cat), nom = sansAccent(d.name), regle = REGLES.find(([motif]) => motif.test(nom));
+    if (!regle || r === 'sport' || r === 'structure') return [r];
+    return SURES.has(d.cat) ? [...new Set([r, ...regle[1]])] : regle[1];
+  }
+  function enseigne(d) {
+    if (d.custom) return 'Mes meubles';
+    if (d.cat === 'maison') return C.cats.find((c) => c.id === 'maison').name;
+    const nom = C.cats.find((c) => c.id === d.cat).name;
+    return nom.includes(' · ') ? nom.split(' · ')[0] : DECATHLON.test(d.name) ? 'Decathlon' : 'Sans marque';
+  }
+  // Un modèle convient si chaque mot cherché est dans son nom ou celui de son enseigne (« canapé but »), et s'il passe les deux filtres.
+  function convient(d, f) {
+    const texte = sansAccent(enseigne(d) + ' ' + d.name);
+    return sansAccent(f.mots || '').trim().split(/\s+/).every((m) => texte.includes(m)) && (!f.enseigne || enseigne(d) === f.enseigne) && (!f.piece || pieces(d).includes(f.piece));
+  }
+  // choix d'un filtre avec le nombre de modèles restants, compte tenu de la recherche et de l'autre filtre
+  function choix(liste, f, champ) {
+    const compte = new Map(), autres = Object.assign({}, f, { [champ]: '' });
+    for (const d of liste) if (convient(d, autres)) for (const v of champ === 'piece' ? pieces(d) : [enseigne(d)]) compte.set(v, (compte.get(v) || 0) + 1);
+    const tous = champ === 'piece' ? PIECES : [...new Set(liste.map(enseigne))].map((e) => [e, e]);
+    return tous.map(([id, nom]) => ({ id, nom, n: compte.get(id) || 0 }));
+  }
+  S3D.Filtres = { PIECES, pieces, enseigne, convient, choix };
+})();

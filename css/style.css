@@ -116,7 +116,12 @@ input[type="number"], input[type="text"], input[type="search"], select {
 .tool svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .tool.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
 
-#catSearch { width: 100%; margin-bottom: 8px; }
+#catSearch { width: 100%; margin-bottom: 6px; }
+.cat-filters { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
+.cat-filters select { min-width: 0; width: 100%; text-overflow: ellipsis; }
+.cat-filters select.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
+.cat-resume { display: flex; align-items: center; justify-content: space-between; margin: 0 0 4px; color: var(--muted); font-size: 12px; }
+.cat-resume[hidden] { display: none; }
 .catalog { flex: 1; min-height: 0; overflow-y: auto; margin: 0 -12px; padding: 0 12px 12px; }
 .cat-title { position: sticky; top: 0; z-index: 1; padding: 7px 0 5px; background: var(--panel); font-weight: 650; font-size: 12px; }
 .cat-title { display: flex; align-items: center; gap: 6px; width: 100%; border: 0; border-radius: 0; text-align: left; cursor: pointer; color: inherit; }

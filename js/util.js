@@ -181,6 +181,8 @@
       a.remove();
     }, 500);
   };
+  // texte en minuscules et sans accents, pour comparer ce que l'on cherche
+  U.sansAccent = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   U.isTyping = (e) => {
     const t = (e && e.target) || document.activeElement;
     return !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);

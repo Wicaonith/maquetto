@@ -19,7 +19,6 @@
     { id: 'bay', name: 'Baie vitrée', tip: 'Poser une baie vitrée / porte-fenêtre', icon: '<rect x="3" y="4" width="18" height="16" rx="1"/><path d="M9 4v16M15 4v16"/>' },
     { id: 'passage', name: 'Passage', tip: 'Ouverture libre, sans porte', icon: '<path d="M4 20V6a2 2 0 012-2h12a2 2 0 012 2v14M9 20v-9h6v9"/>' },
   ];
-  const noAccent = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
   // ------------------------------------------------------------------ toast / modale
   let toastT = 0;
@@ -841,25 +840,47 @@
     folds = JSON.parse(localStorage.getItem('simu3d.rubriques') || '{}') || {};
   } catch (e) { /* ignore */ }
   const foldOf = (cat) => (folds[cat.id] != null ? !!folds[cat.id] : !!cat.fold);
+  // filtres : la recherche, la pièce et l'enseigne se combinent. Tant qu'il y en a un, toutes les rubriques concernées sont ouvertes ;
+  // celles que l'on replie le restent jusqu'au prochain changement de filtre.
+  const filtre = { mots: '', piece: '', enseigne: '' }, plies = new Set();
+  const filtreActif = () => !!(filtre.mots || filtre.piece || filtre.enseigne);
+  function filtrer(champs) {
+    Object.assign(filtre, champs);
+    plies.clear();
+    renderCatalog();
+    $('catalog').scrollTop = 0;
+  }
+  function renderFiltres(tous) {
+    for (const [id, champ, titre] of [['catPiece', 'piece', 'Pièce'], ['catEnseigne', 'enseigne', 'Enseigne']]) {
+      const options = S3D.Filtres.choix(tous, filtre, champ).filter((c) => c.n || c.id === filtre[champ]);
+      $(id).replaceChildren(el('option', { value: '' }, titre), ...options.map((c) => el('option', { value: c.id }, c.nom + ' (' + c.n + ')')));
+      $(id).value = filtre[champ];
+      $(id).classList.toggle('on', !!filtre[champ]);
+    }
+    const n = tous.filter((d) => S3D.Filtres.convient(d, filtre)).length;
+    $('catResume').hidden = !filtreActif();
+    $('catCompte').textContent = n + (n > 1 ? ' meubles' : ' meuble');
+  }
   function renderCatalog() {
-    const q = noAccent($('catSearch').value.trim()), root = $('catalog');
+    const q = filtreActif(), root = $('catalog'), tous = C.list().filter((d) => d.cat !== 'perso').concat(C.customs());
+    renderFiltres(tous);
     root.textContent = '';
     thumbWatch.disconnect();
     thumbWait.clear();
     customSig = furnSig();
     for (const cat of C.cats) {
-      let items = cat.id === 'perso' ? C.customs() : C.list().filter((d) => d.cat === cat.id);
-      // chaque mot cherché doit être dans le nom du meuble ou dans celui de l’enseigne (« canapé but »)
-      const enseigne = cat.name.includes(' · ') ? noAccent(cat.name.split(' · ')[0]) : '';
-      if (q) items = items.filter((d) => q.split(/\s+/).every((mot) => (enseigne + ' ' + noAccent(d.name)).includes(mot)));
+      const items = tous.filter((d) => d.cat === cat.id && S3D.Filtres.convient(d, filtre));
       if (!items.length && (q || cat.id !== 'perso')) continue;
-      // rubrique repliable : un clic sur son titre la plie ou la déplie ; une recherche montre tout ce qui correspond
-      const shut = !q && foldOf(cat), title = el('button', { class: 'cat-title', type: 'button', 'aria-expanded': String(!shut) }, (shut ? '▸ ' : '▾ ') + cat.name, el('span', { class: 'cat-count' }, String(items.length)));
+      // rubrique repliable : un clic sur son titre la plie ou la déplie
+      const shut = q ? plies.has(cat.id) : foldOf(cat), title = el('button', { class: 'cat-title', type: 'button', 'aria-expanded': String(!shut) }, (shut ? '▸ ' : '▾ ') + cat.name, el('span', { class: 'cat-count' }, String(items.length)));
       title.onclick = () => {
-        folds[cat.id] = !foldOf(cat);
-        try {
-          localStorage.setItem('simu3d.rubriques', JSON.stringify(folds));
-        } catch (e) { /* ignore */ }
+        if (q) plies[shut ? 'delete' : 'add'](cat.id);
+        else {
+          folds[cat.id] = !shut;
+          try {
+            localStorage.setItem('simu3d.rubriques', JSON.stringify(folds));
+          } catch (e) { /* ignore */ }
+        }
         renderCatalog();
       };
       if (shut) {
@@ -1459,7 +1480,13 @@
     });
 
     // catalogue
-    $('catSearch').addEventListener('input', renderCatalog);
+    $('catSearch').addEventListener('input', () => filtrer({ mots: $('catSearch').value.trim() }));
+    $('catPiece').onchange = (e) => filtrer({ piece: e.target.value });
+    $('catEnseigne').onchange = (e) => filtrer({ enseigne: e.target.value });
+    $('catEffacer').onclick = () => {
+      $('catSearch').value = '';
+      filtrer({ mots: '', piece: '', enseigne: '' });
+    };
     $('btnNewFurn').onclick = () => UI.furnitureDialog();
     $('btnPhotoFurn').onclick = () => UI.photoDialog();
 
