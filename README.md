@@ -15,6 +15,14 @@ Maquetto — dessinez votre logement en plan 2D, visitez-le en 3D et testez votr
 Les modèles inspirés de gammes du commerce ont des formes simplifiées et des dimensions approximatives, à vérifier avant un achat.
 Maquetto n'est affilié à aucune marque.
 
+## L'application
+
+Un seul fichier, `Maquetto.exe`, à double-cliquer : rien à installer. L'ouverture prend une dizaine de secondes. Le programme n'est pas signé :
+au premier lancement, Windows peut demander une confirmation (« Informations complémentaires », puis « Exécuter quand même »).
+
+Les plans et la clé sont rangés dans le profil Windows de l'utilisateur (`%APPDATA%\Maquetto`), pas à côté du fichier. Pour changer
+d'ordinateur, enregistrez le plan et exportez « Mes meubles ».
+
 ## Vos données
 
 Les plans et les meubles restent sur l'ordinateur : ni compte, ni serveur. Seul l'import par photo envoie quelque chose : l'image réduite
@@ -28,7 +36,7 @@ Prérequis : Node.js 24.
 ```bash
 npm install
 npm run app          # l'application
-npm run installeur   # l'installeur Windows, dans installeur/
+npm run portable     # la version portable, dans dist/Maquetto.exe
 ```
 
 `index.html` s'ouvre aussi directement dans un navigateur, sans rien installer.

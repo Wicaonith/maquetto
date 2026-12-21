@@ -1,6 +1,6 @@
 # Dépendances et fabrication
 node_modules/
-installeur/
+dist/
 
 # Plans, images et mesures personnels
 SAVE/

@@ -54,11 +54,11 @@ ipcMain.handle('ia:analyser', async (ev, req) => {
 
 function createWindow() {
   const win = new BrowserWindow({
-    width: 1500, height: 950, minWidth: 1000, minHeight: 650, backgroundColor: '#f3f1ec', title: 'Maquetto', show: false,
+    width: 1500, height: 950, minWidth: 1000, minHeight: 650, backgroundColor: '#f3f1ec', title: 'Maquetto',
     icon: path.join(__dirname, '..', 'favicon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true },
   });
-  win.once('ready-to-show', () => win.show());
+  // affichée tout de suite, encore vide : la version portable vient déjà de faire attendre
   // la fenêtre n'affiche que Maquetto : un lien externe s'ouvre dans le navigateur, rien d'autre ne se charge ici
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https:\/\//i.test(url)) shell.openExternal(url);

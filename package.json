@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node server.js",
     "app": "electron .",
-    "installeur": "electron-builder --win"
+    "portable": "electron-builder --win"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.23.0"
@@ -33,13 +33,13 @@
       "package.json"
     ],
     "directories": {
-      "output": "installeur",
+      "output": "dist",
       "buildResources": "app/ressources"
     },
     "win": {
       "target": [
         {
-          "target": "nsis",
+          "target": "portable",
           "arch": [
             "x64"
           ]
@@ -47,12 +47,13 @@
       ],
       "icon": "app/ressources/icon.png"
     },
-    "nsis": {
-      "oneClick": false,
-      "perMachine": false,
-      "allowToChangeInstallationDirectory": true,
-      "shortcutName": "Maquetto",
-      "language": "1036"
-    }
+    "portable": {
+      "artifactName": "Maquetto.${ext}",
+      "splashImage": "app/ressources/attente.bmp"
+    },
+    "electronLanguages": [
+      "fr",
+      "en-US"
+    ]
   }
 }
