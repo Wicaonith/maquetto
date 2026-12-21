@@ -432,6 +432,9 @@
     ['Cheminée', 135, 42, 112, 'cheminee', '#ece8df'], ['Poêle à bois', 52, 46, 100, 'poele', '#2a2b2e'], ['Poêle à bois avec conduit', 52, 46, 250, 'poele', '#2a2b2e', { conduit: true }], ['Poêle à granulés', 50, 54, 108, 'poele', '#7c2a26', { granules: true }], ['Piano droit', 150, 60, 122, 'pianoDroit', '#141416'],
   ]);
   gamme('g_', 'chambre', [
+    // lits composés d'avance, à régler dans le panneau du meuble : voir formes-lit.js
+    ['Lit coffre capitonné 160×200', 170, 212, 115, 'bed', TAUPE, { neuf: true, tete: 'capitonne', sous: 'coffre', deco: 3 }, { c1: '#dfe3e0' }], ['Lit à tiroirs 140×190', 148, 222, 105, 'bed', BLANC, { neuf: true, tete: 'niches', sous: 'tiroirs', plaid: 'vert' }, { c1: '#c9d3cc' }],
+    ['Lit 160×200 et ses chevets', 260, 212, 110, 'bed', CHENE, { neuf: true, tete: 'tissu', ctete: 'vert', chevets: 'mur', linge: 'rabat' }, { c1: '#b9886a' }], ['Lit gigogne 90×190', 98, 202, 85, 'bed', PIN, { neuf: true, tete: 'barreaux', sous: 'gigogne', pied: 'bas', haut: 0.55 }, { c1: '#8fa9b5' }],
     ['Lit double 180×200', 192, 212, 105, 'bed', NOYER], ['Lit à baldaquin 160×200', 172, 212, 215, 'baldaquin', '#b8c4ca', null, { c2: NOYER }], ['Banquette-lit à tiroirs 90×200', 98, 206, 85, 'litTiroirs', BLANC], ['Lits superposés 90×190', 98, 200, 160, 'litHaut', PIN, { n: 2 }], ['Lit mezzanine avec bureau', 100, 206, 185, 'mezzBureau', BLANC],
     ['Lit cabane 90×190', 98, 200, 165, 'cabane', PIN], ['Lit bébé à barreaux', 66, 126, 88, 'litBebe', BLANC], ['Table à langer', 80, 54, 98, 'langer', BLANC], ['Tête de lit capitonnée', 165, 9, 115, 'teteLit', TAUPE],
     ['Armoire coulissante à miroir', 220, 65, 215, 'coulMiroir', CHENE], ['Armoire coulissante à miroir 150', 150, 65, 215, 'coulMiroir', BLANC], ['Dressing ouvert', 180, 55, 220, 'dressing', CHENE], ['Portant à vêtements', 105, 45, 162, 'portant', NOIR], ['Chiffonnier 6 tiroirs', 48, 40, 122, 'drawers', CHENE, { rows: 6, cols: 1 }],

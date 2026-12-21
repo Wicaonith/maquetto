@@ -22,8 +22,8 @@
     ['Tabouret de bar scandinave blanc', 41, 41.5, 83.5, 'tabouret', BLANC, { assise: 0.65 }, { c2: CHENE }],
   ]);
   gamme('cf_', 'cf_chambre', [
-    ['POLAR lit 140 × 190', 145, 194.2, 80, 'bed', BLANC], ['LIZ lit 140 × 190', 146.5, 198, 85, 'bed', CHENE], ['ANDY W lit 140 × 190', 146, 200.5, 66, 'bed', BLANC], ['NEXT lit 140 × 190', 150.8, 215, 92.7, 'bed', CHENE], ['Lit beige 140 × 190', 150, 203, 60, 'bed', BEIGE],
-    ['Lit coffre gris 160 × 200', 165, 217, 113, 'bed', GRIS], ['Lit coffre bois 160 × 200', 166.4, 211.3, 113, 'bed', CHENE],
+    ['POLAR lit 140 × 190', 145, 194.2, 80, 'bed', BLANC], ['LIZ lit 140 × 190', 146.5, 198, 85, 'bed', CHENE], ['ANDY W lit 140 × 190', 146, 200.5, 66, 'bed', BLANC], ['NEXT lit 140 × 190', 150.8, 215, 92.7, 'bed', CHENE, { long: 1.9 }], ['Lit beige 140 × 190', 150, 203, 60, 'bed', BEIGE, { long: 1.9 }],
+    ['Lit coffre gris 160 × 200', 165, 217, 113, 'bed', GRIS, { sous: 'coffre', tete: 'tissu' }], ['Lit coffre bois 160 × 200', 166.4, 211.3, 113, 'bed', CHENE, { sous: 'coffre' }],
     ['ANDY lits superposés 90 × 190', 99.8, 200.4, 146, 'litHaut', BLANC, deux], ['BATNA lits superposés 90 × 190', 99, 198.5, 144, 'litHaut', BLANC, deux], ['OLE lit mezzanine 90 × 190', 96.2, 198.2, 182.5, 'litHaut', BLANC],
     ['DIVA armoire portes coulissantes 160', 160, 64, 200, 'doors', BEIGE, coulissantes], ['Armoire portes coulissantes 199', 199, 60, 200, 'doors', BLANC, coulissantes], ['VERONA armoire 4 portes 181', 181, 59, 237, 'doors', BLANC, { cols: 4 }], ['VERTIGO armoire 4 portes 228', 228, 59, 215, 'doors', GRAPHITE, { cols: 4 }],
     ['VIGO commode 4 tiroirs 80', 80, 40, 76, 'drawers', BLANC, { rows: 4, cols: 1 }], ['FLAM commode 2 tiroirs 80', 80, 40, 80, 'drawers', PIN, { rows: 2, cols: 1 }], ['FLAM commode 4 tiroirs 110', 110, 40, 80, 'drawers', PIN, { rows: 2, cols: 2 }], ['OTTA commode 6 tiroirs 111', 111, 43, 73.5, 'drawers', PIN, { rows: 3, cols: 2 }],
@@ -55,7 +55,7 @@
     ['Tabouret de bar velours côtelé beige', 48, 56, 106, 'tabouret', '#d8ccb9', { assise: 0.77 }, { c2: CHENE }], ['Tabouret de bar velours taupe', 52, 49, 89, 'tabouret', TAUPE, null, { c2: CHENE }], ['Tabouret de bar tissu taupe', 41, 42, 79, 'tabouret', TAUPE],
   ]);
   gamme('bt_', 'bt_chambre', [
-    ['PEGANE lit 140 × 190', 149, 200, 80, 'bed', BLANC], ['SKY lit coffre 160 × 200', 165.5, 210, 97, 'bed', BEIGE], ['RICCIANO lit coffre à chevets 160 × 200', 265.5, 209, 119.7, 'litChevets', CHENE], ['RICCIANO lit coffre à chevets béton 160 × 200', 266.5, 209.9, 119.7, 'litChevets', '#a3a29d'],
+    ['PEGANE lit 140 × 190', 149, 200, 80, 'bed', BLANC], ['SKY lit coffre 160 × 200', 165.5, 210, 97, 'bed', BEIGE, { sous: 'coffre', tete: 'tissu' }], ['RICCIANO lit coffre à chevets 160 × 200', 265.5, 209, 119.7, 'litChevets', CHENE], ['RICCIANO lit coffre à chevets béton 160 × 200', 266.5, 209.9, 119.7, 'litChevets', '#a3a29d'],
     ['AMBRE lits superposés 90 × 190', 97, 201, 150, 'litHaut', BLANC, deux], ['Lits superposés métal gris 90 × 190', 97, 200, 161, 'litHaut', GRAPHITE, deux], ['NATURA lits superposés 90 × 190', 104.5, 194, 181.5, 'litHaut', BLANC, deux], ['Lits superposés pin massif 90 × 190', 95.5, 195.5, 124, 'litHaut', PIN, deux],
     ['CALEB lits superposés 90 et 140', 146, 197.2, 183, 'litHaut', GRAPHITE, { n: 2, large: true }], ['BLOOM lit mi-haut 90 × 190', 100, 200.5, 116, 'litHaut', PIN],
     ['EKKO armoire portes coulissantes 140', 140, 41.5, 200, 'doors', CHENE, coulissantes], ['HEVA armoire portes coulissantes 140', 140.1, 64, 203, 'doors', CHENE, coulissantes], ['NIKITO armoire portes coulissantes 217', 217, 62, 215, 'doors', BLANC, coulissantes], ['PEGANE armoire portes coulissantes 225', 225, 65, 210, 'doors', GRAPHITE, coulissantes],

@@ -214,5 +214,5 @@
       ctx.restore();
     },
   });
-  Object.assign(C.atelier, { body, ln, ell });
+  Object.assign(C.atelier, { body, ln, ell, rr });
 })();

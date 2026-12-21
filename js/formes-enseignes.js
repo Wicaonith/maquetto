@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, T = window.THREE;
-  const { FORMES, SYM, B, mat, chrome, box, cyl, tube, legs, body, ln, canape, meubleVasque } = S3D.Catalog.atelier;
+  const { FORMES, SYM, B, mat, chrome, box, cyl, tube, legs, body, ln, canape, meubleVasque, lit } = S3D.Catalog.atelier;
   const LITERIE = '#e9e6df', noir = () => mat('#141517', 0.2, 0.3), miroir = () => mat('#dfe7ea', 0.05, 0.9);
 
   // ---------------------------------------------------------------- salle de bain et chauffage
@@ -333,7 +333,7 @@
     tabouret: (p) => ({ sym: 'chair', labels: ['Assise', 'Pieds'], c2: '#26282b', build: (g, o) => tabouret(g, o, p) }),
     vitrine: (p) => ({ sym: 'cab', labels: ['Structure'], build: (g, o) => vitrine(g, o, p) }),
     litHaut: (p) => ({ sym: 'litHaut', labels: ['Cadre', 'Couette'], c2: LITERIE, build: (g, o) => litHaut(g, o, p) }),
-    litChevets: () => ({ sym: 'litChevets', labels: ['Cadre', 'Couette'], c2: LITERIE, build: litChevets }),
+    litChevets: () => Object.assign(lit({ inverse: true, chevets: 'sol', sous: 'coffre', chevet: cote }, litChevets, 'litChevets'), { c2: LITERIE }),
     dressing: () => ({ sym: 'cab', labels: ['Structure'], build: dressing }),
     cases: (p) => ({ sym: 'cab', labels: ['Structure'], build: (g, o) => B.kallax(g, o, p) }),
     bureau: (p) => ({ sym: 'table', labels: ['Plateau', 'Structure'], build: (g, o) => bureau(g, o, p) }),

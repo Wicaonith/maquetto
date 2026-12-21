@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, C = S3D.Catalog;
-  const { def, B, DARK, LIBELLES, casier, CASIERS, canape, meubleVasque } = C.atelier;
+  const { def, B, DARK, LIBELLES, casier, CASIERS, canape, meubleVasque, lit } = C.atelier;
 
   // Chaque ligne d'une gamme : nom, l, p, h (en cm), forme, couleur, options de forme, options du modèle.
   const FORMES = {
@@ -24,7 +24,8 @@
     // canapé composé d'avance : p donne ses réglages de départ (formes-canape.js)
     canape: (p) => canape(p),
     pouf: () => ({ sym: 'round', build: B.pouf }),
-    bed: () => ({ sym: 'bed', labels: ['Couette', 'Cadre'], build: (g, o) => B.bed(g, o) }),
+    // lit : p donne ses réglages de départ (formes-lit.js) ; p.neuf : composé d'avance, sans dessin d'origine
+    bed: (p) => (p && p.neuf ? lit(p) : lit(p || {}, (g, o) => B.bed(g, o), 'bed')),
     table: () => ({ sym: 'table', labels: LIBELLES.table, build: B.table }),
     round: () => ({ sym: 'round', labels: LIBELLES.table, build: B.tableRound }),
     chair: () => ({ sym: 'chair', labels: ['Assise', 'Structure'], build: B.chair }),
