@@ -6,7 +6,8 @@ const T = globalThis.THREE;
 
 const pose = (d) => ({ type: d.id, w: d.w, d: d.d, h: d.h });
 const cadre = (d) => new T.Box3().setFromObject(C.build(pose(d)));
-const ENSEIGNES = ['conforama', 'but', 'leroymerlin', 'castorama', 'sport'];
+const ENSEIGNES = { conforama: /^cf_/, but: /^bt_/, leroymerlin: /^lm_/, castorama: /^ca_/, sport: /^sport$/ };
+const enseigne = (d) => Object.keys(ENSEIGNES).find((e) => ENSEIGNES[e].test(d.cat));
 
 test('chaque modèle a une rubrique, des dimensions et un symbole de plan', () => {
   const rubriques = new Set(C.cats.map((c) => c.id));
@@ -15,7 +16,8 @@ test('chaque modèle a une rubrique, des dimensions et un symbole de plan', () =
     assert.ok(d.name && d.w > 0 && d.d > 0 && d.h > 0, d.id);
     assert.equal(typeof C.atelier.SYM[d.sym], 'function', d.id + ' : ' + d.sym);
   }
-  for (const c of ENSEIGNES) assert.ok(C.list().filter((d) => d.cat === c).length > 15, c);
+  for (const e of Object.keys(ENSEIGNES)) assert.ok(C.list().filter((d) => enseigne(d) === e).length > 15, e);
+  for (const c of C.cats) if (c.id !== 'perso') assert.ok(C.list().some((d) => d.cat === c.id), 'rubrique vide : ' + c.id);
 });
 
 test('deux modèles ne peuvent pas porter le même identifiant', () => {
@@ -36,9 +38,9 @@ test('chaque modèle se construit en 3D et se dessine sur le plan', () => {
 });
 
 test('les modèles des enseignes et de sport remplissent leurs dimensions, sans en déborder', () => {
-  // ce qui dépasse exprès du dessus : filet de ping-pong, vasque et son mitigeur
-  const dessus = { pingpong: 0.16, vanity: 0.23 };
-  for (const d of C.list().filter((x) => ENSEIGNES.includes(x.cat) && !x.id.startsWith('m_'))) {
+  // ce qui dépasse exprès du dessus : filet de ping-pong, vasque, baignoire ou lave-mains et leur robinet
+  const dessus = { pingpong: 0.16, vanity: 0.23, bath: 0.17, toilet: 0.13 };
+  for (const d of C.list().filter((x) => enseigne(x) && !x.id.startsWith('m_'))) {
     const b = cadre(d), vu = (n) => d.name + ' : ' + n.map((x) => Math.round(x * 1000) / 10).join(' × ');
     const t = [b.max.x - b.min.x, b.max.z - b.min.z, b.max.y];
     assert.ok(t[0] <= d.w + 0.03 && t[1] <= d.d + 0.05 && t[2] <= d.h + 0.02 + (dessus[d.sym] || 0), 'déborde — ' + vu(t));

@@ -296,9 +296,9 @@
     const a = box(g, 0.012, h - 0.06, d, w / 2 - 0.006, 0.06, 0, gl);
     const b = box(g, w * 0.55, h - 0.06, 0.012, w / 2 - w * 0.275, 0.06, d / 2 - 0.006, gl);
     a.userData.noShadow = b.userData.noShadow = true;
-    cyl(g, 0.012, 0.012, h - 0.1, -w / 2 + 0.06, 0.06, -d / 2 + 0.06, chrome(), 10);
-    box(g, 0.03, 0.02, 0.3, -w / 2 + 0.06, h - 0.07, -d / 2 + 0.2, chrome());
-    cyl(g, 0.1, 0.1, 0.015, -w / 2 + 0.06, h - 0.09, -d / 2 + 0.34, chrome(), 24);
+    cyl(g, 0.012, 0.012, h - 0.1, -w / 2 + 0.11, 0.06, -d / 2 + 0.06, chrome(), 10);
+    box(g, 0.03, 0.02, 0.3, -w / 2 + 0.11, h - 0.07, -d / 2 + 0.2, chrome());
+    cyl(g, 0.1, 0.1, 0.015, -w / 2 + 0.11, h - 0.09, -d / 2 + 0.34, chrome(), 24);
     cyl(g, 0.04, 0.04, 0.004, 0, 0.06, 0, chrome(), 20);
   };
   B.vanity = (g, o) => {
@@ -1524,10 +1524,20 @@
     { id: 'ik_repas', name: 'IKEA · Cuisine & repas', fold: true },
     { id: 'ik_sdb', name: 'IKEA · Salle de bain & entrée', fold: true },
     { id: 'ik_deco', name: 'IKEA · Déco, enfants, balcon', fold: true },
-    { id: 'conforama', name: 'Conforama', fold: true },
-    { id: 'but', name: 'BUT', fold: true },
-    { id: 'leroymerlin', name: 'Leroy Merlin', fold: true },
-    { id: 'castorama', name: 'Castorama', fold: true },
+    { id: 'cf_salon', name: 'Conforama · Salon & repas', fold: true },
+    { id: 'cf_chambre', name: 'Conforama · Chambre', fold: true },
+    { id: 'cf_rang', name: 'Conforama · Bureau, rangement, cuisine', fold: true },
+    { id: 'bt_salon', name: 'BUT · Salon & repas', fold: true },
+    { id: 'bt_chambre', name: 'BUT · Chambre', fold: true },
+    { id: 'bt_rang', name: 'BUT · Bureau, rangement, entrée', fold: true },
+    { id: 'lm_cuisine', name: 'Leroy Merlin · Cuisine', fold: true },
+    { id: 'lm_sdb', name: 'Leroy Merlin · Salle de bain & chauffage', fold: true },
+    { id: 'lm_rang', name: 'Leroy Merlin · Rangement', fold: true },
+    { id: 'lm_jardin', name: 'Leroy Merlin · Jardin', fold: true },
+    { id: 'ca_cuisine', name: 'Castorama · Cuisine', fold: true },
+    { id: 'ca_sdb', name: 'Castorama · Salle de bain & chauffage', fold: true },
+    { id: 'ca_rang', name: 'Castorama · Rangement & atelier', fold: true },
+    { id: 'ca_jardin', name: 'Castorama · Jardin', fold: true },
     { id: 'sport', name: 'Sport', fold: true },
     { id: 'salon', name: 'Salon' },
     { id: 'chambre', name: 'Chambre' },
@@ -1788,7 +1798,7 @@
     ['TÄRNÖ table de balcon 55 × 54', 55, 54, 70, 'table', IKO, null, { c2: IKN }], ['TÄRNÖ chaise de balcon', 39, 40, 79, 'chair', IKO, null, { c2: IKN }], ['ASKHOLMEN table de balcon 60 × 62', 60, 62, 73, 'table', '#b98a55'], ['ÄPPLARÖ table à rabats 140 × 78', 140, 78, 72, 'table', '#a9764a'], ['ÄPPLARÖ chaise', 45, 58, 80, 'chair', '#a9764a'], ['ÄPPLARÖ banc 117', 117, 65, 80, 'sofa', '#a9764a', { n: 2 }], ['LÄCKÖ table ronde 70', 70, 70, 71, 'round', IKA],
   ]);
 
-  // ce qu'il faut pour déclarer d'autres modèles dans un fichier à part (cat-enseignes.js, cat-sport.js)
+  // ce qu'il faut pour déclarer d'autres modèles dans un fichier à part (formes-enseignes.js, cat-enseignes.js, cat-bricolage.js, cat-sport.js)
   C.atelier = { def, gamme, FORMES, SYM, B, mat, chrome, box, cyl, ball, tube, legs, body, ln, ell };
   C.list = () => Array.from(defs.values());
   C.basics = () => C.list().filter((d) => d.basic);
