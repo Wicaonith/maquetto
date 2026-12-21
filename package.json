@@ -6,6 +6,7 @@
   "scripts": {
     "start": "node server.js",
     "app": "electron .",
+    "test": "node --test --experimental-test-coverage --test-coverage-include=js/util.js --test-coverage-include=js/model.js --test-coverage-include=js/biblio.js --test-coverage-include=js/plan-image.js --test-coverage-include=js/meuble-photo.js --test-coverage-include=lib/claude-relais.js --test-coverage-lines=100 --test-coverage-functions=100 --test-coverage-branches=97 \"test/*.test.js\"",
     "portable": "electron-builder --win --publish never",
     "essai": "node tools/essai-app.js dist/Maquetto.exe"
   },

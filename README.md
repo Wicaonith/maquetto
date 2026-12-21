@@ -50,7 +50,8 @@ Sur GitHub, *Actions → release → Run workflow* : choisir le numéro à avanc
 `Maquetto.exe`, l'ouvre et l'essaie, puis pose le tag et publie la Release. Les notes viennent des commits `feat`, `fix` et `perf`.
 « Essai à blanc » fait tout sauf publier. La version de `package.json` ne se change pas à la main.
 
-`npm run essai` lance le même contrôle sur ce PC, après `npm run portable`.
+`npm test` vérifie les calculs (murs, pièces, surfaces, cotes, enregistrement, bibliothèque, appel à Claude) : toutes leurs lignes doivent
+être exécutées, sinon il échoue. `npm run essai` lance le contrôle de l'application sur ce PC, après `npm run portable`.
 
 ## Mettre en ligne (facultatif)
 
@@ -66,4 +67,5 @@ visiteurs, dans la limite d'un quota par jour. Les réglages sont décrits en t�
 | `js/` | L'éditeur : modèle, plan 2D, vue 3D, catalogue, bibliothèque, interface |
 | `app/` | L'application Windows (Electron) |
 | `lib/` | L'appel à Claude, partagé par l'application et le serveur |
+| `test/` | Les tests des calculs et du serveur en ligne |
 | `vendor/` | [three.js](https://threejs.org), sous licence MIT |

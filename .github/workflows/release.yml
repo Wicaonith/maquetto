@@ -54,7 +54,9 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Vérifier la syntaxe
-        run: for f in js/*.js app/*.js lib/*.js tools/*.js server.js; do node --check "$f"; done
+        run: for f in js/*.js app/*.js lib/*.js tools/*.js test/*.js server.js; do node --check "$f"; done
+      - name: Tester les calculs
+        run: npm test
       - name: Avancer la version
         id: version
         run: echo "version=$(npm version "$NIVEAU" --no-git-tag-version)" >> "$GITHUB_OUTPUT"
