@@ -5,7 +5,7 @@
   const { BLANC, CHENE, CHENE_FONCE, NOYER, PIN, NOIR, GRIS, FONCE, BEIGE, GRAPHITE, TAUPE, DORE } = TEINTES;
 
   // Dimensions relevées sur les fiches des sites en décembre 2026, à travers un moteur de recherche. Les sites de Conforama et de BUT vendent aussi
-  // les meubles d'autres marchands : ces modèles changent souvent. À vérifier avant d'acheter. Écriture des lignes : voir catalog.js.
+  // les meubles d'autres marchands : ces modèles changent souvent. À vérifier avant d'acheter. Écriture des lignes : voir gammes.js.
   const coulissantes = { cols: 2, handle: false }, suspendu = { elev: 0.27, wall: true }, noir = { c2: NOIR }, deux = { n: 2 }, un = { n: 1 };
   const abattants = (rows, cols) => ({ rows, cols }), chevet = (rows, legs) => ({ rows, cols: 1, legs, handle: rows > 1 });
 

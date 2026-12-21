@@ -398,7 +398,7 @@
   });
 
   // Dimensions relevées sur les fiches de Decathlon en décembre 2026 (longueur × largeur × hauteur en service). « cotes estimées » : aucune fiche
-  // ne donnait l'encombrement complet. Même écriture que les autres gammes (catalog.js) : nom, l, p, h, forme, couleur, options.
+  // ne donnait l'encombrement complet. Même écriture que les autres gammes (gammes.js) : nom, l, p, h, forme, couleur, options.
   gamme('sp_', 'sport', [
     ['Tapis de course DOMYOS T900', 88, 185, 147, 'tapisCourse', NOIR], ['Tapis de course DOMYOS T540', 79, 177, 141, 'tapisCourse', NOIR], ['Tapis de course DOMYOS T520', 73, 163, 138, 'tapisCourse', NOIR],
     ['Tapis de marche DOMYOS TS100', 66, 135, 133, 'tapisCourse', ANTHRACITE],

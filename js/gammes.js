@@ -1,0 +1,43 @@
+/* Maquetto — gammes de magasin : formes génériques et déclaration d’une gamme en une ligne par modèle */
+(function () {
+  'use strict';
+  const S3D = window.S3D, U = S3D.U, C = S3D.Catalog;
+  const { def, B, DARK, LIBELLES } = C.atelier;
+
+  // Chaque ligne d'une gamme : nom, l, p, h (en cm), forme, couleur, options de forme, options du modèle.
+  const FORMES = {
+    books: () => ({ sym: 'cab', labels: ['Structure'], build: (g, o) => B.shelves(g, o, { books: true }) }),
+    open: () => ({ sym: 'cab', labels: ['Structure'], build: (g, o) => B.shelves(g, o) }),
+    glass: () => ({ sym: 'cab', labels: ['Structure'], build: B.billyVitre }),
+    doors: (p) => ({ sym: 'cab', labels: ['Corps', 'Pieds'], build: (g, o) => B.cabinet(g, o, Object.assign({ plinth: 0.05, colW: 0.5, handleAt: 'mid' }, p)) }),
+    drawers: (p) => ({ sym: 'cab', labels: ['Corps', 'Pieds'], build: (g, o) => B.cabinet(g, o, Object.assign({ rows: Math.max(1, Math.round(o.h / 0.24)), cols: Math.max(1, Math.round(o.w / 0.85)) }, p)) }),
+    tv: (p) => ({ sym: 'cab', labels: ['Corps', 'Pieds'], build: (g, o) => B.cabinet(g, o, Object.assign({ colW: 0.6, handle: false }, p)) }),
+    sofa: (p) => ({ sym: 'sofa', labels: LIBELLES.tissu, c2: '#3b2f27', build: (g, o) => B.sofa(g, o, (p && p.n) || 3) }),
+    sofaL: () => ({ sym: 'sofaL', labels: LIBELLES.tissu, c2: '#3b2f27', build: B.sofaL }),
+    pouf: () => ({ sym: 'round', build: B.pouf }),
+    bed: () => ({ sym: 'bed', labels: ['Couette', 'Cadre'], build: (g, o) => B.bed(g, o) }),
+    table: () => ({ sym: 'table', labels: LIBELLES.table, build: B.table }),
+    round: () => ({ sym: 'round', labels: LIBELLES.table, build: B.tableRound }),
+    chair: () => ({ sym: 'chair', labels: ['Assise', 'Structure'], build: B.chair }),
+    ochair: () => ({ sym: 'chair', labels: ['Assise', 'Structure'], c2: '#1f2023', build: B.officeChair }),
+    stool: () => ({ sym: 'round', labels: ['Assise', 'Pieds'], build: B.stool }),
+    kbase: () => ({ sym: 'cab', labels: LIBELLES.cuisine, c2: '#3b3e42', build: (g, o) => B.kbase(g, o) }),
+    khigh: () => ({ sym: 'cab', elev: 1.45, wall: true, build: (g, o) => B.cabinet(g, o, { colW: 0.6, handleAt: 'bottom' }) }),
+    vanity: () => ({ sym: 'vanity', labels: ['Corps', 'Pieds'], build: B.vanity }),
+    mirror: () => ({ sym: 'wall', labels: ['—', 'Cadre'], wall: true, elev: 0.1, build: B.mirror }),
+    rug: () => ({ sym: 'rug', labels: ['Centre', 'Bordure'], flat: true, build: B.rug }),
+    rugRound: () => ({ sym: 'rugRound', labels: ['Centre', 'Bordure'], flat: true, build: B.rugRound }),
+    flamp: () => ({ sym: 'lamp', labels: ['Abat-jour', 'Pied'], c2: DARK, build: B.floorlamp }),
+    tlamp: () => ({ sym: 'lamp', labels: ['Abat-jour', 'Pied'], c2: DARK, elev: 0.5, build: B.tablelamp }),
+    pend: () => ({ sym: 'lamp', elev: 1.7, build: B.pendant }),
+    wshelf: () => ({ sym: 'wall', wall: true, elev: 1.4, build: B.shelfWall }),
+  };
+  function gamme(prefixe, cat, rows) {
+    for (const [name, w, d, h, kind, col, p, extra] of rows) {
+      const o = Object.assign({}, FORMES[kind](p), kind === 'bed' ? { c1: '#e9e6df', c2: col } : { c1: col }, extra);
+      if (o.c2 == null) o.c2 = kind === 'rug' || kind === 'rugRound' ? U.shade(col, -0.12) : col;
+      def(prefixe + U.sansAccent(name).replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, ''), name, cat, w / 100, d / 100, h / 100, o);
+    }
+  }
+  Object.assign(C.atelier, { FORMES, gamme });
+})();
