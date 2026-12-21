@@ -71,3 +71,6 @@ visiteurs, dans la limite d'un quota par jour. Les réglages sont décrits en t�
 | `lib/` | L'appel à Claude, partagé par l'application et le serveur |
 | `test/` | Les tests des calculs et du serveur en ligne |
 | `vendor/` | [three.js](https://threejs.org), sous licence MIT |
+
+Dans `js/`, le début du nom dit le rôle du fichier : `ui-*.js` pour les panneaux et les fenêtres, `formes-*.js` pour les dessins 3D des
+meubles, `cat-*.js` pour les listes de modèles. `index.html` donne l'ordre de chargement.
