@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, T = window.THREE;
-  const { FORMES, SYM, B, mat, chrome, box, cyl, tube, legs, body, ln } = S3D.Catalog.atelier;
+  const { FORMES, SYM, B, mat, chrome, box, cyl, tube, legs, body, ln, canape } = S3D.Catalog.atelier;
   const LITERIE = '#e9e6df', noir = () => mat('#141517', 0.2, 0.3), miroir = () => mat('#dfe7ea', 0.05, 0.9);
 
   // ---------------------------------------------------------------- salle de bain et chauffage
@@ -329,7 +329,7 @@
     douche: () => ({ sym: 'shower', labels: ['Receveur'], build: B.shower }),
     radiateur: () => ({ sym: 'wall', elev: 0.15, wall: true, build: radiateur }),
     seche: () => ({ sym: 'wall', elev: 0.45, wall: true, build: seche }),
-    sofaU: () => ({ sym: 'sofaU', labels: ['Tissu', 'Pieds'], c2: '#3b2f27', build: sofaU }),
+    sofaU: () => canape({ gauche: 'mer', droite: 'mer' }, sofaU, 'sofaU'),
     tabouret: (p) => ({ sym: 'chair', labels: ['Assise', 'Pieds'], c2: '#26282b', build: (g, o) => tabouret(g, o, p) }),
     vitrine: (p) => ({ sym: 'cab', labels: ['Structure'], build: (g, o) => vitrine(g, o, p) }),
     litHaut: (p) => ({ sym: 'litHaut', labels: ['Cadre', 'Couette'], c2: LITERIE, build: (g, o) => litHaut(g, o, p) }),

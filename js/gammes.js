@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, C = S3D.Catalog;
-  const { def, B, DARK, LIBELLES, casier, CASIERS } = C.atelier;
+  const { def, B, DARK, LIBELLES, casier, CASIERS, canape } = C.atelier;
 
   // Chaque ligne d'une gamme : nom, l, p, h (en cm), forme, couleur, options de forme, options du modèle.
   const FORMES = {
@@ -19,8 +19,10 @@
     },
     // meuble à cases composé d'avance : p complète le départ choisi (p.genre, dans CASIERS)
     cases: (p) => casier(Object.assign({}, CASIERS[p.genre], p, p.mots && { mot: (z, i) => p.mots[i % p.mots.length], rangs: () => p.mots[0].length, cols: () => p.mots.length })),
-    sofa: (p) => ({ sym: 'sofa', labels: LIBELLES.tissu, c2: '#3b2f27', build: (g, o) => B.sofa(g, o, (p && p.n) || 3) }),
-    sofaL: () => ({ sym: 'sofaL', labels: LIBELLES.tissu, c2: '#3b2f27', build: B.sofaL }),
+    sofa: (p) => canape({ n: (p && p.n) || 3 }, (g, o) => B.sofa(g, o, (p && p.n) || 3), 'sofa'),
+    sofaL: () => canape({ droite: 'mer' }, B.sofaL, 'sofaL'),
+    // canapé composé d'avance : p donne ses réglages de départ (formes-canape.js)
+    canape: (p) => canape(p),
     pouf: () => ({ sym: 'round', build: B.pouf }),
     bed: () => ({ sym: 'bed', labels: ['Couette', 'Cadre'], build: (g, o) => B.bed(g, o) }),
     table: () => ({ sym: 'table', labels: LIBELLES.table, build: B.table }),

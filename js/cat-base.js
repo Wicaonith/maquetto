@@ -2,17 +2,17 @@
 (function () {
   'use strict';
   const S3D = window.S3D, C = S3D.Catalog;
-  const { def, B, WOOD, DARK, LIBELLES, casier, CASIERS } = C.atelier;
+  const { def, B, WOOD, DARK, LIBELLES, casier, CASIERS, canape } = C.atelier;
   const cabinet = (p) => (g, o) => B.cabinet(g, o, p), SUR_PIEDS = { legs: 0.12, handle: false, colW: 0.55 }, BUFFET = { legs: 0.14, colW: 0.53, handleAt: 'top' };
 
   def('m_espalier', 'Espalier K-Sport : traction, dips et banc', 'sport', 1.0, 1.265, 2.2, { c1: '#1b1c1e', c2: '#d3151c', labels: ['Acier', 'Coussins'], sym: 'espalier', build: (g, o) => B.espalier(g, o, { bench: true }) });
   def('m_espalier0', 'Espalier K-Sport sans le banc', 'sport', 1.0, 0.72, 2.2, { c1: '#1b1c1e', c2: '#d3151c', labels: ['Acier', 'Coussins'], sym: 'espalier', build: (g, o) => B.espalier(g, o) });
 
-  def('sofa2', 'Canapé 2 places', 'salon', 1.6, 0.9, 0.8, { c1: '#8d969c', c2: '#3b2f27', labels: LIBELLES.tissu, sym: 'sofa', build: (g, o) => B.sofa(g, o, 2) });
-  def('sofa3', 'Canapé 3 places', 'salon', 2.2, 0.95, 0.8, { c1: '#8d969c', c2: '#3b2f27', labels: LIBELLES.tissu, sym: 'sofa', build: (g, o) => B.sofa(g, o, 3) });
-  def('sofaL', "Canapé d'angle", 'salon', 2.6, 1.65, 0.8, { c1: '#8d969c', c2: '#3b2f27', labels: LIBELLES.tissu, sym: 'sofaL', build: B.sofaL });
-  def('sofaLg', "Canapé d'angle (méridienne à gauche)", 'salon', 2.6, 1.65, 0.8, { c1: '#8d969c', c2: '#3b2f27', labels: LIBELLES.tissu, sym: 'sofaLg', build: B.sofaLg });
-  def('armchair', 'Fauteuil', 'salon', 0.85, 0.85, 0.8, { c1: '#c9a063', c2: '#3b2f27', labels: LIBELLES.tissu, sym: 'sofa', build: (g, o) => B.sofa(g, o, 1) });
+  def('sofa2', 'Canapé 2 places', 'salon', 1.6, 0.9, 0.8, Object.assign({ c1: '#8d969c' }, canape({ n: 2 }, (g, o) => B.sofa(g, o, 2), 'sofa')));
+  def('sofa3', 'Canapé 3 places', 'salon', 2.2, 0.95, 0.8, Object.assign({ c1: '#8d969c' }, canape({ n: 3 }, (g, o) => B.sofa(g, o, 3), 'sofa')));
+  def('sofaL', "Canapé d'angle", 'salon', 2.6, 1.65, 0.8, Object.assign({ c1: '#8d969c' }, canape({ droite: 'mer' }, B.sofaL, 'sofaL')));
+  def('sofaLg', "Canapé d'angle (méridienne à gauche)", 'salon', 2.6, 1.65, 0.8, Object.assign({ c1: '#8d969c' }, canape({ gauche: 'mer' }, B.sofaLg, 'sofaLg')));
+  def('armchair', 'Fauteuil', 'salon', 0.85, 0.85, 0.8, Object.assign({ c1: '#c9a063' }, canape({ n: 1 }, (g, o) => B.sofa(g, o, 1), 'sofa')));
   def('pouf', 'Pouf', 'salon', 0.5, 0.5, 0.4, { c1: '#d8a7a0', sym: 'round', build: B.pouf });
   def('coffee', 'Table basse', 'salon', 1.1, 0.6, 0.4, { c1: WOOD, c2: DARK, labels: LIBELLES.table, sym: 'table', build: B.table });
   def('coffeeRound', 'Table basse ronde', 'salon', 0.8, 0.8, 0.4, { c1: WOOD, c2: DARK, labels: LIBELLES.table, sym: 'round', build: B.tableRound });

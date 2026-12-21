@@ -420,6 +420,9 @@
 
   // Dimensions courantes en cm : largeur, profondeur, hauteur
   gamme('g_', 'salon', [
+    // canapés composés d'avance, à régler dans le panneau du meuble : voir formes-canape.js
+    ["Canapé d'angle à retour 260 × 220", 260, 220, 80, 'canape', TAUPE, { gauche: 'acc', droite: 'ang', deco: 3 }], ['Canapé scandinave 3 places', 200, 85, 80, 'canape', '#a9b3ad', { n: 3, bras: 'fins', pieds: 'hauts', deco: 2, ton: 'vert' }],
+    ['Canapé en U à deux retours 320 × 220', 320, 220, 80, 'canape', GRIS, { gauche: 'ang', droite: 'ang', deco: 4, ton: 'froid' }], ['Canapé sans accoudoirs 200', 200, 95, 72, 'canape', BEIGE, { n: 2, gauche: 'sans', droite: 'sans', pieds: 'sol' }],
     ['Canapé 4 places', 260, 95, 80, 'sofa', TAUPE, { n: 4 }], ['Canapé panoramique', 320, 210, 80, 'sofaU', BEIGE], ['Canapé convertible déplié', 160, 215, 82, 'convertible', GRIS], ['Canapé Chesterfield', 215, 92, 75, 'chesterfield', '#6b3a26'], ['Fauteuil Chesterfield', 108, 90, 75, 'chesterfield', '#6b3a26'], ['Méridienne', 85, 165, 82, 'meridienne', SAUGE],
     ['Fauteuil à oreilles', 78, 82, 106, 'bergere', '#5f7a86'], ['Fauteuil scandinave en bois', 68, 78, 82, 'fauteuilBois', BEIGE], ['Fauteuil à bascule', 64, 92, 98, 'fauteuilBois', '#dcd6ca', { bascule: true }, { c2: NOYER }], ['Fauteuil relax ouvert', 82, 162, 102, 'relax', FONCE],
     ['Pouf coffre carré', 45, 45, 43, 'poufCoffre', '#b9a48d'], ['Banquette coffre', 110, 42, 43, 'poufCoffre', GRAPHITE], ['Pouf poire', 82, 82, 85, 'poire', '#c98a4b'],
