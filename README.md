@@ -44,6 +44,14 @@ npm run portable     # la version portable, dans dist/Maquetto.exe
 
 `index.html` s'ouvre aussi directement dans un navigateur, sans rien installer.
 
+## Publier une version
+
+Sur GitHub, *Actions → release → Run workflow* : choisir le numéro à avancer (correctif, mineure ou majeure). La pipeline fabrique
+`Maquetto.exe`, l'ouvre et l'essaie, puis pose le tag et publie la Release. Les notes viennent des commits `feat`, `fix` et `perf`.
+« Essai à blanc » fait tout sauf publier. La version de `package.json` ne se change pas à la main.
+
+`npm run essai` lance le même contrôle sur ce PC, après `npm run portable`.
+
 ## Mettre en ligne (facultatif)
 
 `npm start` sert le site sur le port 5173. Avec la variable `ANTHROPIC_API_KEY`, il relaie les imports par photo sans montrer la clé aux

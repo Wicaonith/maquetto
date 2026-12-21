@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node server.js",
     "app": "electron .",
-    "portable": "electron-builder --win"
+    "portable": "electron-builder --win --publish never",
+    "essai": "node tools/essai-app.js dist/Maquetto.exe"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.23.0"
