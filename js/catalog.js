@@ -1524,6 +1524,11 @@
     { id: 'ik_repas', name: 'IKEA · Cuisine & repas', fold: true },
     { id: 'ik_sdb', name: 'IKEA · Salle de bain & entrée', fold: true },
     { id: 'ik_deco', name: 'IKEA · Déco, enfants, balcon', fold: true },
+    { id: 'conforama', name: 'Conforama', fold: true },
+    { id: 'but', name: 'BUT', fold: true },
+    { id: 'leroymerlin', name: 'Leroy Merlin', fold: true },
+    { id: 'castorama', name: 'Castorama', fold: true },
+    { id: 'sport', name: 'Sport', fold: true },
     { id: 'salon', name: 'Salon' },
     { id: 'chambre', name: 'Chambre' },
     { id: 'cuisine', name: 'Cuisine & repas' },
@@ -1533,6 +1538,7 @@
   ];
   const defs = new Map();
   function def(id, name, cat, w, d, h, o) {
+    if (defs.has(id)) throw new Error('Modèle déclaré deux fois : ' + id);
     defs.set(id, Object.assign({ id, name, cat, w, d, h, c1: '#b9b2a5', c2: DARK, labels: ['Couleur'], sym: 'rect', build: B.box }, o));
   }
   const FAB = ['Tissu', 'Pieds'], WOOD2 = ['Plateau', 'Pieds'];
@@ -1585,8 +1591,8 @@
   def('m_matelas', 'Matelas 140 × 190 à plat', 'maison', 1.4, 1.9, 0.2, { c1: '#f2f0ea', labels: ['Tissu'], sym: 'rect', build: (g, o) => B.matelas(g, o) });
   def('m_matelas_l', 'Matelas 140 × 190 debout sur le grand côté', 'maison', 1.9, 0.2, 1.4, { c1: '#f2f0ea', labels: ['Tissu'], sym: 'rect', build: (g, o) => B.matelas(g, o, { up: true }) });
   def('m_matelas_h', 'Matelas 140 × 190 debout sur le petit côté', 'maison', 1.4, 0.2, 1.9, { c1: '#f2f0ea', labels: ['Tissu'], sym: 'rect', build: (g, o) => B.matelas(g, o, { up: true }) });
-  def('m_espalier', 'Espalier K-Sport : traction, dips et banc', 'maison', 1.0, 1.265, 2.2, { c1: '#1b1c1e', c2: '#d3151c', labels: ['Acier', 'Coussins'], sym: 'espalier', build: (g, o) => B.espalier(g, o, { bench: true }) });
-  def('m_espalier0', 'Espalier K-Sport sans le banc', 'maison', 1.0, 0.72, 2.2, { c1: '#1b1c1e', c2: '#d3151c', labels: ['Acier', 'Coussins'], sym: 'espalier', build: (g, o) => B.espalier(g, o) });
+  def('m_espalier', 'Espalier K-Sport : traction, dips et banc', 'sport', 1.0, 1.265, 2.2, { c1: '#1b1c1e', c2: '#d3151c', labels: ['Acier', 'Coussins'], sym: 'espalier', build: (g, o) => B.espalier(g, o, { bench: true }) });
+  def('m_espalier0', 'Espalier K-Sport sans le banc', 'sport', 1.0, 0.72, 2.2, { c1: '#1b1c1e', c2: '#d3151c', labels: ['Acier', 'Coussins'], sym: 'espalier', build: (g, o) => B.espalier(g, o) });
 
 
 
@@ -1671,7 +1677,7 @@
   // Formes génériques aux dimensions de catalogue : largeur, profondeur, hauteur en cm. Les cotes sont notées de mémoire, sans relecture
   // fiche par fiche : à vérifier sur ikea.com/fr avant d'acheter. Chaque ligne : nom, l, p, h, forme, couleur, options de forme, options du modèle.
   const IKW = '#f4f3ef', IKB = '#4a3a2e', IKO = '#cfae7c', IKP = '#dcc08f', IKN = '#2a2b2e', IKG = '#8d969c', IKE = '#d9cdb8', IKA = '#4b4f55', IKM = '#b9bcbf';
-  const IKK = {
+  const FORMES = {
     books: () => ({ sym: 'cab', labels: ['Structure'], build: (g, o) => B.shelves(g, o, { books: true }) }),
     open: () => ({ sym: 'cab', labels: ['Structure'], build: (g, o) => B.shelves(g, o) }),
     glass: () => ({ sym: 'cab', labels: ['Structure'], build: B.billyVitre }),
@@ -1698,13 +1704,14 @@
     pend: () => ({ sym: 'lamp', elev: 1.7, build: B.pendant }),
     wshelf: () => ({ sym: 'wall', wall: true, elev: 1.4, build: B.shelfWall }),
   };
-  const ikea = (cat, rows) => {
+  function gamme(prefixe, cat, rows) {
     for (const [name, w, d, h, kind, col, p, extra] of rows) {
-      const o = Object.assign({}, IKK[kind](p), kind === 'bed' ? { c1: '#e9e6df', c2: col } : { c1: col }, extra);
+      const o = Object.assign({}, FORMES[kind](p), kind === 'bed' ? { c1: '#e9e6df', c2: col } : { c1: col }, extra);
       if (o.c2 == null) o.c2 = kind === 'rug' || kind === 'rugRound' ? U.shade(col, -0.12) : col;
-      def('ik_' + name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, ''), name, cat, w / 100, d / 100, h / 100, o);
+      def(prefixe + name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, ''), name, cat, w / 100, d / 100, h / 100, o);
     }
-  };
+  }
+  const ikea = (cat, rows) => gamme('ik_', cat, rows);
   ikea('ik_rang', [
     ['BILLY bibliothèque 80 × 202', 80, 28, 202, 'books', IKW], ['BILLY bibliothèque 40 × 202', 40, 28, 202, 'books', IKW], ['BILLY bibliothèque 80 × 106', 80, 28, 106, 'books', IKW], ['BILLY bibliothèque 40 × 106', 40, 28, 106, 'books', IKW],
     ['BILLY / OXBERG vitrée 80 × 202', 80, 30, 202, 'glass', IKW], ['HEMNES bibliothèque 90 × 197', 90, 37, 197, 'books', IKW], ['HEMNES vitrine 90 × 197', 90, 37, 197, 'glass', IKW],
@@ -1781,6 +1788,8 @@
     ['TÄRNÖ table de balcon 55 × 54', 55, 54, 70, 'table', IKO, null, { c2: IKN }], ['TÄRNÖ chaise de balcon', 39, 40, 79, 'chair', IKO, null, { c2: IKN }], ['ASKHOLMEN table de balcon 60 × 62', 60, 62, 73, 'table', '#b98a55'], ['ÄPPLARÖ table à rabats 140 × 78', 140, 78, 72, 'table', '#a9764a'], ['ÄPPLARÖ chaise', 45, 58, 80, 'chair', '#a9764a'], ['ÄPPLARÖ banc 117', 117, 65, 80, 'sofa', '#a9764a', { n: 2 }], ['LÄCKÖ table ronde 70', 70, 70, 71, 'round', IKA],
   ]);
 
+  // ce qu'il faut pour déclarer d'autres modèles dans un fichier à part (cat-enseignes.js, cat-sport.js)
+  C.atelier = { def, gamme, FORMES, SYM, B, mat, chrome, box, cyl, ball, tube, legs, body, ln, ell };
   C.list = () => Array.from(defs.values());
   C.basics = () => C.list().filter((d) => d.basic);
   // modèles sur mesure : ceux de la bibliothèque personnelle et ceux du plan en cours (js/biblio.js)

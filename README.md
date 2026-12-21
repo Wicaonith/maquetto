@@ -12,7 +12,8 @@ Maquetto — dessinez votre logement en plan 2D, visitez-le en 3D et testez votr
   communs à tous les plans, et s'exportent dans un fichier.
 - **L'import par photo** (facultatif) : un meuble d'après une photo, ou un plan d'après une image. Le résultat est une proposition à vérifier.
 
-Les modèles inspirés de gammes du commerce ont des formes simplifiées et des dimensions approximatives, à vérifier avant un achat.
+Les modèles inspirés de gammes du commerce (IKEA, Conforama, BUT, Leroy Merlin, Castorama, Decathlon) ont des formes simplifiées et des
+dimensions approximatives, à vérifier avant un achat. Maquetto n'est lié à aucune de ces enseignes.
 Maquetto n'est affilié à aucune marque.
 
 ## L'application
