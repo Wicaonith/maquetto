@@ -1,0 +1,58 @@
+{
+  "name": "maquetto",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Plan 2D et 3D de son logement, avec import de meubles et de plans par Claude",
+  "scripts": {
+    "start": "node server.js",
+    "app": "electron .",
+    "installeur": "electron-builder --win"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.23.0"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "productName": "Maquetto",
+  "author": "Maquetto",
+  "main": "app/main.js",
+  "build": {
+    "appId": "fr.simu3d.app",
+    "productName": "Maquetto",
+    "files": [
+      "index.html",
+      "favicon.svg",
+      "favicon.png",
+      "css/**",
+      "js/**",
+      "vendor/**",
+      "app/**",
+      "lib/**",
+      "package.json"
+    ],
+    "directories": {
+      "output": "installeur",
+      "buildResources": "app/ressources"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "app/ressources/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "shortcutName": "Maquetto",
+      "language": "1036"
+    }
+  }
+}

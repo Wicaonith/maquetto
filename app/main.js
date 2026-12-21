@@ -1,0 +1,110 @@
+// Maquetto en application de bureau (Electron).
+// La page est la même que sur le web ; ce fichier ajoute la fenêtre, le rangement de la clé Claude de l'utilisateur
+// (chiffrée par le système, dans son dossier de données) et l'appel à Claude, fait d'ici et non depuis la page.
+'use strict';
+const { app, BrowserWindow, ipcMain, safeStorage, shell, Menu } = require('electron');
+const path = require('path'), fs = require('fs');
+const sdk = require('@anthropic-ai/sdk');
+const relais = require('../lib/claude-relais.js');
+
+const Anthropic = sdk.default || sdk;
+const MODELS = ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5'];
+const keyFile = () => path.join(app.getPath('userData'), 'cle-claude.bin');
+
+async function readKey() {
+  try {
+    return (await safeStorage.decryptStringAsync(fs.readFileSync(keyFile()))).result;
+  } catch (e) {
+    return '';
+  }
+}
+
+ipcMain.handle('cle:etat', async () => ({ has: !!(await readKey()) }));
+ipcMain.handle('cle:definir', async (ev, key) => {
+  key = typeof key === 'string' ? key.trim() : '';
+  if (!key || key.length > 400) throw new Error('Clé vide ou illisible.');
+  if (!(await safeStorage.isAsyncEncryptionAvailable())) throw new Error('Ce système ne permet pas de ranger la clé de façon chiffrée.');
+  fs.mkdirSync(path.dirname(keyFile()), { recursive: true });
+  fs.writeFileSync(keyFile(), await safeStorage.encryptStringAsync(key));
+  return true;
+});
+ipcMain.handle('cle:oublier', () => {
+  fs.rmSync(keyFile(), { force: true });
+  return true;
+});
+ipcMain.handle('ia:analyser', async (ev, req) => {
+  const kind = req && req.kind === 'plan' ? 'plan' : 'meuble';
+  const input = relais.check(req, kind);
+  if (!input) return { error: 'Image illisible ou trop lourde.' };
+  const key = await readKey();
+  if (!key) return { error: 'Aucune clé Claude enregistrée.' };
+  const model = MODELS.includes(req.model) ? req.model : MODELS[0];
+  try {
+    const r = await relais.analyse(new Anthropic({ apiKey: key, authToken: null }), Anthropic, model, input, kind);
+    return r.out ? { out: r.out, usage: r.usage, model: r.model } : { error: r.error };
+  } catch (e) {
+    if (e instanceof Anthropic.AuthenticationError) return { error: 'Clé refusée par Claude : vérifiez-la (bouton « Changer la clé »).' };
+    if (e instanceof Anthropic.PermissionDeniedError) return { error: 'Cette clé n’a pas le droit d’utiliser ce modèle.' };
+    if (e instanceof Anthropic.RateLimitError) return { error: 'Trop de demandes pour l’instant : réessayez dans une minute.' };
+    if (e instanceof Anthropic.APIConnectionError) return { error: 'Connexion à Claude impossible : vérifiez l’accès à Internet.' };
+    if (e instanceof Anthropic.APIError) return { error: 'Demande refusée par Claude (' + e.status + ') : ' + e.message };
+    return { error: 'L’analyse a échoué : ' + (e && e.message) };
+  }
+});
+
+function createWindow() {
+  const win = new BrowserWindow({
+    width: 1500, height: 950, minWidth: 1000, minHeight: 650, backgroundColor: '#f3f1ec', title: 'Maquetto', show: false,
+    icon: path.join(__dirname, '..', 'favicon.png'),
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true },
+  });
+  win.once('ready-to-show', () => win.show());
+  // la fenêtre n'affiche que Maquetto : un lien externe s'ouvre dans le navigateur, rien d'autre ne se charge ici
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https:\/\//i.test(url)) shell.openExternal(url);
+    return { action: 'deny' };
+  });
+  win.webContents.on('will-navigate', (e) => e.preventDefault());
+  win.loadFile(path.join(__dirname, '..', 'index.html'));
+  return win;
+}
+
+// Le logiciel s'est d'abord appelé Simu3D : au premier lancement, reprend le plan, la bibliothèque et la clé de l'ancien dossier
+// (copie seulement, l'ancien dossier n'est pas touché).
+(function reprendreSimu3D() {
+  const dir = app.getPath('userData'), old = path.join(path.dirname(dir), 'Simu3D');
+  if (dir === old || fs.existsSync(path.join(dir, 'Local Storage')) || !fs.existsSync(path.join(old, 'Local Storage'))) return;
+  try {
+    fs.mkdirSync(dir, { recursive: true });
+    for (const n of ['Local State', 'cle-claude.bin', 'Local Storage']) if (fs.existsSync(path.join(old, n))) fs.cpSync(path.join(old, n), path.join(dir, n), { recursive: true });
+  } catch (e) {
+    console.error('Reprise des données de Simu3D impossible : ' + e.message);
+  }
+})();
+
+// une seule fenêtre Maquetto à la fois : relancer l'application ramène celle qui est ouverte (sinon deux plans s'écraseraient)
+if (!app.requestSingleInstanceLock()) app.exit();
+app.on('second-instance', () => {
+  const win = BrowserWindow.getAllWindows()[0];
+  if (!win) return;
+  if (win.isMinimized()) win.restore();
+  win.focus();
+});
+
+app.whenReady().then(() => {
+  Menu.setApplicationMenu(null);
+  const win = createWindow();
+  // essai automatique en développement uniquement : exécute un script dans la page, écrit son résultat, puis quitte
+  if (!app.isPackaged && process.env.SIMU3D_ESSAI) win.webContents.once('did-finish-load', async () => {
+    let out;
+    try {
+      out = await win.webContents.executeJavaScript(fs.readFileSync(process.env.SIMU3D_ESSAI, 'utf8'), true);
+    } catch (e) {
+      out = { erreur: String(e && e.message) };
+    }
+    if (process.env.SIMU3D_ESSAI_IMAGE) fs.writeFileSync(process.env.SIMU3D_ESSAI_IMAGE, (await win.webContents.capturePage()).toPNG());
+    console.log('ESSAI ' + JSON.stringify(out));
+    app.quit();
+  });
+});
+app.on('window-all-closed', () => app.quit());
