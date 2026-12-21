@@ -1,6 +1,6 @@
 {
   "name": "maquetto",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "private": true,
   "description": "Plan 2D et 3D de son logement, avec import de meubles et de plans par Claude",
   "scripts": {
