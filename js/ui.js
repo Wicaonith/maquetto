@@ -825,7 +825,7 @@
   };
   let customSig = '';
   const furnSig = () => JSON.stringify([M.state.custom, S3D.Lib.list()]);
-  // rubriques repliées : choix gardé d'une session à l'autre ; sans choix, les gammes IKEA démarrent repliées
+  // rubriques repliées : choix gardé d'une session à l'autre ; sans choix, les enseignes démarrent repliées
   let folds = {};
   try {
     folds = JSON.parse(localStorage.getItem('simu3d.rubriques') || '{}') || {};
@@ -837,7 +837,9 @@
     customSig = furnSig();
     for (const cat of C.cats) {
       let items = cat.id === 'perso' ? C.customs() : C.list().filter((d) => d.cat === cat.id);
-      if (q) items = items.filter((d) => noAccent(d.name).includes(q));
+      // chaque mot cherché doit être dans le nom du meuble ou dans celui de l’enseigne (« canapé but »)
+      const enseigne = cat.name.includes(' · ') ? noAccent(cat.name.split(' · ')[0]) : '';
+      if (q) items = items.filter((d) => q.split(/\s+/).every((mot) => (enseigne + ' ' + noAccent(d.name)).includes(mot)));
       if (!items.length && (q || cat.id !== 'perso')) continue;
       // rubrique repliable : un clic sur son titre la plie ou la déplie ; une recherche montre tout ce qui correspond
       const shut = !q && foldOf(cat), title = el('button', { class: 'cat-title', type: 'button', 'aria-expanded': String(!shut) }, (shut ? '▸ ' : '▾ ') + cat.name, el('span', { class: 'cat-count' }, String(items.length)));
