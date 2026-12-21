@@ -1,128 +1,21 @@
-/* Interface, panneau de droite : réglages du projet, d’un mur, d’une ouverture, d’un meuble ou d’une pièce */
+/* Interface, panneau de droite : réglages du projet, d’un mur, d’une ouverture ou d’une pièce. Ceux d’un meuble sont dans ui-meuble.js. */
 (function () {
   'use strict';
-  const S3D = window.S3D, U = S3D.U, M = S3D.Model, C = S3D.Catalog, X = S3D.Tex, E = S3D.Editor, V = S3D.View3D, UI = S3D.UI, el = U.el, cm = U.cm;
-  const { $, colorPicker, WALL_COLORS, FURN_COLORS, FLOOR_COLORS } = UI.base;
+  const S3D = window.S3D, U = S3D.U, M = S3D.Model, X = S3D.Tex, E = S3D.Editor, V = S3D.View3D, UI = S3D.UI, el = U.el, cm = U.cm;
+  const { $, WALL_COLORS, FLOOR_COLORS } = UI.base, { refreshers, vider, ajoute, cadre, head, sect, note, row, actions, btn, num, text, select, check, color } = UI.champs;
 
   const ROOM_NAMES = ['Séjour', 'Salon', 'Cuisine', 'Chambre', 'Chambre 2', 'Salle de bain', 'Salle d’eau', 'WC', 'Entrée', 'Couloir', 'Bureau', 'Dressing', 'Cellier', 'Buanderie', 'Balcon', 'Terrasse', 'Garage', 'Mezzanine'];
 
-  let P = null;
-  const refreshers = [];
-  const head = (title, sub) => P.append(el('div', { class: 'p-head' }, el('h2', null, title), sub ? el('p', null, sub) : null));
-  const sect = (title) => P.append(el('h4', { class: 'p-sect' }, title));
-  const note = (text) => P.append(el('p', { class: 'hint-text' }, text));
-  const row = (label, ctl, col) => {
-    const r = el('div', { class: 'row' + (col ? ' col' : '') }, el('span', { class: 'lab' }, label), el('div', { class: 'ctl' }, ctl));
-    P.append(r);
-    return r;
-  };
-  const actions = (...btns) => P.append(el('div', { class: 'actions' }, btns));
-  const btn = (label, fn, cls) => el('button', { type: 'button', class: cls || '', onclick: fn }, label);
-
-  function num(label, get, set, o) {
-    o = o || {};
-    const inp = el('input', { type: 'number', step: o.step || 1 });
-    const sync = () => {
-      if (document.activeElement === inp) return;
-      const v = get();
-      inp.value = v == null || isNaN(v) ? '' : Math.round(v * 10) / 10;
-    };
-    inp.addEventListener('change', () => {
-      let v = parseFloat(inp.value);
-      if (isNaN(v)) return sync();
-      if (o.min != null) v = Math.max(o.min, v);
-      if (o.max != null) v = Math.min(o.max, v);
-      set(v);
-      M.commit();
-    });
-    inp.addEventListener('blur', () => setTimeout(sync, 0));
-    inp.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') inp.blur();
-    });
-    sync();
-    refreshers.push(sync);
-    return row(label, el('div', { class: 'num-wrap' }, inp, el('span', { class: 'unit' }, o.unit || 'cm')));
-  }
-  function text(label, get, set, o) {
-    o = o || {};
-    const inp = el('input', { type: 'text', spellcheck: 'false', placeholder: o.placeholder || '' });
-    if (o.list) {
-      const dl = el('datalist', { id: 'dl-' + U.uid() }, o.list.map((v) => el('option', { value: v })));
-      inp.setAttribute('list', dl.id);
-      P.append(dl);
-    }
-    const sync = () => {
-      if (document.activeElement !== inp) inp.value = get() || '';
-    };
-    inp.addEventListener('change', () => {
-      set(inp.value.trim());
-      M.commit();
-      if (o.after) o.after();
-    });
-    inp.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') inp.blur();
-    });
-    sync();
-    refreshers.push(sync);
-    row(label, inp);
-    return inp;
-  }
-  function select(label, options, get, set, o) {
-    const s = el('select', null, options.map(([v, t]) => el('option', { value: v }, t)));
-    const sync = () => {
-      s.value = String(get());
-    };
-    s.addEventListener('change', () => {
-      set(s.value);
-      M.commit();
-      if (o && o.rebuild) rebuild();
-    });
-    sync();
-    refreshers.push(sync);
-    return row(label, s);
-  }
-  function check(label, get, set) {
-    const c = el('input', { type: 'checkbox' });
-    const sync = () => {
-      c.checked = !!get();
-    };
-    c.addEventListener('change', () => {
-      set(c.checked);
-      M.commit();
-    });
-    sync();
-    refreshers.push(sync);
-    return row(label, c);
-  }
-  function color(label, get, set, palette, o) {
-    o = o || {};
-    const cp = colorPicker(get, palette, (c) => {
-      set(c);
-      M.commit();
-    }, o.noLive ? null : (c) => {
-      set(c);
-      M.touch();
-    });
-    refreshers.push(cp.sync);
-    return row(label, cp.el, true);
-  }
-
   function rebuild() {
-    refreshers.length = 0;
-    P = $('props');
-    P.textContent = '';
+    vider();
     const s = M.sel;
     if (s && s.kind === 'wall' && M.wallById(s.id)) wallPanel(s);
     else if (s && s.kind === 'opening' && M.openingById(s.id)) openingPanel(s.id);
-    else if (s && s.kind === 'furniture' && M.furnById(s.id)) furnPanel(s.id);
+    else if (s && s.kind === 'furniture' && M.furnById(s.id)) UI.furniturePanel(s.id);
     else if (s && s.kind === 'room' && M.selRoom()) roomPanel();
     else projectPanel();
   }
   UI.rebuildProps = rebuild;
-  // remet à jour les champs du panneau sans le reconstruire
-  UI.refreshProps = () => {
-    for (const f of refreshers) f();
-  };
 
   // --- projet (aucune sélection)
   function projectPanel() {
@@ -188,7 +81,7 @@
 
     sect('Surfaces habitables');
     const box = el('div');
-    P.append(box);
+    ajoute(box);
     const sync = () => {
       box.textContent = '';
       const t = el('table', { class: 'sum' });
@@ -325,11 +218,8 @@
     refreshers.push(() => {
       if (M.wallById(id) && shape() !== before) setTimeout(rebuild, 0);
     });
-    const panel = P;
-    zones().forEach((z0, i) => {
+    zones().forEach((z0, i) => cadre(() => {
       const Z = () => zones()[i] || {};
-      P = el('div', { class: 'zone' });
-      panel.append(P);
       select('Partie peinte', PE.FORMES.map((f) => [f.id, f.nom]), () => Z().f, (f) => change((l) => {
         l[i] = make(f, l[i].c);
       }), { rebuild: true });
@@ -340,8 +230,7 @@
         l[i].c = c;
       }), WALL_COLORS);
       actions(btn('Retirer cette partie', () => redo((l) => l.splice(i, 1))));
-    });
-    P = panel;
+    }));
     const room = M.wallSideRoom(id, side), n = zones().length;
     actions(
       n < PE.MAX ? btn(n ? '＋ Une autre partie' : '＋ Peindre une partie du mur', () => redo((l) => l.push(make('bas', '#486d8a')))) : null,
@@ -406,195 +295,6 @@
     actions(btn('Dupliquer', () => M.duplicateSel()), btn('Supprimer', () => M.removeSel(), 'danger'));
   }
 
-  // contenu d'un meuble à colonnes (caissons d'une PAX, cases d'une bibliothèque) : un aménagement tout prêt par colonne, puis case par case.
-  // p.cases décrit la grille : voir formes-casiers.js et formes-pax.js
-  function interieurPanel(id, def, p) {
-    const X = p.cases, F = () => M.furnById(id) || {}, q = () => C.opt(F(), def);
-    const larg = X.largeurs(q(), F()), n = larg.length, zones = X.zones(q(), F()), tout = X.modeles(zones), lu = () => X.mots(q(), n, zones);
-    const change = (i, mot) => {
-      const x = F(), l = lu();
-      l[i] = mot;
-      x.opt = Object.assign({}, x.opt, { [p.k]: l });
-    };
-    sect(X.titre);
-    if (tout.length) larg.forEach((l, i) => select(X.colonne + ' ' + (i + 1) + ' (' + Math.round(l * 100) + ' cm)', [...tout, ['', 'À ma façon']], () => (tout.some(([m]) => m === lu()[i].slice(0, zones)) ? lu()[i].slice(0, zones) : ''), (mot) => {
-      if (mot) change(i, mot + lu()[i].slice(zones)); // après les lettres des cases, le mot peut porter une largeur
-    }));
-    note(X.avis(q(), F()));
-    const grille = el('div', { class: 'cell-grid', style: { gridTemplateColumns: 'repeat(' + n + ', minmax(58px, 1fr))' } });
-    if (X.choixLargeur) for (let i = 0; i < n; i++) {
-      const s = el('select', { 'aria-label': X.colonne + ' ' + (i + 1) + ', largeur' }, X.choixLargeur.map(([v, t]) => el('option', { value: v }, t)));
-      const sync = () => {
-        s.value = String(+(lu()[i] || '').slice(zones));
-      };
-      s.addEventListener('change', () => {
-        change(i, lu()[i].slice(0, zones) + s.value);
-        M.commit();
-      });
-      refreshers.push(sync);
-      sync();
-      grille.append(s);
-    }
-    for (let z = 0; z < zones; z++) for (let i = 0; i < n; i++) {
-      const s = el('select', { 'aria-label': X.colonne + ' ' + (i + 1) + ', case ' + (z + 1) + ' en partant du haut' }, Object.entries(Array.isArray(X.contenus) ? X.contenus[z] : X.contenus).map(([v, t]) => el('option', { value: v }, t)));
-      const sync = () => {
-        s.value = (lu()[i] || '')[z];
-        s.classList.toggle('on', s.value !== '-');
-      };
-      s.addEventListener('change', () => {
-        const mot = lu()[i];
-        change(i, mot.slice(0, z) + s.value + mot.slice(z + 1));
-        M.commit();
-      });
-      refreshers.push(sync);
-      sync();
-      grille.append(s);
-    }
-    P.append(grille);
-  }
-
-  // --- meuble
-  function furnPanel(id) {
-    const F = () => M.furnById(id) || {}, f = F(), def = C.get(f.type) || C.get('box');
-    const cat = C.cats.find((c) => c.id === def.cat);
-    head(def.name, def.custom ? 'Meuble personnalisé' : cat ? cat.name : '');
-    sect('Dimensions');
-    // proportions verrouillées : modifier une cote met les deux autres à la même échelle ; sinon le meuble s'étire
-    const dim = (key) => (v) => {
-      const x = F(), k = v / 100 / x[key];
-      if (x.lock && k > 0 && isFinite(k)) for (const q of ['w', 'd', 'h']) x[q] = q === key ? v / 100 : U.r3(U.clamp(x[q] * k, 0.005, 20));
-      else x[key] = v / 100;
-    };
-    num('Largeur', () => cm(F().w), dim('w'), { min: 1, max: 2000 });
-    num(def.fitLevel ? 'Longueur au sol' : 'Profondeur', () => cm(F().d), dim('d'), { min: 1, max: 2000 });
-    num('Hauteur', () => cm(F().h), dim('h'), { min: 0.5, max: 1000 });
-    if (def.fitLevel) {
-      // escalier : l'inclinaison se déduit de la hauteur et de la longueur au sol ; la régler change la longueur, le haut reste en place
-      num('Inclinaison', () => U.deg(Math.atan2(F().h, F().d)), (v) => {
-        const x = F(), nd = U.r3(U.clamp(x.h / Math.tan(U.rad(v)), 0.2, 20)), k = (nd - x.d) / 2, a = U.rad(x.rot || 0);
-        x.x = U.r3(x.x - Math.sin(a) * k);
-        x.y = U.r3(x.y + Math.cos(a) * k);
-        x.d = nd;
-      }, { unit: '°', min: 15, max: 80 });
-      note('L’inclinaison change la longueur au sol. Le haut de l’escalier ne bouge pas.');
-    }
-    if (!def.hole && !def.fitLevel) check('Garder les proportions', () => F().lock, (v) => {
-      if (v) F().lock = true;
-      else delete F().lock;
-    });
-    num('Hauteur de pose', () => cm(F().elev || 0), (v) => {
-      F().elev = v / 100;
-    }, { min: 0, max: 1000 });
-    sect('Orientation');
-    num('Rotation', () => Math.round(F().rot || 0), (v) => {
-      F().rot = ((v % 360) + 360) % 360;
-    }, { unit: '°', min: -360, max: 720, step: 15 });
-    const turn = (a) => () => {
-      const x = F();
-      x.rot = ((((x.rot || 0) + a) % 360) + 360) % 360;
-      M.commit();
-    };
-    actions(btn('⟲ −90°', turn(-90)), btn('⟳ +90°', turn(90)));
-    const labels = C.couleurs(F(), def);
-    if (labels.length) {
-      sect('Couleurs');
-      if (labels[0] && labels[0] !== '—') color(labels[0], () => F().color, (c) => {
-        F().color = c;
-      }, FURN_COLORS);
-      if (labels[1]) color(labels[1], () => F().color2, (c) => {
-        F().color2 = c;
-      }, FURN_COLORS);
-    }
-    if (def.params) {
-      // réglages propres au modèle (par exemple le biseau du meuble d'entrée) : longueurs en cm, cases à cocher
-      sect('Réglages du meuble');
-      const pget = (p) => {
-        const x = F();
-        return x.opt && x.opt[p.k] != null ? x.opt[p.k] : p.def;
-      };
-      const pset = (p, v) => {
-        const x = F();
-        x.opt = Object.assign({}, x.opt, { [p.k]: v });
-      };
-      // d'autres réglages apparaissent selon les choix faits (et selon la largeur, pour les caissons) : le panneau se refait alors
-      const forme = () => {
-        const q = C.opt(F(), def);
-        return JSON.stringify(def.params.map((p) => [!p.si || p.si(q), p.cases && (!p.si || p.si(q)) ? [p.cases.largeurs(q, F()), p.cases.zones(q, F())] : 0]).concat(C.couleurs(F(), def)));
-      }, avant = forme();
-      refreshers.push(() => {
-        if (M.furnById(id) && forme() !== avant) setTimeout(rebuild, 0);
-      });
-      for (const p of def.params) {
-        if (p.cache || (p.si && !p.si(C.opt(F(), def)))) continue; // caché : gardé par un réglage calculé
-        // réglage calculé (un angle, par exemple) : il lit et modifie d'autres réglages du meuble
-        if (p.get) num(p.label, () => p.get(C.opt(F(), def), F()), (v) => {
-          const x = F();
-          x.opt = Object.assign({}, x.opt, p.set(C.opt(x, def), v));
-        }, { unit: p.unit, min: p.min, max: p.max });
-        else if (p.type === 'interieur') interieurPanel(id, def, p);
-        else if (p.type === 'choix') select(p.label, p.options, () => C.opt(F(), def)[p.k], (v) => {
-          const avant = C.opt(F(), def)[p.k];
-          pset(p, p.options.find(([x]) => String(x) === v)[0]);
-          if (p.effet) p.effet(F(), v, avant);
-        });
-        else if (p.type === 'check') check(p.label, () => pget(p), (v) => pset(p, !!v));
-        else if (p.type === 'num') num(p.label, () => pget(p), (v) => pset(p, v), { unit: p.unit, min: p.min, max: p.max }); // nombre brut (un angle en degrés), sans conversion en cm
-        else num(p.label, () => cm(pget(p)), (v) => pset(p, v / 100), { min: p.min, max: p.max });
-      }
-    }
-    if (def.grid) {
-      // casier à cases : chaque case peut recevoir un bloc porte, un bloc 2 tiroirs, une boîte ou une tablette
-      const [gc, gr] = def.grid, KINDS = C.CASES, NAMES = { door: 'Porte', drawers: 'Tiroirs', box: 'Boîte', shelf: 'Tabl.' };
-      const cur = () => {
-        const c = (F().cells || def.cells || []).slice(0, gc * gr);
-        while (c.length < gc * gr) c.push('');
-        return c;
-      };
-      sect('Contenu des cases');
-      note('Cliquez une case pour changer son contenu (vide, porte, 2 tiroirs, boîte, tablette).');
-      const cellBtns = [], sync = () => {
-        const c = cur();
-        cellBtns.forEach((b, i) => {
-          b.textContent = NAMES[c[i]] || '—';
-          b.classList.toggle('on', !!c[i]);
-        });
-      };
-      const gridEl = el('div', { class: 'cell-grid', style: { gridTemplateColumns: 'repeat(' + gc + ', 1fr)' } });
-      for (let i = 0; i < gc * gr; i++) {
-        const b = btn('', () => {
-          const c = cur();
-          c[i] = KINDS[(KINDS.indexOf(c[i] || '') + 1) % KINDS.length];
-          F().cells = c;
-          M.commit();
-          sync();
-        });
-        cellBtns.push(b);
-        gridEl.append(b);
-      }
-      P.append(gridEl);
-      sync();
-      refreshers.push(sync);
-      actions(btn('Vider toutes les cases', () => {
-        F().cells = new Array(gc * gr).fill('');
-        M.commit();
-        sync();
-      }));
-    }
-    sect('Actions');
-    if (def.fitLevel) {
-      note('L’escalier monte jusqu’à l’étage, dalle comprise. La trémie ouvre le plancher au-dessus.');
-      actions(btn('Créer la trémie à l’étage', () => {
-        const x = F(), up = M.state.levels[M.state.cur + 1];
-        if (!up) return UI.toast('Ajoutez d’abord un étage (bouton « ＋ Étage » en haut du plan)');
-        up.furniture.push({ id: U.uid(), type: 'tremie', x: x.x, y: x.y, rot: x.rot, w: x.w, d: x.d, h: 0.01, elev: 0, color: '#888888' });
-        M.commit();
-        UI.toast('Trémie créée sur « ' + up.name + ' »');
-      }));
-    }
-    actions(btn('Dupliquer', () => M.duplicateSel()), btn('Supprimer', () => M.removeSel(), 'danger'));
-    if (!def.hole) actions(btn('Enregistrer dans « Mes meubles »', () => UI.furnitureDialog({ from: F() })));
-  }
-
   // --- pièce
   const swatchCache = new Map();
   function floorSwatch(type, col) {
@@ -609,7 +309,7 @@
     };
     const r0 = R();
     head(S().name || 'Pièce', 'Surface intérieure : ' + U.fmtArea(r0.area));
-    const areaP = P.querySelector('.p-head p');
+    const areaP = $('props').querySelector('.p-head p');
     refreshers.push(() => {
       const r = R();
       if (r && areaP) areaP.textContent = 'Surface intérieure : ' + U.fmtArea(r.area);
@@ -636,7 +336,7 @@
         M.commit();
         rebuild();
       } }, el('img', { src: floorSwatch(fl.id, fl.color), alt: '' }), fl.name));
-    P.append(chips);
+    ajoute(chips);
     color('Teinte', () => S().floorColor, (c) => {
       seed().floorColor = c;
     }, FLOOR_COLORS, { noLive: true });
