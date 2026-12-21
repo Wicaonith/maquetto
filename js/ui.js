@@ -1524,8 +1524,46 @@
       v = localStorage.getItem('simu3d.vue') || 'split';
     } catch (e) { /* ignore */ }
     UI.setView(v);
+    // largeur des panneaux latéraux : bord à tirer, flèches du clavier, double-clic pour revenir à la largeur d'origine
+    const app = $('app'), PANNEAUX = { gripLeft: ['--pl', 'left', 1], gripRight: ['--pr', 'right', -1] };
+    let largeurs = {};
+    try {
+      largeurs = JSON.parse(localStorage.getItem('simu3d.largeurs') || '{}') || {};
+    } catch (e) { /* ignore */ }
+    for (const [id, [variable, panneau, sens]] of Object.entries(PANNEAUX)) {
+      const grip = $(id), largeur = () => $(panneau).getBoundingClientRect().width;
+      const poser = (px, garder) => {
+        if (px == null) app.style.removeProperty(variable);
+        else app.style.setProperty(variable, U.clamp(Math.round(px), 200, 640) + 'px');
+        grip.setAttribute('aria-valuenow', Math.round(largeur()));
+        if (!garder) return;
+        largeurs[panneau] = px == null ? undefined : Math.round(largeur());
+        try {
+          localStorage.setItem('simu3d.largeurs', JSON.stringify(largeurs));
+        } catch (e) { /* ignore */ }
+      };
+      if (Number.isFinite(largeurs[panneau])) poser(largeurs[panneau]);
+      grip.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        grip.setPointerCapture(e.pointerId);
+        const x0 = e.clientX, l0 = largeur(), move = (ev) => poser(l0 + (ev.clientX - x0) * sens);
+        grip.addEventListener('pointermove', move);
+        grip.addEventListener('lostpointercapture', (ev) => {
+          grip.removeEventListener('pointermove', move);
+          if (largeur() !== l0) poser(largeur(), true);
+        }, { once: true });
+      });
+      grip.addEventListener('dblclick', () => poser(null, true));
+      grip.addEventListener('keydown', (e) => {
+        const pas = { ArrowLeft: -16, ArrowRight: 16 }[e.key];
+        if (!pas) return;
+        e.preventDefault();
+        e.stopPropagation();
+        poser(largeur() + pas * sens, true);
+      });
+    }
     // panneaux latéraux repliables ; l'état ("l", "r" ou "lr" pour ceux qui sont repliés) est gardé d'une session à l'autre
-    const app = $('app'), sideBtn = { left: $('toggleLeft'), right: $('toggleRight') };
+    const sideBtn = { left: $('toggleLeft'), right: $('toggleRight') };
     let sideOff = '';
     try {
       sideOff = localStorage.getItem('simu3d.panneaux') || '';

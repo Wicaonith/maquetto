@@ -84,7 +84,7 @@ input[type="number"], input[type="text"], input[type="search"], select {
 .seg.small button { padding: 3px 9px; }
 
 /* ---------- structure ---------- */
-#app { display: grid; --lw: 268px; --rw: 296px; grid-template-columns: var(--lw) minmax(0, 1fr) var(--rw); min-height: 0; position: relative; }
+#app { display: grid; --lw: min(var(--pl, 268px), 40vw); --rw: min(var(--pr, 296px), 40vw); grid-template-columns: var(--lw) minmax(0, 1fr) var(--rw); min-height: 0; position: relative; }
 /* panneaux latéraux repliables : la colonne passe à zéro, le plan et la 3D prennent la place */
 #app.no-left { --lw: 0px; }
 #app.no-right { --rw: 0px; }
@@ -95,6 +95,12 @@ input[type="number"], input[type="text"], input[type="search"], select {
   box-shadow: 0 1px 3px rgba(30, 35, 45, .12);
 }
 .side-toggle:hover { background: var(--accent-soft); color: var(--accent-ink); }
+/* bord à tirer entre un panneau et les vues */
+.side-grip { position: absolute; top: 0; bottom: 0; width: 7px; z-index: 5; cursor: col-resize; touch-action: none; }
+.side-grip:hover, .side-grip:active, .side-grip:focus-visible { background: var(--accent); opacity: .45; outline: 0; }
+#gripLeft { left: calc(var(--lw) - 4px); }
+#gripRight { right: calc(var(--rw) - 4px); }
+#app.no-left #gripLeft, #app.no-right #gripRight { display: none; }
 #toggleLeft { left: var(--lw); border-left: 0; border-radius: 0 8px 8px 0; }
 #toggleRight { right: var(--rw); border-right: 0; border-radius: 8px 0 0 8px; }
 #left, #right { background: var(--panel); min-height: 0; display: flex; flex-direction: column; }
@@ -127,7 +133,7 @@ input[type="number"], input[type="text"], input[type="search"], select {
 .cat-title { display: flex; align-items: center; gap: 6px; width: 100%; border: 0; border-radius: 0; text-align: left; cursor: pointer; color: inherit; }
 .cat-title:hover { color: var(--accent-ink); }
 .cat-count { margin-left: auto; font-weight: 500; color: var(--muted); font-size: 11px; }
-.cat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.cat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); gap: 6px; }
 .cat-empty { grid-column: 1 / -1; padding: 8px 10px; border: 1px dashed var(--line-strong); border-radius: var(--radius); color: var(--muted); font-size: 12px; }
 .card {
   position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px;
@@ -268,8 +274,7 @@ button.mini { white-space: nowrap; }
 .toast[hidden] { display: none; }
 
 @media (max-width: 1100px) {
-  #app { --lw: 232px; --rw: 264px; }
-  .cat-grid { grid-template-columns: repeat(2, 1fr); }
+  #app { --lw: min(var(--pl, 232px), 40vw); --rw: min(var(--pr, 264px), 40vw); }
   .proj-name { width: 130px; }
 }
 
