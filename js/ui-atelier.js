@@ -11,7 +11,7 @@
     const s = editing
       ? Object.assign({}, editing)
       : from
-        ? { name: fromDef.name + ' (perso)', base: fromDef.base || fromDef.id, w: from.w, d: from.d, h: from.h, elev: from.elev || 0, color: from.color, color2: from.color2, pieces: fromDef.pieces }
+        ? { name: fromDef.name + ' (perso)', base: fromDef.base || fromDef.id, w: from.w, d: from.d, h: from.h, elev: from.elev || 0, color: from.color, color2: from.color2, pieces: fromDef.pieces, opt: fromDef.params ? C.opt(from, fromDef) : undefined, cells: from.cells || fromDef.cells || undefined }
         : Object.assign({ name: 'Mon meuble', base: 'box', w: 1, d: 0.5, h: 0.8, elev: 0, color: '#c19a6b', color2: '#33363b' }, opts.preset);
     // `compose` : assemblage de pièces du modèle ; il reste proposé dans la liste si l'on essaie une autre forme
     const compose = s.pieces || null, COMPOSE = '#pieces';
@@ -19,7 +19,7 @@
     const img = el('img', { class: 'preview', alt: 'Aperçu' });
     const preview = () => {
       const d = Object.assign({}, baseDef(), { w: s.w, d: s.d, h: s.h, c1: s.color, c2: s.color2 });
-      const f = { type: s.base, w: s.w, d: s.d, h: s.h, color: s.color, color2: s.color2 };
+      const f = { type: s.base, w: s.w, d: s.d, h: s.h, color: s.color, color2: s.color2, opt: s.opt, cells: s.cells };
       let url = null;
       if (V.ok) try {
         url = V.thumbs([{ key: 'p', def: d, f }], 256).p;
@@ -79,7 +79,10 @@
     };
     sel.addEventListener('change', () => {
       s.pieces = sel.value === COMPOSE ? compose : null;
-      if (!s.pieces) s.base = sel.value;
+      if (!s.pieces && s.base !== sel.value) {
+        s.base = sel.value;
+        s.opt = s.cells = undefined; // propres à l'ancienne forme
+      }
       const d = baseDef();
       if (!editing && !from && !compose) {
         Object.assign(s, { w: d.w, d: d.d, h: d.h, elev: d.elev || 0, color: d.c1, color2: d.c2 });
@@ -95,7 +98,7 @@
       el('div', { class: 'furn-form' }, form, img), [
         { label: 'Annuler' },
         { label: editing ? 'Enregistrer' : from ? 'Enregistrer le modèle' : 'Créer et placer', primary: true, action: () => {
-          const data = { name: (s.name || '').trim() || 'Mon meuble', base: s.base, w: s.w, d: s.d, h: s.h, elev: s.elev || 0, color: s.color, color2: s.color2, pieces: s.pieces || undefined };
+          const data = { name: (s.name || '').trim() || 'Mon meuble', base: s.base, w: s.w, d: s.d, h: s.h, elev: s.elev || 0, color: s.color, color2: s.color2, pieces: s.pieces || undefined, opt: s.opt, cells: s.cells };
           let kept = true;
           if (editing) {
             const inPlan = M.state.custom.find((c) => c.id === editing.id);

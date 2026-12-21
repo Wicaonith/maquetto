@@ -6,7 +6,7 @@
 
   const thumbCache = new Map();
   let thumbQueue = [], thumbRaf = 0;
-  const thumbKey = (d) => [d.id, d.base || '', d.pieces ? JSON.stringify(d.pieces) : '', d.w, d.d, d.h, d.c1, d.c2].join('|');
+  const thumbKey = (d) => [d.id, d.base || '', d.pieces ? JSON.stringify(d.pieces) : '', d.custom ? JSON.stringify([C.opt({}, d), d.cells]) : '', d.w, d.d, d.h, d.c1, d.c2].join('|');
   const asFurn = (d) => ({ type: d.id, x: 0, y: 0, rot: 0, w: d.w, d: d.d, h: d.h, color: d.c1, color2: d.c2 });
   function icon2d(d) {
     const S = 96, cv = el('canvas', { width: S, height: S }), ctx = cv.getContext('2d'), f = asFurn(d);
@@ -111,7 +111,12 @@
     UI.modal('Supprimer « ' + cu.name + ' » ?', 'Ce modèle disparaîtra de « Mes meubles » pour tous vos plans. ' + (cu.pieces ? 'Les meubles déjà posés restent en place, mais prennent une forme simple.' : 'Les meubles déjà posés restent en place.'), null, [
       { label: 'Annuler' },
       { label: 'Supprimer', danger: true, action: () => {
-        for (const lv of M.state.levels) for (const f of lv.furniture) if (f.type === id) f.type = cu.base;
+        for (const lv of M.state.levels) for (const f of lv.furniture) if (f.type === id) {
+          // sans le modèle, le meuble garde lui-même ses réglages
+          if (cu.opt) f.opt = Object.assign({}, cu.opt, f.opt);
+          if (cu.cells && !f.cells) f.cells = cu.cells.slice();
+          f.type = cu.base;
+        }
         M.state.custom = M.state.custom.filter((c) => c.id !== id);
         const ok = S3D.Lib.remove(id);
         M.commit();

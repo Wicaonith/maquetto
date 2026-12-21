@@ -147,7 +147,9 @@
     const cu = customOf(type);
     if (!cu) return null;
     const base = defs.get(cu.base) || defs.get('box'), pieces = S3D.Assemblage.lire(cu.pieces);
-    return Object.assign({}, base, pieces && Object.assign(S3D.Assemblage.definition(pieces), { wall: !!base.wall && cu.elev > 0 }), {
+    // les réglages gardés avec le modèle deviennent ses réglages de départ
+    const opt = C.lireOpt(base, cu.opt), cells = C.lireCases(base, cu.cells);
+    return Object.assign({}, base, opt && { params: base.params.map((p) => (opt[p.k] != null ? Object.assign({}, p, { def: opt[p.k] }) : p)) }, cells && { cells }, pieces && Object.assign(S3D.Assemblage.definition(pieces), { wall: !!base.wall && cu.elev > 0 }), {
       id: cu.id, name: cu.name, cat: 'perso', custom: true, base: base.id, basic: false,
       w: cu.w, d: cu.d, h: cu.h, elev: cu.elev || 0, c1: cu.color || base.c1, c2: cu.color2 || base.c2,
     });
@@ -155,16 +157,37 @@
 
   // groupe 3D d'un meuble (origine au sol, centre de l'emprise)
   // réglages propres à un modèle (def.params) : ceux du meuble, complétés par les valeurs par défaut
+  // Un réglage est une longueur en mètres, un nombre brut (type 'num'), une case ('check'), un choix dans une liste ('choix')
+  // ou l'intérieur d'une armoire ('interieur', formes-pax.js).
+  const reglage = (p, v) => {
+    if (v == null) return null;
+    if (p.type === 'check') return !!v;
+    if (p.type === 'choix') return p.options.some(([x]) => x === v) ? v : null;
+    if (p.lire) return p.lire(v);
+    return Number.isFinite(v) ? v : null;
+  };
+  // ce qui est valable dans des réglages venus d'un fichier ; null s'il n'y a rien
+  C.lireOpt = function (d, brut) {
+    const o = {};
+    if (brut && typeof brut === 'object') for (const p of (d && d.params) || []) if (p.k) {
+      const v = reglage(p, brut[p.k]);
+      if (v != null) o[p.k] = v;
+    }
+    return Object.keys(o).length ? o : null;
+  };
   C.opt = function (f, d) {
     d = d || C.get(f.type);
-    const o = {};
-    for (const p of (d && d.params) || []) if (p.k) o[p.k] = f.opt && f.opt[p.k] != null ? f.opt[p.k] : p.def;
+    const o = {}, lu = C.lireOpt(d, f.opt) || {};
+    for (const p of (d && d.params) || []) if (p.k) o[p.k] = lu[p.k] != null ? lu[p.k] : p.def;
     return o;
   };
+  // contenu des cases d'un casier (KALLAX), d'après un fichier
+  C.CASES = ['', 'door', 'drawers', 'box', 'shelf'];
+  C.lireCases = (d, brut) => (d && d.grid && Array.isArray(brut) && brut.length ? brut.slice(0, d.grid[0] * d.grid[1]).map((c) => (C.CASES.includes(c) ? c : '')) : null);
   C.build = function (f, d) {
     d = d || C.get(f.type) || defs.get('box');
     const g = new T.Group();
-    d.build(g, { w: Math.max(f.w, 0.02), d: Math.max(f.d, 0.02), h: Math.max(f.h, 0.004), c1: f.color || d.c1, c2: f.color2 || d.c2 || DARK, cells: f.cells, opt: C.opt(f, d) });
+    d.build(g, { w: Math.max(f.w, 0.02), d: Math.max(f.d, 0.02), h: Math.max(f.h, 0.004), c1: f.color || d.c1, c2: f.color2 || d.c2 || DARK, cells: f.cells || d.cells, opt: C.opt(f, d) });
     g.traverse((m) => {
       if (!m.isMesh) return;
       const tr = m.material.transparent;

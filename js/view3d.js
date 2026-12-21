@@ -516,7 +516,7 @@
     for (const f of lv.furniture) {
       seenF.add(f.id);
       const def = C.get(f.type);
-      const sig = [f.type, f.w, f.d, f.h, f.color, f.color2, def ? def.base || def.id : '', def && def.pieces ? 'pieces' : '', f.cells ? f.cells.join(',') : '', f.opt ? JSON.stringify(f.opt) : ''].join('|');
+      const sig = [f.type, f.w, f.d, f.h, f.color, f.color2, def ? def.base || def.id : '', def && def.pieces ? 'pieces' : '', JSON.stringify([f.cells || (def && def.cells), C.opt(f, def)])].join('|');
       let c = L.furn.get(f.id);
       if (!c || c.sig !== sig) {
         if (c) {
