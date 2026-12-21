@@ -499,7 +499,16 @@
     return st;
   }
   M.load = function (state, bgs) {
+    const before = M.state;
     M.state = sanitize(state);
+    try {
+      M.state.levels.forEach(normalizeLevel);
+      M.recompute(true);
+    } catch (e) { // plan abîmé : le plan ouvert reste en place
+      M.state = before;
+      M.recompute(false);
+      throw e;
+    }
     M.bgs = bgs || {};
     M.bgImgs = {};
     for (const id in M.bgs) loadBgImg(id);
