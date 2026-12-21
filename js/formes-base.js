@@ -125,6 +125,17 @@
   };
 
   const BOOKS = ['#8c3b2e', '#2f4858', '#c9a063', '#e8e2d6', '#5c7a5f', '#33363b', '#b85c38', '#d8a7a0', '#486d8a', '#f3e3a8'];
+  // livres rangés sur une planche, à partir de l'abscisse x0 ; l : largeur libre, zd : fond du meuble. Une rangée sur huit reste vide.
+  function rangeeDeLivres(g, x0, l, y, maxH, zd, prof, rnd) {
+    if (maxH < 0.1 || rnd() < 0.12) return;
+    let x = x0 + 0.015, garde = 0;
+    const end = x0 + l * (0.4 + rnd() * 0.55);
+    while (x < end && garde++ < 40) {
+      const bw = 0.022 + rnd() * 0.03, bh = Math.min(maxH, 0.18 + rnd() * 0.09), bd = Math.max(0.05, Math.min(prof - 0.05, 0.13 + rnd() * 0.06));
+      box(g, bw, bh, bd, x + bw / 2, y, zd + 0.012 + bd / 2, mat(BOOKS[(rnd() * BOOKS.length) | 0], 0.9));
+      x += bw + 0.002;
+    }
+  }
   B.shelves = (g, o, p) => {
     const { w, d, h } = o, t = 0.02, m = mat(o.c1, 0.7);
     box(g, t, h, d, -w / 2 + t / 2, 0, 0, m);
@@ -137,16 +148,7 @@
     const rnd = seeded(Math.round(w * 100) * 31 + Math.round(h * 100));
     for (let i = 0; i < n; i++)
       for (let c = 0; c < cols; c++) {
-        const x0 = -w / 2 + t + c * cw, maxH = step - t - 0.025;
-        if (maxH < 0.1 || rnd() < 0.12) continue;
-        let x = x0 + 0.015;
-        const end = x0 + (cw - t) * (0.4 + rnd() * 0.55);
-        let guard = 0;
-        while (x < end && guard++ < 40) {
-          const bw = 0.022 + rnd() * 0.03, bh = Math.min(maxH, 0.18 + rnd() * 0.09), bd = Math.max(0.05, Math.min(d - 0.05, 0.13 + rnd() * 0.06));
-          box(g, bw, bh, bd, x + bw / 2, i * step + t, -d / 2 + 0.012 + bd / 2, mat(BOOKS[(rnd() * BOOKS.length) | 0], 0.9));
-          x += bw + 0.002;
-        }
+        rangeeDeLivres(g, -w / 2 + t + c * cw, cw - t, i * step + t, step - t - 0.025, -d / 2, d, rnd);
       }
   };
 
@@ -412,5 +414,5 @@
     g.add(s);
   };
 
-  C.atelier.BOOKS = BOOKS;
+  Object.assign(C.atelier, { BOOKS, rangeeDeLivres });
 })();

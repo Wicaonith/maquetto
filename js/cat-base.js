@@ -2,7 +2,8 @@
 (function () {
   'use strict';
   const S3D = window.S3D, C = S3D.Catalog;
-  const { def, B, WOOD, DARK, LIBELLES } = C.atelier;
+  const { def, B, WOOD, DARK, LIBELLES, casier, CASIERS } = C.atelier;
+  const cabinet = (p) => (g, o) => B.cabinet(g, o, p), SUR_PIEDS = { legs: 0.12, handle: false, colW: 0.55 }, BUFFET = { legs: 0.14, colW: 0.53, handleAt: 'top' };
 
   def('m_espalier', 'Espalier K-Sport : traction, dips et banc', 'sport', 1.0, 1.265, 2.2, { c1: '#1b1c1e', c2: '#d3151c', labels: ['Acier', 'Coussins'], sym: 'espalier', build: (g, o) => B.espalier(g, o, { bench: true }) });
   def('m_espalier0', 'Espalier K-Sport sans le banc', 'sport', 1.0, 0.72, 2.2, { c1: '#1b1c1e', c2: '#d3151c', labels: ['Acier', 'Coussins'], sym: 'espalier', build: (g, o) => B.espalier(g, o) });
@@ -15,10 +16,10 @@
   def('pouf', 'Pouf', 'salon', 0.5, 0.5, 0.4, { c1: '#d8a7a0', sym: 'round', build: B.pouf });
   def('coffee', 'Table basse', 'salon', 1.1, 0.6, 0.4, { c1: WOOD, c2: DARK, labels: LIBELLES.table, sym: 'table', build: B.table });
   def('coffeeRound', 'Table basse ronde', 'salon', 0.8, 0.8, 0.4, { c1: WOOD, c2: DARK, labels: LIBELLES.table, sym: 'round', build: B.tableRound });
-  def('tvstand', 'Meuble TV', 'salon', 1.6, 0.42, 0.48, { c1: '#ece9e3', c2: WOOD, labels: ['Corps', 'Pieds'], sym: 'cab', build: (g, o) => B.cabinet(g, o, { legs: 0.12, handle: false }) });
+  def('tvstand', 'Meuble TV', 'salon', 1.6, 0.42, 0.48, Object.assign({ c1: '#ece9e3', c2: WOOD }, casier(CASIERS.portes(SUR_PIEDS), cabinet(SUR_PIEDS))));
   def('tv', 'Télévision', 'salon', 1.25, 0.08, 0.74, { c1: '#16171a', elev: 0.48, wall: true, sym: 'wall', build: B.tv });
-  def('bookshelf', 'Bibliothèque', 'salon', 0.8, 0.3, 2.0, { c1: WOOD, sym: 'cab', build: (g, o) => B.shelves(g, o, { books: true }) });
-  def('sideboard', 'Buffet', 'salon', 1.6, 0.45, 0.8, { c1: '#ece9e3', c2: WOOD, labels: ['Corps', 'Pieds'], sym: 'cab', build: (g, o) => B.cabinet(g, o, { legs: 0.14, colW: 0.53, handleAt: 'top' }) });
+  def('bookshelf', 'Bibliothèque', 'salon', 0.8, 0.3, 2.0, Object.assign({ c1: WOOD }, casier(CASIERS.livres, (g, o) => B.shelves(g, o, { books: true }))));
+  def('sideboard', 'Buffet', 'salon', 1.6, 0.45, 0.8, Object.assign({ c1: '#ece9e3', c2: WOOD }, casier(CASIERS.portes(BUFFET), cabinet(BUFFET))));
   def('console', 'Console', 'salon', 1.1, 0.32, 0.8, { c1: WOOD, c2: DARK, labels: LIBELLES.table, sym: 'table', build: B.table });
   def('shelfwall', 'Étagère murale', 'salon', 0.8, 0.22, 0.035, { c1: WOOD, elev: 1.4, wall: true, sym: 'wall', build: B.shelfWall });
 
@@ -64,7 +65,7 @@
   def('box', 'Bloc / pavé', 'structure', 1.0, 1.0, 1.0, { c1: '#b9b2a5', sym: 'rect', basic: 'Bloc / pavé', arch: true, build: B.box });
   def('cylinder', 'Cylindre / poteau', 'structure', 0.3, 0.3, 2.5, { c1: '#b9b2a5', sym: 'round', basic: 'Cylindre', arch: true, build: B.cylinder });
   def('panel', 'Panneau / cloison', 'structure', 1.0, 0.03, 1.0, { c1: '#e3ddd0', sym: 'wall', basic: 'Panneau', build: B.panel });
-  def('shelves', 'Étagère ouverte', 'structure', 0.8, 0.3, 1.8, { c1: WOOD, sym: 'cab', basic: 'Étagère ouverte', build: (g, o) => B.shelves(g, o) });
+  def('shelves', 'Étagère ouverte', 'structure', 0.8, 0.3, 1.8, Object.assign({ c1: WOOD, basic: 'Étagère ouverte' }, casier(CASIERS.ouvert, (g, o) => B.shelves(g, o))));
   def('stairs', 'Escalier droit', 'structure', 0.9, 3.0, 2.7, { c1: WOOD, c2: '#ece9e3', labels: ['Marches', 'Limons'], sym: 'stairs', fitLevel: true, arch: true, build: B.stairs });
   def('stairsOpen', 'Escalier ajouré', 'structure', 0.9, 3.0, 2.7, { c1: '#8a4b2a', c2: '#7a4024', labels: ['Marches', 'Limons'], sym: 'stairs', fitLevel: true, arch: true, build: (g, o) => B.stairs(g, o, true) });
   def('tremie', 'Trémie (trou au sol)', 'structure', 0.9, 3.0, 0.01, { c1: '#888888', labels: [], sym: 'tremie', hole: true, flat: true, arch: true, build: B.none });

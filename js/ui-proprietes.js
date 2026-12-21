@@ -406,26 +406,26 @@
     actions(btn('Dupliquer', () => M.duplicateSel()), btn('Supprimer', () => M.removeSel(), 'danger'));
   }
 
-  // intérieur d'une armoire à caissons : un aménagement tout prêt par caisson, puis chaque zone se change une à une
+  // contenu d'un meuble à colonnes (caissons d'une PAX, cases d'une bibliothèque) : un aménagement tout prêt par colonne, puis case par case.
+  // p.cases décrit la grille : voir formes-casiers.js et formes-pax.js
   function interieurPanel(id, def, p) {
-    const X = C.pax, F = () => M.furnById(id) || {}, q = () => C.opt(F(), def);
-    const larg = X.caissons(F().w, q().module), n = larg.length, lu = () => X.interieur(q()[p.k], n);
+    const X = p.cases, F = () => M.furnById(id) || {}, q = () => C.opt(F(), def);
+    const larg = X.largeurs(q(), F()), n = larg.length, zones = X.zones(q(), F()), tout = X.modeles(zones), lu = () => X.mots(q(), n, zones);
     const change = (i, mot) => {
       const x = F(), l = lu();
       l[i] = mot;
       x.opt = Object.assign({}, x.opt, { [p.k]: l });
     };
-    sect('Intérieur');
-    if (q().portes !== 'sans' && q().portes !== 'verre') note('Cochez « Portes ouvertes » pour le voir en 3D.');
-    larg.forEach((l, i) => select('Caisson ' + (i + 1) + ' (' + Math.round(l * 100) + ' cm)', [...X.MODELES, ['', 'À ma façon']], () => (X.MODELES.some(([m]) => m === lu()[i]) ? lu()[i] : ''), (mot) => {
+    sect(X.titre);
+    if (tout.length) larg.forEach((l, i) => select(X.colonne + ' ' + (i + 1) + ' (' + Math.round(l * 100) + ' cm)', [...tout, ['', 'À ma façon']], () => (tout.some(([m]) => m === lu()[i]) ? lu()[i] : ''), (mot) => {
       if (mot) change(i, mot);
     }));
-    note('Pour varier, changez une zone ci-dessous, de haut en bas. Une penderie descend dans les zones vides qui la suivent.');
+    note(X.avis(q()));
     const grille = el('div', { class: 'cell-grid', style: { gridTemplateColumns: 'repeat(' + n + ', minmax(58px, 1fr))' } });
-    for (let z = 0; z < X.ZONES; z++) for (let i = 0; i < n; i++) {
-      const s = el('select', { 'aria-label': 'Caisson ' + (i + 1) + ', zone ' + (z + 1) + ' en partant du haut' }, Object.entries(X.CONTENUS).map(([v, t]) => el('option', { value: v }, t)));
+    for (let z = 0; z < zones; z++) for (let i = 0; i < n; i++) {
+      const s = el('select', { 'aria-label': X.colonne + ' ' + (i + 1) + ', case ' + (z + 1) + ' en partant du haut' }, Object.entries(X.contenus).map(([v, t]) => el('option', { value: v }, t)));
       const sync = () => {
-        s.value = lu()[i][z];
+        s.value = (lu()[i] || '')[z];
         s.classList.toggle('on', s.value !== '-');
       };
       s.addEventListener('change', () => {
@@ -482,7 +482,7 @@
       M.commit();
     };
     actions(btn('⟲ −90°', turn(-90)), btn('⟳ +90°', turn(90)));
-    const labels = def.labels || ['Couleur'];
+    const labels = C.couleurs(F(), def);
     if (labels.length) {
       sect('Couleurs');
       if (labels[0] && labels[0] !== '—') color(labels[0], () => F().color, (c) => {
@@ -506,20 +506,23 @@
       // d'autres réglages apparaissent selon les choix faits (et selon la largeur, pour les caissons) : le panneau se refait alors
       const forme = () => {
         const q = C.opt(F(), def);
-        return JSON.stringify(def.params.map((p) => (p.si ? p.si(q) : p.type === 'interieur' ? C.pax.caissons(F().w, q.module) : 0)));
+        return JSON.stringify(def.params.map((p) => (p.si ? p.si(q) : p.cases ? [p.cases.largeurs(q, F()), p.cases.zones(q, F())] : 0)).concat(C.couleurs(F(), def)));
       }, avant = forme();
       refreshers.push(() => {
         if (M.furnById(id) && forme() !== avant) setTimeout(rebuild, 0);
       });
       for (const p of def.params) {
-        if (p.si && !p.si(C.opt(F(), def))) continue;
+        if (p.cache || (p.si && !p.si(C.opt(F(), def)))) continue; // caché : gardé par un réglage calculé
         // réglage calculé (un angle, par exemple) : il lit et modifie d'autres réglages du meuble
-        if (p.get) num(p.label, () => p.get(C.opt(F(), def)), (v) => {
+        if (p.get) num(p.label, () => p.get(C.opt(F(), def), F()), (v) => {
           const x = F();
           x.opt = Object.assign({}, x.opt, p.set(C.opt(x, def), v));
         }, { unit: p.unit, min: p.min, max: p.max });
         else if (p.type === 'interieur') interieurPanel(id, def, p);
-        else if (p.type === 'choix') select(p.label, p.options, () => C.opt(F(), def)[p.k], (v) => pset(p, p.options.find(([x]) => String(x) === v)[0]));
+        else if (p.type === 'choix') select(p.label, p.options, () => C.opt(F(), def)[p.k], (v) => {
+          pset(p, p.options.find(([x]) => String(x) === v)[0]);
+          if (p.effet) p.effet(F(), v);
+        });
         else if (p.type === 'check') check(p.label, () => pget(p), (v) => pset(p, !!v));
         else if (p.type === 'num') num(p.label, () => pget(p), (v) => pset(p, v), { unit: p.unit, min: p.min, max: p.max }); // nombre brut (un angle en degrés), sans conversion en cm
         else num(p.label, () => cm(pget(p)), (v) => pset(p, v / 100), { min: p.min, max: p.max });

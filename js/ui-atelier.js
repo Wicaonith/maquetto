@@ -63,7 +63,7 @@
     form.append(colors);
     const drawColors = () => {
       colors.textContent = '';
-      const labels = baseDef().labels || ['Couleur'];
+      const labels = C.couleurs({ type: s.base, opt: s.opt }, baseDef());
       const one = (label, key) => {
         const cp = colorPicker(() => s[key], FURN_COLORS, (c) => {
           s[key] = c;

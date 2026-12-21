@@ -3,8 +3,8 @@
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, C = S3D.Catalog, T = window.THREE;
-  const { B, SYM, FORMES, mat, glass, chrome, box, tube, body, ln, seeded } = C.atelier;
-  const ZONES = 5, EP = 0.018, SOCLE = 0.065;
+  const { B, SYM, FORMES, EP, mat, chrome, box, tube, body, ln, seeded, porte, battantes, battantesPlan } = C.atelier;
+  const ZONES = 5, SOCLE = 0.065;
 
   const CONTENUS = { '-': 'Vide', e: 'Étagère', p: 'Penderie', t: 'Tiroirs', g: 'Paniers', c: 'Chaussures', n: 'Pantalons' };
   // aménagements tout prêts d'un caisson ; une penderie ou un porte-pantalon descend dans les zones vides qui le suivent
@@ -38,7 +38,11 @@
     { k: 'ouvert', label: 'Portes ouvertes', type: 'check', def: false, si: aPortes },
     { k: 'module', label: 'Largeur des caissons', type: 'choix', options: MODULES, def: p.module || 1 },
     { k: 'garni', label: 'Vêtements à l’intérieur', type: 'check', def: true },
-    { k: 'int', type: 'interieur', def: p.int || null, lire },
+    { k: 'int', type: 'interieur', def: p.int || null, lire, cases: {
+      titre: 'Intérieur', colonne: 'Caisson', contenus: CONTENUS, modeles: () => MODELES,
+      largeurs: (q, f) => caissons(f.w, q.module), zones: () => ZONES, mots: (q, n) => interieur(q.int, n),
+      avis: (q) => (aPortes(q) && q.portes !== 'verre' ? 'Cochez « Portes ouvertes » pour voir l’intérieur en 3D. ' : '') + 'Pour varier, changez une zone ci-dessous, de haut en bas. Une penderie descend dans les zones vides qui la suivent.',
+    } },
   ];
 
   // ---------------------------------------------------------------- intérieur
@@ -122,28 +126,11 @@
   }
 
   // ---------------------------------------------------------------- portes
-  // une porte, centrée sur x et z, tournée vers l'avant ; `poignee` : -1 à gauche, 1 à droite, 0 aucune
-  function porte(l, h, o, genre, poignee) {
-    const s = new T.Group(), m = mat(o.c2, 0.6), ep = EP - 0.002;
-    if (genre === 'verre') {
-      const b = Math.min(0.055, l * 0.2);
-      for (const c of [-1, 1]) {
-        box(s, b, h, ep, c * (l / 2 - b / 2), 0, 0, m);
-        box(s, l - 2 * b, b, ep, 0, c < 0 ? 0 : h - b, 0, m);
-      }
-      box(s, l - 2 * b, h - 2 * b, 0.005, 0, b, 0, glass());
-    } else box(s, l, h, ep, 0, 0, 0, m);
-    if (genre === 'miroir') box(s, l - 0.006, h - 0.006, 0.004, 0, 0.003, ep / 2, mat('#dfe7ea', 0.05, 0.9));
-    if (poignee) box(s, 0.012, Math.min(0.2, h * 0.3), 0.024, poignee * (l / 2 - 0.035), h * 0.46, ep / 2 + 0.01, chrome());
-    return s;
-  }
   const genreDe = (portes, i) => {
     const fin = portes.replace('coul_', '');
     return fin === 'mixte' ? (i % 2 ? 'miroir' : 'plein') : fin;
   };
   const nbCoulissantes = (w) => Math.max(2, Math.round(w / 1.1));
-  // portes battantes d'un caisson : une seule jusqu'à 60 cm, deux au-delà
-  const battants = (l) => (l > 0.6 ? 2 : 1);
 
   B.pax = (g, o) => {
     const { w, d, h } = o, q = o.opt, larg = caissons(w, q.module), mots = interieur(q.int, larg.length), m = mat(o.c1, 0.7);
@@ -161,16 +148,7 @@
         caisson(g, xa + EP, xb - EP, SOCLE + EP, h - EP, z0 + 0.008, z1, mots[i], o);
       } else box(g, l - 0.001, h - SOCLE, prof, xm, SOCLE, zc, m); // portes fermées : rien à montrer dedans
       if (!av || coul) return;
-      const n = battants(l), lp = l / n - 0.004, hp = h - SOCLE - 0.004;
-      for (let k = 0; k < n; k++) {
-        const gauche = n === 2 ? k === 0 : i % 2 === 0; // côté des gonds
-        const p = porte(lp, hp, o, genreDe(q.portes, rang++), gauche ? 1 : -1);
-        if (q.ouvert) {
-          p.rotation.y = gauche ? -Math.PI / 2 : Math.PI / 2;
-          p.position.set(gauche ? xa + EP / 2 + 0.001 : xb - EP / 2 - 0.001, SOCLE + 0.002, z1 + 0.003 + lp / 2);
-        } else p.position.set(xa + (k + 0.5) * (l / n), SOCLE + 0.002, z1 + 0.002 + EP / 2);
-        g.add(p);
-      }
+      battantes(g, o, { xa, xb, y: SOCLE + 0.002, h: h - SOCLE - 0.004, z: z1, gauche: i % 2 === 0, genre: () => genreDe(q.portes, rang++), ouvert: q.ouvert });
     });
     if (!coul) return;
     // deux rails : une porte sur deux passe devant l'autre ; ouvertes, elles se rangent par paires
@@ -191,7 +169,7 @@
     let x = -hw;
     larg.forEach((l, i) => {
       if (i) ln(ctx, x, -hd, x, aPortes(q) ? y : hd);
-      if (!coul && q.ouvert && aPortes(q)) for (const s of battants(l) === 2 ? [0, 1] : [i % 2]) ln(ctx, x + (s ? l - 0.01 : 0.01), hd, x + (s ? l - 0.01 : 0.01), hd + l / battants(l));
+      if (!coul && q.ouvert && aPortes(q)) battantesPlan(ctx, x, x + l, hd, i % 2 === 0);
       x += l;
     });
     if (aPortes(q)) ln(ctx, -hw, y, hw, y);

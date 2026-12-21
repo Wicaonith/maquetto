@@ -2,16 +2,23 @@
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, C = S3D.Catalog;
-  const { def, B, DARK, LIBELLES } = C.atelier;
+  const { def, B, DARK, LIBELLES, casier, CASIERS } = C.atelier;
 
   // Chaque ligne d'une gamme : nom, l, p, h (en cm), forme, couleur, options de forme, options du modèle.
   const FORMES = {
-    books: () => ({ sym: 'cab', labels: ['Structure'], build: (g, o) => B.shelves(g, o, { books: true }) }),
-    open: () => ({ sym: 'cab', labels: ['Structure'], build: (g, o) => B.shelves(g, o) }),
-    glass: () => ({ sym: 'cab', labels: ['Structure'], build: B.billyVitre }),
+    books: () => casier(CASIERS.livres, (g, o) => B.shelves(g, o, { books: true })),
+    open: () => casier(CASIERS.ouvert, (g, o) => B.shelves(g, o)),
+    glass: () => casier(CASIERS.vitrine, B.billyVitre),
     doors: (p) => ({ sym: 'cab', labels: ['Corps', 'Pieds'], build: (g, o) => B.cabinet(g, o, Object.assign({ plinth: 0.05, colW: 0.5, handleAt: 'mid' }, p)) }),
     drawers: (p) => ({ sym: 'cab', labels: ['Corps', 'Pieds'], build: (g, o) => B.cabinet(g, o, Object.assign({ rows: Math.max(1, Math.round(o.h / 0.24)), cols: Math.max(1, Math.round(o.w / 0.85)) }, p)) }),
-    tv: (p) => ({ sym: 'cab', labels: ['Corps', 'Pieds'], build: (g, o) => B.cabinet(g, o, Object.assign({ colW: 0.6, handle: false }, p)) }),
+    tv: (p) => casier(CASIERS.tv, (g, o) => B.cabinet(g, o, Object.assign({ colW: 0.6, handle: false }, p))),
+    // rangement bas : les mêmes portes que « doors », et des cases réglables
+    bas: (p) => {
+      const q = Object.assign({ plinth: 0.05, colW: 0.5, handleAt: 'mid' }, p);
+      return casier(CASIERS.portes(q), (g, o) => B.cabinet(g, o, q));
+    },
+    // meuble à cases composé d'avance : p complète le départ choisi (p.genre, dans CASIERS)
+    cases: (p) => casier(Object.assign({}, CASIERS[p.genre], p, p.mots && { mot: (z, i) => p.mots[i % p.mots.length], rangs: () => p.mots[0].length, cols: () => p.mots.length })),
     sofa: (p) => ({ sym: 'sofa', labels: LIBELLES.tissu, c2: '#3b2f27', build: (g, o) => B.sofa(g, o, (p && p.n) || 3) }),
     sofaL: () => ({ sym: 'sofaL', labels: LIBELLES.tissu, c2: '#3b2f27', build: B.sofaL }),
     pouf: () => ({ sym: 'round', build: B.pouf }),

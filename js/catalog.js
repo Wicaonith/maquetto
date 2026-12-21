@@ -138,6 +138,11 @@
   const PHOTO_CATS = new Set(['salon', 'chambre', 'cuisine', 'sdb', 'deco', 'structure', 'sport']);
   C.photoBases = () => C.list().filter((d) => !d.custom && !d.hole && PHOTO_CATS.has(d.cat) && (!d.id.startsWith('g_') || PHOTO.has(d.id)));
   C.basics = () => C.list().filter((d) => d.basic);
+  // noms des couleurs réglables d'un meuble ; la seconde peut dépendre de ses réglages
+  C.couleurs = (f, d) => {
+    const l = d.labels || ['Couleur'];
+    return d.bicolore && !d.bicolore(C.opt(f, d)) ? l.slice(0, 1) : l;
+  };
   // modèles sur mesure : ceux de la bibliothèque personnelle et ceux du plan en cours (js/biblio.js)
   const customOf = (id) => (S3D.Model.state.custom || []).find((c) => c.id === id) || (S3D.Lib && S3D.Lib.get(id)) || null;
   C.customs = () => Array.from(new Set((S3D.Model.state.custom || []).concat(S3D.Lib ? S3D.Lib.list() : []).map((c) => c.id))).map((id) => C.get(id)).filter(Boolean);
