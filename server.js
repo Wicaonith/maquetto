@@ -46,7 +46,8 @@ function allow(ip) {
   perIp.set(ip, n + 1);
   return null;
 }
-const ipOf = (req) => (BEHIND_PROXY && String(req.headers['x-forwarded-for'] || '').split(',')[0].trim()) || req.socket.remoteAddress || '?';
+// le proxy ajoute l'adresse réelle à la fin ; ce qui précède vient du visiteur, qui peut l'inventer
+const ipOf = (req) => (BEHIND_PROXY && String(req.headers['x-forwarded-for'] || '').split(',').pop().trim()) || req.socket.remoteAddress || '?';
 
 const json = (res, status, obj) => {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
