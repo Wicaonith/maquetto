@@ -1800,8 +1800,8 @@
     if (defs.has(type)) return defs.get(type);
     const cu = customOf(type);
     if (!cu) return null;
-    const base = defs.get(cu.base) || defs.get('box');
-    return Object.assign({}, base, {
+    const base = defs.get(cu.base) || defs.get('box'), pieces = S3D.Assemblage.lire(cu.pieces);
+    return Object.assign({}, base, pieces && Object.assign(S3D.Assemblage.definition(pieces), { wall: !!base.wall && cu.elev > 0 }), {
       id: cu.id, name: cu.name, cat: 'perso', custom: true, base: base.id, basic: false,
       w: cu.w, d: cu.d, h: cu.h, elev: cu.elev || 0, c1: cu.color || base.c1, c2: cu.color2 || base.c2,
     });
@@ -1836,6 +1836,6 @@
     ctx.strokeStyle = d.hole ? '#7a808a' : U.mix(col, '#20242a', 0.62);
     ctx.lineWidth = 1.15 * px;
     ctx.lineJoin = 'round';
-    (SYM[d.sym] || SYM.rect)(ctx, f, px);
+    (SYM[d.sym] || SYM.rect)(ctx, f, px, d);
   };
 })();

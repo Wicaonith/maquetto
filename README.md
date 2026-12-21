@@ -10,7 +10,7 @@ Maquetto — dessinez votre logement en plan 2D, visitez-le en 3D et testez votr
 - **La 3D** : la maquette vue de dehors, ou la visite à hauteur d'yeux.
 - **Les meubles** : un catalogue de formes redimensionnables, et un atelier pour créer les siens. Ils restent dans « Mes meubles »,
   communs à tous les plans, et s'exportent dans un fichier.
-- **L'import par photo** (facultatif) : un meuble d'après une photo, ou un plan d'après une image. Le résultat est une proposition à vérifier.
+- **L'import par photo** (facultatif) : un meuble modélisé pièce par pièce d'après une photo, ou un plan d'après une image. Le résultat est une proposition à vérifier.
 
 Les modèles inspirés de gammes du commerce (IKEA, Conforama, BUT, Leroy Merlin, Castorama, Decathlon) ont des formes simplifiées et des
 dimensions approximatives, à vérifier avant un achat. Maquetto n'est lié à aucune de ces enseignes.

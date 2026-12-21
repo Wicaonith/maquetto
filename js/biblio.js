@@ -15,14 +15,15 @@
     const n = (v, lo, hi, d) => (Number.isFinite(+v) && v !== null && v !== '' ? U.clamp(+v, lo, hi) : d);
     const hex = (v, d) => (/^#[0-9a-f]{6}$/i.test(v || '') ? v.toLowerCase() : d);
     const base = C.list().find((d) => d.id === c.base) || C.list().find((d) => d.id === 'box');
-    return {
+    const pieces = S3D.Assemblage.lire(c.pieces);
+    return Object.assign({
       name: String(c.name || base.name).slice(0, 80), base: base.id,
       w: n(c.w, 0.01, 20, base.w), d: n(c.d, 0.01, 20, base.d), h: n(c.h, 0.004, 10, base.h), elev: n(c.elev, 0, 10, 0),
       color: hex(c.color, base.c1), color2: hex(c.color2, base.c2 || base.c1),
       id: /^u_[a-z0-9_]{1,40}$/i.test(c.id || '') ? c.id : 'u_' + U.uid(),
-    };
+    }, pieces && { pieces });
   };
-  const sig = (c) => JSON.stringify([c.name, c.base, c.w, c.d, c.h, c.elev || 0, c.color, c.color2]);
+  const sig = (c) => JSON.stringify([c.name, c.base, c.w, c.d, c.h, c.elev || 0, c.color, c.color2, c.pieces]);
 
   function read() {
     try {

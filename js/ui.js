@@ -626,7 +626,7 @@
   // ------------------------------------------------------------------ catalogue
   const thumbCache = new Map();
   let thumbQueue = [], thumbRaf = 0;
-  const thumbKey = (d) => [d.id, d.base || '', d.w, d.d, d.h, d.c1, d.c2].join('|');
+  const thumbKey = (d) => [d.id, d.base || '', d.pieces ? JSON.stringify(d.pieces) : '', d.w, d.d, d.h, d.c1, d.c2].join('|');
   const asFurn = (d) => ({ type: d.id, x: 0, y: 0, rot: 0, w: d.w, d: d.d, h: d.h, color: d.c1, color2: d.c2 });
   function icon2d(d) {
     const S = 96, cv = el('canvas', { width: S, height: S }), ctx = cv.getContext('2d'), f = asFurn(d);
@@ -719,7 +719,7 @@
   function removeCustom(id) {
     const cu = C.customModel(id);
     if (!cu) return;
-    UI.modal('Supprimer « ' + cu.name + ' » ?', 'Ce modèle disparaîtra de « Mes meubles » pour tous vos plans. Les meubles déjà posés restent en place.', null, [
+    UI.modal('Supprimer « ' + cu.name + ' » ?', 'Ce modèle disparaîtra de « Mes meubles » pour tous vos plans. ' + (cu.pieces ? 'Les meubles déjà posés restent en place, mais prennent une forme simple.' : 'Les meubles déjà posés restent en place.'), null, [
       { label: 'Annuler' },
       { label: 'Supprimer', danger: true, action: () => {
         for (const lv of M.state.levels) for (const f of lv.furniture) if (f.type === id) f.type = cu.base;
@@ -816,9 +816,11 @@
     const s = editing
       ? Object.assign({}, editing)
       : from
-        ? { name: fromDef.name + ' (perso)', base: fromDef.base || fromDef.id, w: from.w, d: from.d, h: from.h, elev: from.elev || 0, color: from.color, color2: from.color2 }
+        ? { name: fromDef.name + ' (perso)', base: fromDef.base || fromDef.id, w: from.w, d: from.d, h: from.h, elev: from.elev || 0, color: from.color, color2: from.color2, pieces: fromDef.pieces }
         : Object.assign({ name: 'Mon meuble', base: 'box', w: 1, d: 0.5, h: 0.8, elev: 0, color: '#c19a6b', color2: '#33363b' }, opts.preset);
-    const baseDef = () => C.get(s.base) || C.get('box');
+    // `compose` : assemblage de pièces du modèle ; il reste proposé dans la liste si l'on essaie une autre forme
+    const compose = s.pieces || null, COMPOSE = '#pieces';
+    const baseDef = () => Object.assign({}, C.get(s.base) || C.get('box'), s.pieces && S3D.Assemblage.definition(s.pieces));
     const img = el('img', { class: 'preview', alt: 'Aperçu' });
     const preview = () => {
       const d = Object.assign({}, baseDef(), { w: s.w, d: s.d, h: s.h, c1: s.color, c2: s.color2 });
@@ -838,9 +840,10 @@
     frow('Nom', name);
     const basics = C.basics(), others = C.list().filter((d) => !d.basic && !d.hole);
     const sel = el('select', null,
+      compose ? el('option', { value: COMPOSE }, 'Composée de ' + compose.liste.length + ' pièces') : null,
       el('optgroup', { label: 'Formes simples' }, basics.map((d) => el('option', { value: d.id }, d.basic))),
       el('optgroup', { label: 'À partir d’un meuble du catalogue' }, others.map((d) => el('option', { value: d.id }, d.name))));
-    sel.value = s.base;
+    sel.value = compose ? COMPOSE : s.base;
     frow('Forme de base', sel);
     const nums = {};
     const numRow = (label, key, min, max) => {
@@ -877,9 +880,10 @@
       if (labels[1]) one(labels[1], 'color2');
     };
     sel.addEventListener('change', () => {
-      s.base = sel.value;
+      s.pieces = sel.value === COMPOSE ? compose : null;
+      if (!s.pieces) s.base = sel.value;
       const d = baseDef();
-      if (!editing && !from) {
+      if (!editing && !from && !compose) {
         Object.assign(s, { w: d.w, d: d.d, h: d.h, elev: d.elev || 0, color: d.c1, color2: d.c2 });
         for (const k in nums) nums[k].value = cm(s[k]);
       }
@@ -893,7 +897,7 @@
       el('div', { class: 'furn-form' }, form, img), [
         { label: 'Annuler' },
         { label: editing ? 'Enregistrer' : from ? 'Enregistrer le modèle' : 'Créer et placer', primary: true, action: () => {
-          const data = { name: (s.name || '').trim() || 'Mon meuble', base: s.base, w: s.w, d: s.d, h: s.h, elev: s.elev || 0, color: s.color, color2: s.color2 };
+          const data = { name: (s.name || '').trim() || 'Mon meuble', base: s.base, w: s.w, d: s.d, h: s.h, elev: s.elev || 0, color: s.color, color2: s.color2, pieces: s.pieces || undefined };
           let kept = true;
           if (editing) {
             const inPlan = M.state.custom.find((c) => c.id === editing.id);
@@ -962,7 +966,7 @@
     };
     im.src = url;
   });
-  const aiBases = () => C.list().filter((d) => !d.custom && !d.hole && ['salon', 'chambre', 'cuisine', 'sdb', 'deco', 'structure'].includes(d.cat));
+  const aiBases = () => C.list().filter((d) => !d.custom && !d.hole && ['salon', 'chambre', 'cuisine', 'sdb', 'deco', 'structure', 'sport'].includes(d.cat));
   const aiBaseList = () => aiBases().map((d) => ({ id: d.id, name: d.name }));
   // site en ligne avec relais (server.js) : la photo passe par le serveur, qui garde la clé
   async function aiRelay(url, kind, jpeg, hint) {
@@ -1177,14 +1181,14 @@
   }
   UI.photoDialog = () => aiDialog({
     kind: 'meuble', title: 'Créer un meuble d’après une photo', go: 'Analyser la photo', fileLabel: 'Photo', hintPh: 'ex. largeur 120 cm',
-    sub: 'Claude regarde la photo, choisit la forme la plus proche et estime les dimensions. Vous vérifiez avant de créer le meuble.',
-    costNote: 'Chaque analyse coûte quelques centimes sur le compte de la clé.',
-    empty: 'Choisissez une photo où le meuble est entier et bien visible.', wait: 'Analyse en cours… (10 à 30 secondes)',
+    sub: 'Claude regarde la photo et modélise le meuble pièce par pièce, en version simplifiée, avec ses dimensions estimées. Vous vérifiez avant de créer le meuble.',
+    costNote: 'Une analyse coûte de quelques centimes à 0,50 $ sur le compte de la clé, selon la complexité du meuble.',
+    empty: 'Choisissez une photo où le meuble est entier et bien visible.', wait: 'Analyse en cours… (20 secondes à 2 minutes)',
     onResult: (out) => {
       const base = C.get(out.base) || C.get('box'), hex = (c, d) => (/^#[0-9a-f]{6}$/i.test(c || '') ? c.toLowerCase() : d);
       const n = (v, lo, hi, d) => (v > 0 || (lo === 0 && v === 0) ? U.clamp(v, lo, hi) : d * 100) / 100;
       UI.furnitureDialog({
-        preset: { name: (out.name || '').trim() || base.name, base: base.id, w: n(out.width_cm, 1, 2000, base.w), d: n(out.depth_cm, 1, 2000, base.d), h: n(out.height_cm, 1, 1000, base.h), elev: n(out.elev_cm, 0, 1000, 0), color: hex(out.color, base.c1), color2: hex(out.color2, base.c2 || base.c1) },
+        preset: { name: (out.name || '').trim() || base.name, base: base.id, w: n(out.width_cm, 1, 2000, base.w), d: n(out.depth_cm, 1, 2000, base.d), h: n(out.height_cm, 1, 1000, base.h), elev: n(out.elev_cm, 0, 1000, 0), color: hex(out.color, base.c1), color2: hex(out.color2, base.c2 || base.c1), pieces: S3D.Assemblage.depuisClaude(out) },
         note: 'Proposition de Claude (confiance ' + (out.confidence || 'moyenne') + ' sur les dimensions)' + (out.note ? ' — ' + out.note : '') + ' Corrigez les cotes si besoin, puis créez le meuble.',
       });
       return 'Photo analysée';
