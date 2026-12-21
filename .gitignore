@@ -1,0 +1,23 @@
+# Dépendances et fabrication
+node_modules/
+installeur/
+
+# Plans, images et mesures personnels
+SAVE/
+rendus/
+prive/
+*.simu3d.json
+*.maquetto.json
+*.maquetto-meubles.json
+
+# Clés : jamais dans le dépôt, même chiffrées
+js/cle-protegee.js
+.env*
+!.env.example
+*.pem
+
+# Divers
+.claude/
+*.log
+.DS_Store
+Thumbs.db
