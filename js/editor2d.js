@@ -1183,7 +1183,7 @@
       if (def) {
         ctx.save();
         ctx.globalAlpha = 0.6;
-        drawFurn({ x: dropGhost.x, y: dropGhost.y, rot: 0, w: def.w, d: def.d, h: def.h, color: def.c1 }, def);
+        drawFurn({ type: dropGhost.type, x: dropGhost.x, y: dropGhost.y, rot: 0, w: def.w, d: def.d, h: def.h, color: def.c1 }, def);
         ctx.restore();
       }
     }
