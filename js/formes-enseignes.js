@@ -343,6 +343,44 @@
     transat: (p) => ({ sym: 'transat', labels: ['Toile', 'Cadre'], c2: '#4b4f55', build: (g, o) => transat(g, o, p) }),
     etabli: (p) => ({ sym: 'table', labels: ['Métal', 'Plateau'], c2: '#cfae7c', build: (g, o) => etabli(g, o, p) }),
   });
+  // ---------------------------------------------------------------- petites briques des rubriques générales
+  // cylindre couché, d'axe x (ou z), centré sur le point donné
+  const couche = (g, r, l, x, y, z, m, axe) => {
+    const c = cyl(g, r, r, l, 0, 0, 0, m, 20);
+    c.rotation[axe === 'z' ? 'x' : 'z'] = Math.PI / 2;
+    c.position.set(x, y, z);
+    return c;
+  };
+  // boule étirée aux dimensions données, centrée sur le point
+  const boule = (g, w, h, d, x, y, z, m, seg) => {
+    const b = new T.Mesh(new T.SphereGeometry(0.5, seg || 28, Math.ceil((seg || 28) * 0.6)), m);
+    b.scale.set(w, h, d);
+    b.position.set(x, y, z);
+    g.add(b);
+    return b;
+  };
+  // matière qui éclaire (abat-jour, ampoule, flamme)
+  const lumiere = (teinte, force) => mat(teinte || '#fff3d6', 0.7, 0, { emissive: 0xffd9a0, emissiveIntensity: force == null ? 0.9 : force, side: T.DoubleSide });
+  // le même dessin, posé ailleurs dans le meuble
+  const decale = (g, x, y, z, dessin) => {
+    const s = new T.Group();
+    dessin(s);
+    s.position.set(x, y, z);
+    g.add(s);
+    return s;
+  };
+  // dessin libre (plantes, bougies…) ramené exactement à l'emprise et à la hauteur demandées
+  const cale = (dessin) => (g, o, p) => {
+    const s = new T.Group();
+    dessin(s, o, p);
+    const b = new T.Box3().setFromObject(s), t = b.getSize(new T.Vector3()), c = b.getCenter(new T.Vector3());
+    s.scale.set(o.w / t.x, o.h / t.y, o.d / t.z);
+    s.position.set(-c.x * s.scale.x, -b.min.y * s.scale.y, -c.z * s.scale.z);
+    g.add(s);
+  };
+  // déclare une forme : symbole de plan, noms des deux teintes, dessin (qui reçoit les options de la ligne) et réglages par défaut
+  const forme = (sym, labels, build, o) => (p) => Object.assign({ sym, labels, build: (g, x) => build(g, x, p) }, o);
+  Object.assign(S3D.Catalog.atelier, { couche, boule, lumiere, decale, miroir, cale, forme });
   // teintes communes aux gammes
   S3D.Catalog.atelier.TEINTES = {
     BLANC: '#f4f3ef', CHENE: '#cfae7c', CHENE_FONCE: '#a27b4f', NOYER: '#7a5a3c', PIN: '#dcc08f', NOIR: '#2a2b2e', GRIS: '#8d969c', FONCE: '#4b4f55', BEIGE: '#d9cdb8',

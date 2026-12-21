@@ -37,10 +37,17 @@ test('chaque modèle se construit en 3D et se dessine sur le plan', () => {
   }
 });
 
-test('les modèles des enseignes et de sport remplissent leurs dimensions, sans en déborder', () => {
-  // ce qui dépasse exprès du dessus : filet de ping-pong, vasque, baignoire ou lave-mains et leur robinet
-  const dessus = { pingpong: 0.16, vanity: 0.23, bath: 0.17, toilet: 0.13 };
-  for (const d of C.list().filter((x) => enseigne(x) && !x.id.startsWith('m_'))) {
+test('l’import par photo propose les nouvelles silhouettes, dans la limite du relais', () => {
+  const bases = C.photoBases(), ids = new Set(bases.map((d) => d.id));
+  assert.ok(bases.length <= 150, bases.length + ' formes');
+  assert.equal(bases.filter((d) => d.id.startsWith('g_')).length, 45, 'une forme choisie n’existe plus');
+  assert.ok(ids.has('sofa3') && ids.has('g_piano_droit') && !ids.has('g_canape_4_places') && !ids.has('tremie'));
+});
+
+test('les modèles des enseignes, de sport et des rubriques générales remplissent leurs dimensions, sans en déborder', () => {
+  // ce qui dépasse exprès du dessus : filet de ping-pong, vasque, baignoire ou lave-mains et leur robinet, évier
+  const dessus = { pingpong: 0.16, vanity: 0.23, bath: 0.17, toilet: 0.13, evier2: 0.32, doubleVasque: 0.23, quart: 0.15, ilot: 0.12 };
+  for (const d of C.list().filter((x) => (enseigne(x) && !x.id.startsWith('m_')) || x.id.startsWith('g_'))) {
     const b = cadre(d), vu = (n) => d.name + ' : ' + n.map((x) => Math.round(x * 1000) / 10).join(' × ');
     const t = [b.max.x - b.min.x, b.max.z - b.min.z, b.max.y];
     assert.ok(t[0] <= d.w + 0.03 && t[1] <= d.d + 0.05 && t[2] <= d.h + 0.02 + (dessus[d.sym] || 0), 'déborde — ' + vu(t));
