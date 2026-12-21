@@ -35,7 +35,7 @@ ipcMain.handle('cle:oublier', () => {
 ipcMain.handle('ia:analyser', async (ev, req) => {
   const kind = req && req.kind === 'plan' ? 'plan' : 'meuble';
   const input = relais.check(req, kind);
-  if (!input) return { error: 'Image illisible ou trop lourde.' };
+  if (!input) return { error: relais.imageValide(req && req.image) ? 'Demande refusée par Maquetto : ce n’est pas la photo, c’est une erreur du programme.' : 'Image illisible ou trop lourde.' };
   const key = await readKey();
   if (!key) return { error: 'Aucune clé Claude enregistrée.' };
   const model = MODELS.includes(req.model) ? req.model : MODELS[0];

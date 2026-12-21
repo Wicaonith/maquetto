@@ -30,7 +30,7 @@ const dansLaPage = async () => {
   M.importJSON(M.exportJSON());
   verifie(M.level.furniture.length === avant + 1, 'un plan enregistré puis rouvert a perdu un meuble');
   await window.S3D_APP.setKey('cle-fictive');
-  const a = await window.S3D_APP.analyse({ kind: 'meuble', model: 'claude-opus-5-5', image: 'A'.repeat(400), hint: '', bases: [{ id: 'box', name: 'Bloc' }] });
+  const a = await window.S3D_APP.analyse({ kind: 'meuble', model: 'claude-opus-5-5', image: 'A'.repeat(400), hint: '', bases: window.S3D.Catalog.photoBases().map((d) => ({ id: d.id, name: d.name })) });
   verifie(a.out && a.out.name === 'Essai', 'l’import par photo ne répond pas : ' + (a.error || ''));
   await window.S3D_APP.forgetKey();
   verifie(!(await window.S3D_APP.keyState()).has, 'la clé oubliée est encore là');

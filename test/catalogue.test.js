@@ -2,6 +2,7 @@
 'use strict';
 const { test } = require('node:test'), assert = require('node:assert/strict');
 const { C, Lib } = require('./outils.js');
+const relais = require('../lib/claude-relais.js');
 const T = globalThis.THREE;
 
 const pose = (d) => ({ type: d.id, w: d.w, d: d.d, h: d.h });
@@ -54,6 +55,9 @@ test('chaque modèle se construit en 3D et se dessine sur le plan', () => {
 test('l’import par photo propose les nouvelles silhouettes, dans la limite du relais', () => {
   const bases = C.photoBases(), ids = new Set(bases.map((d) => d.id));
   assert.ok(bases.length <= 150, bases.length + ' formes');
+  // la liste entière doit passer le contrôle de l'application et du serveur, sinon aucune photo n'est analysée
+  for (const d of bases) assert.ok(relais.check({ image: 'A'.repeat(400), bases: [{ id: d.id, name: d.name }] }), 'forme refusée : ' + d.id);
+  assert.ok(relais.check({ image: 'A'.repeat(400), bases: bases.map((d) => ({ id: d.id, name: d.name })) }));
   assert.equal(bases.filter((d) => d.id.startsWith('g_')).length, 45, 'une forme choisie n’existe plus');
   assert.ok(ids.has('sofa3') && ids.has('g_piano_droit') && !ids.has('g_canape_4_places') && !ids.has('tremie'));
 });
