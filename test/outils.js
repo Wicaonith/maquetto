@@ -1,4 +1,4 @@
-// Charge les scripts de la page sous Node, avec un navigateur réduit au strict nécessaire et le vrai catalogue.
+// Charge les scripts de la page sous Node, avec un faux navigateur et le vrai catalogue.
 'use strict';
 const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
 const racine = path.join(__dirname, '..');

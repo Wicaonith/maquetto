@@ -1,4 +1,4 @@
-/* Maquetto — PAX (IKEA) : armoire en caissons de 50, 75 ou 100 cm, dont on choisit les portes et l'intérieur (panneau du meuble).
+/* PAX (IKEA) : armoire en caissons de 50, 75 ou 100 cm, dont on choisit les portes et l'intérieur (panneau du meuble).
    L'intérieur d'un caisson est découpé en 5 zones de même hauteur. Il est gardé en un mot de 5 lettres, zone du haut d'abord : voir CONTENUS. */
 (function () {
   'use strict';
@@ -41,7 +41,7 @@
     { k: 'int', type: 'interieur', def: p.int || null, lire, cases: {
       titre: 'Intérieur', colonne: 'Caisson', contenus: CONTENUS, modeles: () => MODELES,
       largeurs: (q, f) => caissons(f.w, q.module), zones: () => ZONES, mots: (q, n) => interieur(q.int, n),
-      avis: (q) => (aPortes(q) && q.portes !== 'verre' ? 'Cochez « Portes ouvertes » pour voir l’intérieur en 3D. ' : '') + 'Pour varier, changez une zone ci-dessous, de haut en bas. Une penderie descend dans les zones vides qui la suivent.',
+      avis: (q) => (aPortes(q) && q.portes !== 'verre' ? 'Cochez « Portes ouvertes » pour voir l’intérieur en 3D. ' : '') + 'De haut en bas. Une penderie prend aussi les zones vides en dessous.',
     } },
   ];
 

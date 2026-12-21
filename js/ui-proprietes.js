@@ -1,4 +1,4 @@
-/* Maquetto — interface, panneau de droite : réglages du projet, d’un mur, d’une ouverture, d’un meuble ou d’une pièce */
+/* Interface, panneau de droite : réglages du projet, d’un mur, d’une ouverture, d’un meuble ou d’une pièce */
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, M = S3D.Model, C = S3D.Catalog, X = S3D.Tex, E = S3D.Editor, V = S3D.View3D, UI = S3D.UI, el = U.el, cm = U.cm;
@@ -127,7 +127,7 @@
   // --- projet (aucune sélection)
   function projectPanel() {
     const st = () => M.state.settings;
-    head('Projet', 'Rien n’est sélectionné : réglages généraux');
+    head('Projet', 'Réglages généraux');
     sect('Niveau affiché');
     text('Nom', () => M.level.name, (v) => {
       M.level.name = v || 'Niveau';
@@ -135,7 +135,7 @@
     num('Hauteur sous plafond', () => cm(M.level.height), (v) => M.setLevelHeight(v / 100), { min: 150, max: 600 });
     if (M.state.levels.length > 1)
       actions(btn('Supprimer ce niveau', () => {
-        UI.modal('Supprimer « ' + M.level.name + ' » ?', 'Ses murs, ouvertures et meubles seront supprimés. Vous pourrez annuler avec Ctrl+Z.', null, [
+        UI.modal('Supprimer « ' + M.level.name + ' » ?', 'Ses murs, ouvertures et meubles seront supprimés. Ctrl+Z pour annuler.', null, [
           { label: 'Annuler' },
           { label: 'Supprimer', danger: true, action: () => M.removeLevel(M.state.cur) },
         ]);
@@ -159,12 +159,12 @@
     check('Afficher les cotes', () => st().showDims, (v) => {
       st().showDims = v;
     });
-    note('Maintenez Alt pendant un déplacement pour désactiver l’aimantation.');
+    note('Alt coupe l’aimantation pendant un déplacement.');
 
     sect('Plan à décalquer');
     const bg = M.bg;
     if (!bg) {
-      note('Importez une photo ou un scan du plan de votre logement, calibrez son échelle, puis tracez vos murs par-dessus.');
+      note('Importez l’image d’un plan, réglez son échelle et tracez vos murs par-dessus.');
       actions(btn('Importer une image…', () => $('fileBg').click()));
     } else {
       const rg = el('input', { type: 'range', min: 0.05, max: 1, step: 0.05, value: bg.opacity == null ? 0.5 : bg.opacity });
@@ -178,12 +178,12 @@
       row('Opacité', rg);
       actions(btn('Calibrer l’échelle', () => {
         E.setTool('calib');
-        UI.toast('Cliquez deux points dont vous connaissez la distance réelle');
+        UI.toast('Cliquez deux points dont vous connaissez la distance');
       }), btn('Retirer', () => M.setBg(null), 'danger'));
     }
 
     sect('Échelle du plan');
-    note('Une cote du plan ne correspond pas à votre mesure ? Recalez tout le plan d’un coup, tous niveaux compris.');
+    note('Agrandit ou réduit tout le plan, tous niveaux compris.');
     actions(btn('Ajuster l’échelle…', scaleDialog));
 
     sect('Surfaces habitables');
@@ -209,7 +209,7 @@
     };
     sync();
     refreshers.push(sync);
-    note('Cliquez dans une pièce pour la nommer, changer son sol et repeindre ses murs.');
+    note('Cliquez une pièce pour changer son nom, son sol ou ses murs.');
   }
 
   // --- échelle globale : une longueur lue sur le plan + la même mesurée en vrai
@@ -222,7 +222,7 @@
       const va = val(a), vb = val(b);
       if (!(va > 0) || !(vb > 0)) return UI.toast('Indiquez les deux longueurs, en centimètres'), false;
       const k = vb / va;
-      if (k < 0.2 || k > 5) return UI.toast('Écart trop grand : vérifiez les deux longueurs'), false;
+      if (k < 0.2 || k > 5) return UI.toast('L’écart est trop grand. Vérifiez les deux longueurs.'), false;
       if (!M.rescale(k)) return true;
       E.fit();
       if (V.ok) V.fit();
@@ -232,7 +232,7 @@
     for (const i of [a, b]) i.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && apply()) UI.closeModal();
     });
-    UI.modal('Ajuster l’échelle du plan', 'Mesurez un mur chez vous et lisez sa cote sur le plan : tous les murs, à tous les niveaux, sont recalés dans le même rapport. Les meubles gardent leurs dimensions.',
+    UI.modal('Ajuster l’échelle du plan', 'Donnez la cote d’un mur sur le plan et sa mesure chez vous. Tous les murs changent dans le même rapport, pas les meubles.',
       el('div', null, line('Cote lue sur le plan', a), line('Mesure réelle', b)),
       [{ label: 'Annuler' }, { label: 'Appliquer', primary: true, action: apply }]);
   }
@@ -272,7 +272,7 @@
     select('Bout qui bouge', flat() ? [['end', 'À droite'], ['start', 'À gauche']] : [['end', 'En bas'], ['start', 'En haut']], () => wallEnd, (v) => {
       wallEnd = v;
     });
-    note('« Côté… » est la mesure intérieure, de mur à mur, comme au mètre ruban. L’axe passe au milieu de l’épaisseur. Les murs voisins suivent en restant parallèles.');
+    note('« Côté… » est la mesure intérieure, de mur à mur. L’axe passe au milieu de l’épaisseur. Les murs voisins suivent.');
     // le bouton de redressement apparaît ou disparaît dès que le mur change d'état, sans attendre une nouvelle sélection
     const skewed = !!W().a && M.wallSkew(W()) > 0.002;
     refreshers.push(() => {
@@ -285,7 +285,7 @@
         M.commit();
         rebuild();
       }));
-      note('Ce mur est légèrement de travers : le bouton déplace le bout choisi ci-dessus pour le redresser.');
+      note('Ce mur est un peu de travers. Le bouton le redresse en déplaçant le bout choisi ci-dessus.');
     }
     sect('Dimensions');
     num('Épaisseur', () => cm(W().t), (v) => {
@@ -302,7 +302,7 @@
       if (sel.side === side) r.querySelector('.lab').append(' ', el('span', { class: 'badge' }, 'face cliquée'));
       zonesPanel(id, side);
     }
-    note('En vue 3D, cliquez directement la face d’un mur pour repérer le côté à peindre. La gauche et la droite sont celles qu’on voit en regardant ce côté du mur.');
+    note('Vous pouvez aussi cliquer la face à peindre en 3D. Gauche et droite sont vues de face.');
     actions(btn('Supprimer le mur', () => M.removeSel(), 'danger'));
   }
 
@@ -476,7 +476,7 @@
         x.y = U.r3(x.y + Math.cos(a) * k);
         x.d = nd;
       }, { unit: '°', min: 15, max: 80 });
-      note('Changer l’inclinaison allonge ou raccourcit l’escalier au sol : le haut reste en place, le pied avance ou recule.');
+      note('L’inclinaison change la longueur au sol. Le haut de l’escalier ne bouge pas.');
     }
     if (!def.hole && !def.fitLevel) check('Garder les proportions', () => F().lock, (v) => {
       if (v) F().lock = true;
@@ -551,7 +551,7 @@
         return c;
       };
       sect('Contenu des cases');
-      note('Cliquez sur une case pour changer ce qu’elle contient : vide, bloc porte, bloc 2 tiroirs, boîte, tablette.');
+      note('Cliquez une case pour changer son contenu (vide, porte, 2 tiroirs, boîte, tablette).');
       const cellBtns = [], sync = () => {
         const c = cur();
         cellBtns.forEach((b, i) => {
@@ -582,7 +582,7 @@
     }
     sect('Actions');
     if (def.fitLevel) {
-      note('L’escalier monte de la hauteur du niveau, dalle comprise. Créez la trémie pour ouvrir le plancher de l’étage au-dessus.');
+      note('L’escalier monte jusqu’à l’étage, dalle comprise. La trémie ouvre le plancher au-dessus.');
       actions(btn('Créer la trémie à l’étage', () => {
         const x = F(), up = M.state.levels[M.state.cur + 1];
         if (!up) return UI.toast('Ajoutez d’abord un étage (bouton « ＋ Étage » en haut du plan)');
@@ -624,7 +624,7 @@
       if (v) s.ext = true;
       else delete s.ext;
     });
-    note('À cocher pour un balcon, une terrasse ou une gaine : pas de plafond, et la pièce ne compte pas dans le total.');
+    note('Pour un balcon, une terrasse ou une gaine. La pièce n’a pas de plafond et ne compte pas dans le total.');
 
     sect('Sol');
     const chips = el('div', { class: 'chips' });
@@ -649,7 +649,7 @@
       color('Peinture', () => S().ceilColor || M.DEFAULT_CEIL, (c) => {
         seed().ceilColor = c;
       }, WALL_COLORS);
-      note('Le plafond se voit en 3D dans le mode « Visite ».');
+      note('Le plafond se voit en mode « Visite ».');
     }
 
     sect('Murs de la pièce');
@@ -667,7 +667,7 @@
       const r = R();
       if (r) M.paintRoom(r, c);
     }, WALL_COLORS);
-    note('Pour ne peindre qu’un seul mur, cliquez-le dans le plan ou en 3D.');
+    note('Pour un seul mur, cliquez-le dans le plan ou en 3D.');
     actions(btn('Visiter cette pièce en 3D', () => {
       const r = R();
       if (!r || !V.ok) return;

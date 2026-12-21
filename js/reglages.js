@@ -1,4 +1,4 @@
-/* Maquetto — ce que partagent les meubles réglables (formes-*.js) : couleurs, réglages du panneau, dessin d'origine, déplacements. */
+/* Ce que partagent les meubles réglables (formes-*.js) : couleurs, réglages du panneau, dessin d'origine, déplacements. */
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, C = S3D.Catalog;

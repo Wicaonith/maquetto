@@ -1,4 +1,4 @@
-/* Maquetto — gammes de magasin : formes génériques et déclaration d’une gamme en une ligne par modèle */
+/* Gammes de magasin : formes génériques et déclaration d’une gamme en une ligne par modèle */
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, C = S3D.Catalog;

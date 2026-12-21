@@ -1,4 +1,4 @@
-/* Maquetto — formes à réglages (niche, dressing, cache-litière, bibliothèques d’angle, espalier) et leur symbole de plan */
+/* Formes à réglages (niche, dressing, cache-litière, bibliothèques d’angle, espalier) et leur symbole de plan */
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, C = S3D.Catalog, T = window.THREE;
@@ -163,7 +163,7 @@
   };
 
   // étagère d'angle : une seule planche en L fixée aux deux murs d'un angle (au fond à droite ; o.opt.left : à gauche), garnie de livres.
-  // Sa hauteur au mur se règle par la hauteur de pose ; pour plusieurs niveaux, on en pose plusieurs (demande de l'utilisateur).
+  // Une seule planche par meuble : pour plusieurs niveaux, on en pose plusieurs.
   const etagLay = (w, d, q) => ({ pr: U.clamp(q.pr != null ? q.pr : 0.25, 0.08, Math.min(w, d)) });
   B.etagAngle = (g, o) => {
     const { w, d, h } = o, q = o.opt || {}, L = etagLay(w, d, q), G = new T.Group(), t = Math.min(0.025, h);

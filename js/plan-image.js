@@ -1,4 +1,4 @@
-/* Maquetto — plan relevé par Claude sur une image : redresse les murs, ferme les angles, pose les ouvertures et les pièces.
+/* Plan relevé par Claude sur une image : redresse les murs, ferme les angles, pose les ouvertures et les pièces.
    out : la réponse de Claude (schéma dans js/meuble-photo.js), en centimètres. Remplace le plan en cours, garde ses meubles sur mesure. */
 (function () {
   'use strict';
@@ -7,7 +7,7 @@
   S3D.planFromImage = function (out) {
     const P = (x, y) => ({ x: (+x || 0) / 100, y: (+y || 0) / 100 });
     const ws = (out.walls || []).map((w) => ({ a: P(w.x1, w.y1), b: P(w.x2, w.y2), t: U.clamp((+w.thickness_cm || 15) / 100, 0.05, 0.5) })).filter((w) => Math.hypot(w.b.x - w.a.x, w.b.y - w.a.y) > 0.1);
-    if (!ws.length) throw new Error('Claude n’a trouvé aucun mur sur cette image. Essayez une image plus nette ou mieux cadrée.');
+    if (!ws.length) throw new Error('Claude n’a trouvé aucun mur. Essayez une image plus nette ou mieux cadrée.');
     for (const w of ws) { // murs presque horizontaux ou verticaux (moins de 3°) : redressés
       const dx = Math.abs(w.b.x - w.a.x), dy = Math.abs(w.b.y - w.a.y);
       if (dy < dx * 0.05) w.a.y = w.b.y = (w.a.y + w.b.y) / 2;

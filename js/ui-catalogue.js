@@ -1,4 +1,4 @@
-/* Maquetto — interface, panneau de gauche : catalogue, filtres, vignettes, « Mes meubles » */
+/* Interface, panneau de gauche : catalogue, filtres, vignettes, « Mes meubles » */
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, M = S3D.Model, C = S3D.Catalog, E = S3D.Editor, V = S3D.View3D, UI = S3D.UI, el = U.el, cm = U.cm;
@@ -79,7 +79,7 @@
   function card(d) {
     const img = el('img', { class: 'thumb', alt: '', draggable: 'false' });
     setThumb(img, d);
-    const c = el('div', { class: 'card', draggable: 'true', title: d.name + ' — ' + cm(d.w) + ' × ' + cm(d.d) + ' × ' + cm(d.h) + ' cm\nCliquez pour l’ajouter, ou glissez-le dans le plan' }, img, el('span', null, d.name));
+    const c = el('div', { class: 'card', draggable: 'true', title: d.name + '\n' + cm(d.w) + ' × ' + cm(d.d) + ' × ' + cm(d.h) + ' cm\nCliquer ou glisser pour l’ajouter' }, img, el('span', null, d.name));
     c.addEventListener('click', () => E.place(d.id, freeSpot(d)));
     c.addEventListener('dragstart', (e) => {
       S3D.dragType = d.id;
@@ -95,10 +95,10 @@
         fn();
       };
       c.append(el('div', { class: 'card-act' },
-        S3D.Lib.get(d.id) || S3D.Lib.isStruct(d.id) ? null : el('button', { type: 'button', title: 'Garder dans ma bibliothèque, pour tous mes plans', onclick: stop(() => {
+        S3D.Lib.get(d.id) || S3D.Lib.isStruct(d.id) ? null : el('button', { type: 'button', title: 'Garder dans « Mes meubles »', onclick: stop(() => {
           const ok = S3D.Lib.put(C.customModel(d.id));
           renderCatalog();
-          UI.toast(ok ? '« ' + d.name + ' » est maintenant disponible dans tous vos plans' : NOSAVE);
+          UI.toast(ok ? '« ' + d.name + ' » ajouté à « Mes meubles »' : NOSAVE);
         }) }, '＋'),
         el('button', { type: 'button', title: 'Modifier ce modèle', onclick: stop(() => UI.furnitureDialog({ edit: d.id })) }, '✎'),
         el('button', { type: 'button', title: 'Supprimer ce modèle', onclick: stop(() => removeCustom(d.id)) }, '×')));
@@ -108,7 +108,7 @@
   function removeCustom(id) {
     const cu = C.customModel(id);
     if (!cu) return;
-    UI.modal('Supprimer « ' + cu.name + ' » ?', 'Ce modèle disparaîtra de « Mes meubles » pour tous vos plans. ' + (cu.pieces ? 'Les meubles déjà posés restent en place, mais prennent une forme simple.' : 'Les meubles déjà posés restent en place.'), null, [
+    UI.modal('Supprimer « ' + cu.name + ' » ?', 'Le modèle sera retiré de « Mes meubles » dans tous vos plans. ' + (cu.pieces ? 'Les meubles déjà posés restent, avec une forme simplifiée.' : 'Les meubles déjà posés restent.'), null, [
       { label: 'Annuler' },
       { label: 'Supprimer', danger: true, action: () => {
         for (const lv of M.state.levels) for (const f of lv.furniture) if (f.type === id) {
@@ -128,13 +128,13 @@
   // ---- envoyer ses meubles à quelqu'un, ou les reprendre sur un autre ordinateur
   UI.exportFurniture = function () {
     const all = C.customs().filter((d) => !S3D.Lib.isStruct(d.id));
-    if (!all.length) return UI.toast('« Mes meubles » est vide : créez un meuble d’abord');
+    if (!all.length) return UI.toast('« Mes meubles » est vide');
     const boxes = all.map((d) => ({ d, inp: el('input', { type: 'checkbox', checked: 'checked' }) }));
     const flip = el('button', { type: 'button', class: 'mini', onclick: () => {
       const on = !boxes.every((b) => b.inp.checked);
       for (const b of boxes) b.inp.checked = on;
     } }, 'Tout cocher / décocher');
-    UI.modal('Exporter mes meubles', 'Les meubles cochés sont enregistrés dans un fichier. Pour les récupérer ailleurs : « Mes meubles », puis « Importer ».',
+    UI.modal('Exporter mes meubles', 'Les meubles cochés iront dans un fichier, à ouvrir ailleurs avec « Importer ».',
       el('div', null, flip, el('div', { class: 'exp-list' }, boxes.map((b) => el('label', null, b.inp, el('span', null, b.d.name), el('small', null, cm(b.d.w) + ' × ' + cm(b.d.d) + ' × ' + cm(b.d.h) + ' cm'))))), [
         { label: 'Annuler' },
         { label: 'Exporter', primary: true, action: () => {
@@ -214,9 +214,9 @@
       }
       const grid = el('div', { class: 'cat-grid' });
       if (cat.id === 'perso' && !q) grid.append(el('div', { class: 'cat-tools' },
-        el('button', { type: 'button', class: 'mini', title: 'Enregistrer mes meubles dans un fichier, pour les envoyer ou les garder', onclick: () => UI.exportFurniture() }, 'Exporter…'),
+        el('button', { type: 'button', class: 'mini', title: 'Enregistrer mes meubles dans un fichier', onclick: () => UI.exportFurniture() }, 'Exporter…'),
         el('button', { type: 'button', class: 'mini', title: 'Ajouter les meubles d’un fichier', onclick: () => UI.importFurniture() }, 'Importer…')));
-      if (!items.length) grid.append(el('div', { class: 'cat-empty' }, 'Vos meubles sur mesure apparaîtront ici. Cliquez « ＋ Créer » pour en fabriquer un à vos dimensions, ou « Importer… » pour en reprendre d’un fichier.'));
+      if (!items.length) grid.append(el('div', { class: 'cat-empty' }, 'Aucun meuble pour l’instant. Utilisez « ＋ Créer », ou « Importer… » si vous avez un fichier.'));
       for (const d of items) grid.append(card(d));
       root.append(el('div', { class: 'cat' }, title, grid));
     }

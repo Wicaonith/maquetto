@@ -1,4 +1,4 @@
-/* Maquetto — rubriques Cuisine & repas et Salle de bain : modèles courants, sans marque, aux dimensions habituelles */
+/* Rubriques Cuisine & repas et Salle de bain : modèles courants, sans marque, aux dimensions habituelles */
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, T = window.THREE;

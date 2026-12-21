@@ -1,6 +1,5 @@
-// Maquetto en application de bureau (Electron).
-// La page est la même que sur le web ; ce fichier ajoute la fenêtre, le rangement de la clé Claude de l'utilisateur
-// (chiffrée par le système, dans son dossier de données) et l'appel à Claude, fait d'ici et non depuis la page.
+// Application de bureau (Electron) : ouvre la fenêtre, garde la clé Claude chiffrée par Windows et appelle Claude.
+// La page est la même que dans un navigateur.
 'use strict';
 const { app, BrowserWindow, ipcMain, safeStorage, shell, Menu } = require('electron');
 const path = require('path'), fs = require('fs');
@@ -23,7 +22,7 @@ ipcMain.handle('cle:etat', async () => ({ has: !!(await readKey()) }));
 ipcMain.handle('cle:definir', async (ev, key) => {
   key = typeof key === 'string' ? key.trim() : '';
   if (!key || key.length > 400) throw new Error('Clé vide ou illisible.');
-  if (!(await safeStorage.isAsyncEncryptionAvailable())) throw new Error('Ce système ne permet pas de ranger la clé de façon chiffrée.');
+  if (!(await safeStorage.isAsyncEncryptionAvailable())) throw new Error('Windows ne peut pas chiffrer la clé sur cet ordinateur.');
   fs.mkdirSync(path.dirname(keyFile()), { recursive: true });
   fs.writeFileSync(keyFile(), await safeStorage.encryptStringAsync(key));
   return true;
@@ -35,7 +34,7 @@ ipcMain.handle('cle:oublier', () => {
 ipcMain.handle('ia:analyser', async (ev, req) => {
   const kind = req && req.kind === 'plan' ? 'plan' : 'meuble';
   const input = relais.check(req, kind);
-  if (!input) return { error: relais.imageValide(req && req.image) ? 'Demande refusée par Maquetto : ce n’est pas la photo, c’est une erreur du programme.' : 'Image illisible ou trop lourde.' };
+  if (!input) return { error: relais.imageValide(req && req.image) ? 'Erreur de Maquetto. La photo n’est pas en cause.' : 'Image illisible ou trop lourde.' };
   const key = await readKey();
   if (!key) return { error: 'Aucune clé Claude enregistrée.' };
   const model = MODELS.includes(req.model) ? req.model : MODELS[0];
@@ -43,10 +42,10 @@ ipcMain.handle('ia:analyser', async (ev, req) => {
     const r = await relais.analyse(new Anthropic({ apiKey: key, authToken: null }), Anthropic, model, input, kind);
     return r.out ? { out: r.out, usage: r.usage, model: r.model } : { error: r.error };
   } catch (e) {
-    if (e instanceof Anthropic.AuthenticationError) return { error: 'Clé refusée par Claude : vérifiez-la (bouton « Changer la clé »).' };
+    if (e instanceof Anthropic.AuthenticationError) return { error: 'Claude refuse cette clé. Vérifiez-la avec « Changer la clé ».' };
     if (e instanceof Anthropic.PermissionDeniedError) return { error: 'Cette clé n’a pas le droit d’utiliser ce modèle.' };
-    if (e instanceof Anthropic.RateLimitError) return { error: 'Trop de demandes pour l’instant : réessayez dans une minute.' };
-    if (e instanceof Anthropic.APIConnectionError) return { error: 'Connexion à Claude impossible : vérifiez l’accès à Internet.' };
+    if (e instanceof Anthropic.RateLimitError) return { error: 'Trop de demandes. Réessayez dans une minute.' };
+    if (e instanceof Anthropic.APIConnectionError) return { error: 'Claude ne répond pas. Vérifiez votre connexion Internet.' };
     if (e instanceof Anthropic.APIError) return { error: 'Demande refusée par Claude (' + e.status + ') : ' + e.message };
     return { error: 'L’analyse a échoué : ' + (e && e.message) };
   }
@@ -58,7 +57,7 @@ function createWindow() {
     icon: path.join(__dirname, '..', 'favicon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true },
   });
-  // affichée tout de suite, encore vide : la version portable vient déjà de faire attendre
+  // affichée avant que la page soit prête, car la version portable est déjà longue à s'ouvrir
   // la fenêtre n'affiche que Maquetto : un lien externe s'ouvre dans le navigateur, rien d'autre ne se charge ici
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https:\/\//i.test(url)) shell.openExternal(url);

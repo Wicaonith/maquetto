@@ -1,4 +1,4 @@
-/* Maquetto — formes simplifiées communes aux gammes des enseignes (cat-enseignes.js, cat-bricolage.js) */
+/* Formes simplifiées communes aux gammes des enseignes (cat-enseignes.js, cat-bricolage.js) */
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, T = window.THREE;

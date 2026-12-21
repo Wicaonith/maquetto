@@ -1,4 +1,4 @@
-/* Maquetto — rubrique Sport : appareils et matériel. Formes simplifiées, repère décrit dans catalog.js (dos en -z, sol à y = 0) */
+/* Rubrique Sport : appareils et matériel. Formes simplifiées, repère décrit dans catalog.js (dos en -z, sol à y = 0) */
 (function () {
   'use strict';
   const S3D = window.S3D, C = S3D.Catalog, T = window.THREE;

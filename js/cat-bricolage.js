@@ -1,10 +1,10 @@
-/* Maquetto — meubles et équipements de Leroy Merlin et Castorama : formes simplifiées, dimensions des fiches produit */
+/* Meubles et équipements de Leroy Merlin et Castorama : formes simplifiées, dimensions des fiches produit */
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, { gamme, TEINTES } = S3D.Catalog.atelier;
   const { BLANC, CHENE, CHENE_FONCE, NOIR, GRIS, FONCE, BEIGE, GRAPHITE, TAUPE, SAUGE, CERAMIQUE } = TEINTES;
 
-  // Dimensions relevées sur les fiches des sites en décembre 2026, à travers un moteur de recherche : à vérifier avant d'acheter.
+  // Dimensions relevées sur les fiches des sites en décembre 2026, à vérifier avant d'acheter.
   // Écriture des lignes : voir gammes.js. `haut` pose les meubles hauts de cuisine pour que leur dessus arrive à 2,20 m.
   const caisson = (l) => ({ plinth: 0, cols: l > 60 ? 2 : 1, handleAt: 'top' }), pose = { sol: true }, mural = (h) => ({ elev: U.r3(0.85 - h / 100), wall: true }), haut = (h) => ({ elev: U.r3(2.2 - h / 100) });
   const colonne = { rows: 2, cols: 1, plinth: 0 }, portes = (cols) => ({ cols }), GRIS_CUISINE = '#a5a9ac', TECK = '#a9784a', ALU = '#6b7076', suspendue = { elev: 0.3, wall: true };

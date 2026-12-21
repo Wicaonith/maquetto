@@ -1,4 +1,4 @@
-/* Maquetto — revêtements de sol procéduraux (canvas → texture 3D et motif 2D) */
+/* Revêtements de sol procéduraux (canvas → texture 3D et motif 2D) */
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, T = window.THREE;

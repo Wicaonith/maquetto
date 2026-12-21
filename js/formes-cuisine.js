@@ -1,4 +1,4 @@
-/* Maquetto — cuisine réglable : droite, en L ou en U, d'un seul tenant, composée élément par élément dans le panneau du meuble.
+/* Cuisine réglable : droite, en L ou en U, d'un seul tenant, composée élément par élément dans le panneau du meuble.
    Un élément est gardé en un mot : trois lettres (meuble haut, plan de travail, meuble bas : voir HAUTS, PLANS et BAS), puis sa largeur
    en cm, 0 pour « automatique ». Exemple : « hqf60 », une hotte, une plaque et un four sur 60 cm.
    Les éléments du fond se comptent de gauche à droite, ceux d'un retour à partir de l'angle. */
@@ -61,8 +61,8 @@
       ...pans.map(([k, n, nom, si]) => ({ k, type: 'interieur', def: null, lire, si, cases: {
         titre: nom, colonne: 'Élément', contenus: [HAUTS, PLANS, BAS], modeles: () => MODELES, zones: () => 3, nombre: (q) => nombre(q[n]), mots: mots(k), longueur: (q, f) => longueur(k, q, f),
         largeurs: (q, f) => largeurs(mots(k)(q, nombre(q[n])), longueur(k, q, f)), choixLargeur: LARGEURS,
-        avis: (q, f) => (trop(mots(k)(q, nombre(q[n])), longueur(k, q, f)) ? 'Attention : ces éléments ne tiennent pas, ils sont donc rétrécis. Agrandissez la cuisine ou retirez un élément. ' : '')
-          + (k === 'int' ? 'De gauche à droite. ' : 'À partir de l’angle. ') + 'Chaque colonne, de haut en bas : largeur, meuble haut, plan de travail, meuble bas. Une colonne ou un réfrigérateur prend toute la hauteur.',
+        avis: (q, f) => (trop(mots(k)(q, nombre(q[n])), longueur(k, q, f)) ? 'Les éléments ne tiennent pas et sont rétrécis. Agrandissez la cuisine ou retirez-en un. ' : '')
+          + (k === 'int' ? 'De gauche à droite. ' : 'À partir de l’angle. ') + 'Pour chaque élément : largeur, meuble haut, plan de travail, meuble bas.',
       } })),
     ];
   }

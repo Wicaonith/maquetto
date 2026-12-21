@@ -1,6 +1,5 @@
-/* Maquetto — meuble à tiroirs réglable (commodes, chevets, chiffonniers, caissons, meubles à chaussures) : nombre et hauteur des tiroirs, portes et niches,
-   pose, poignées, couleurs, ce qui est posé dessus. Les cases se lisent comme celles d'une bibliothèque : une lettre chacune, celle du haut d'abord.
-   Tant qu'aucun réglage n'est touché, le modèle garde son dessin d'origine. */
+/* Meuble à tiroirs réglable (commodes, chevets, chiffonniers, caissons, meubles à chaussures) : nombre et hauteur des tiroirs, portes et niches,
+   pose, poignées, couleurs, ce qui est posé dessus. Les cases se lisent comme celles d'une bibliothèque : une lettre chacune, celle du haut d'abord. */
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, C = S3D.Catalog, T = window.THREE;
@@ -40,7 +39,7 @@
       choix('dessus', 'Posé dessus', DESSUS, 'rien'),
       { k: 'int', type: 'interieur', def: null, lire, cases: {
         titre: 'Tiroirs, portes et niches', colonne: 'Colonne', contenus: CONTENUS, modeles, largeurs, zones, mots,
-        avis: () => 'Changez chaque case, de haut en bas. Des « Porte » l’une sous l’autre font une seule porte.',
+        avis: () => 'De haut en bas. Plusieurs « Porte » à la suite font une seule porte.',
       } },
     ];
     const grille = (q, f) => mots(q, nbCols(q, f.w), nbRangs(q, f.h));

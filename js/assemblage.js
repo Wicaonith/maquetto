@@ -1,4 +1,4 @@
-/* Maquetto — meubles composés de pièces simples, pour ce qu'aucune forme du catalogue ne représente (arbre à chat, meuble atypique).
+/* Meubles composés de pièces simples, pour ce qu'aucune forme du catalogue ne représente (arbre à chat, meuble atypique).
    Claude décrit les pièces d'après une photo ; elles sont gardées avec le modèle (cu.pieces), en mètres :
    { dim: [largeur, profondeur, hauteur], liste: [{ f, x, y, z, l, p, h, i, r, c }] }
    f : forme ; x, y, z : centre (x vers la droite depuis le milieu, y depuis le sol, z vers l'avant depuis le milieu) ; l, p, h : taille avant rotation ;

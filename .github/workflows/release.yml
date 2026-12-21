@@ -100,7 +100,7 @@ jobs:
       - name: Publier
         run: |
           test "$(npm version "$NIVEAU" --no-git-tag-version)" = "$VERSION"
-          git config user.name "Maquetto — livraison"
+          git config user.name "Maquetto"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add package.json package-lock.json
           git commit -m "chore(release): $VERSION"

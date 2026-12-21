@@ -27,8 +27,8 @@ if (!lignes.length) lignes.push('Pas de changement visible dans cette version.',
 
 console.log(lignes.concat(
   '## Télécharger', '',
-  'Prenez **`Maquetto.exe`** ci-dessous et double-cliquez dessus : rien à installer (Windows 64 bits). Pour mettre à jour, remplacez',
-  'l’ancien fichier : vos plans et vos meubles sont conservés. Le programme n’est pas signé : au premier lancement, Windows peut demander',
-  'une confirmation (« Informations complémentaires », puis « Exécuter quand même »).', '',
+  'Téléchargez **`Maquetto.exe`** ci-dessous et double-cliquez dessus (Windows 64 bits, sans installation). Pour mettre à jour, remplacez',
+  'l’ancien fichier. Vos plans et vos meubles sont gardés. Si Windows bloque le premier lancement, cliquez « Informations complémentaires »,',
+  'puis « Exécuter quand même ».', '',
   '[Tous les changements depuis ' + avant + '](' + depot + '/compare/' + avant + '...' + version + ')'
 ).join('\n'));

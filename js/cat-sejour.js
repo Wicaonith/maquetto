@@ -1,4 +1,4 @@
-/* Maquetto — rubriques Salon et Chambre : modèles courants, sans marque, aux dimensions habituelles */
+/* Rubriques Salon et Chambre : modèles courants, sans marque, aux dimensions habituelles */
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, T = window.THREE;

@@ -1,4 +1,4 @@
-/* Maquetto — parties peintes d'un mur (soubassement, moitié, bande, rectangle, diagonale).
+/* Parties peintes d'un mur (soubassement, moitié, bande, rectangle, diagonale).
    Une face de mur garde sa couleur ; ses parties sont rangées à côté (wall.zonesL, wall.zonesR), dans l'ordre où elles se recouvrent :
    { f, c, ... } avec f la forme, c la couleur '#rrggbb', et les cotes de la forme en mètres (voir FORMES).
    Les cotes se comptent sur le mur entier vu de face, de coin à coin : un mur coupé en deux par une cloison de l'autre côté reste peint pareil. */

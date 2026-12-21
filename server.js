@@ -39,9 +39,9 @@ function allow(ip) {
     total = 0;
     perIp = new Map();
   }
-  if (total >= MAX_DAY) return 'Le quota du jour pour l’import par photo est atteint. Réessayez demain.';
+  if (total >= MAX_DAY) return 'La limite d’imports du jour est atteinte. Réessayez demain.';
   const n = perIp.get(ip) || 0;
-  if (n >= MAX_IP) return 'Vous avez atteint le nombre d’imports par photo pour aujourd’hui.';
+  if (n >= MAX_IP) return 'Vous avez atteint votre limite d’imports du jour. Réessayez demain.';
   total++;
   perIp.set(ip, n + 1);
   return null;
@@ -93,7 +93,7 @@ async function relay(req, res, kind) {
     else if (e instanceof Anthropic.RateLimitError) console.error('Maquetto : limite de débit Claude atteinte');
     else if (e instanceof Anthropic.APIError) console.error('Maquetto : erreur Claude ' + e.status + ' : ' + e.message);
     else console.error('Maquetto : ' + (e && e.message));
-    json(res, 502, { error: 'L’import par photo est indisponible pour l’instant. Réessayez plus tard.' });
+    json(res, 502, { error: 'L’import par photo est indisponible. Réessayez plus tard.' });
   }
 }
 
@@ -133,4 +133,4 @@ http.createServer((req, res) => {
     return res.end();
   }
   serve(req, res);
-}).listen(port, host, () => console.log('Maquetto : http://' + host + ':' + port + (client ? ' — relais photo actif (' + MODEL + ', ' + MAX_IP + '/visiteur/jour, ' + MAX_DAY + '/jour)' : ' — sans relais photo (ANTHROPIC_API_KEY absente)')));
+}).listen(port, host, () => console.log('Maquetto : http://' + host + ':' + port + (client ? ', import par photo actif (' + MODEL + ', ' + MAX_IP + '/visiteur/jour, ' + MAX_DAY + '/jour)' : ', sans import par photo (ANTHROPIC_API_KEY absente)')));

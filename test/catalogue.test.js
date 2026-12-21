@@ -60,8 +60,8 @@ test('les modèles des enseignes, de sport et des rubriques générales rempliss
   for (const d of C.list().filter((x) => (enseigne(x) && !x.id.startsWith('m_')) || x.id.startsWith('g_'))) {
     const b = cadre(meuble(d.id)), vu = (n) => d.name + ' : ' + n.map((x) => Math.round(x * 1000) / 10).join(' × ');
     const t = [b.max.x - b.min.x, b.max.z - b.min.z, b.max.y], miroir = (d.params || []).some((p) => p.k === 'miroir' && p.def !== 'sans');
-    assert.ok(t[0] <= d.w + 0.03 && t[1] <= d.d + 0.05 && t[2] <= d.h + 0.02 + (miroir ? 1.25 : dessus[d.sym] || 0), 'déborde — ' + vu(t));
-    assert.ok(t[0] >= d.w * 0.9 && t[1] >= d.d * 0.9 && t[2] >= d.h * 0.95, 'trop petit — ' + vu(t));
-    assert.ok(Math.abs(b.min.y) < 0.01, 'pas au sol — ' + d.name);
+    assert.ok(t[0] <= d.w + 0.03 && t[1] <= d.d + 0.05 && t[2] <= d.h + 0.02 + (miroir ? 1.25 : dessus[d.sym] || 0), 'déborde : ' + vu(t));
+    assert.ok(t[0] >= d.w * 0.9 && t[1] >= d.d * 0.9 && t[2] >= d.h * 0.95, 'trop petit : ' + vu(t));
+    assert.ok(Math.abs(b.min.y) < 0.01, 'pas au sol : ' + d.name);
   }
 });

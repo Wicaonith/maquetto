@@ -1,6 +1,5 @@
-/* Maquetto — meuble de salle de bain réglable : caisson composé par colonnes, plan, vasques, robinets, miroir et colonne de rangement.
-   La hauteur du meuble est celle du plan de toilette ; la vasque, le robinet, le miroir et la colonne dépassent au-dessus.
-   Tant qu'aucun réglage n'est touché, le modèle garde son dessin d'origine. */
+/* Meuble de salle de bain réglable : caisson composé par colonnes, plan, vasques, robinets, miroir et colonne de rangement.
+   La hauteur du meuble est celle du plan de toilette ; la vasque, le robinet, le miroir et la colonne dépassent au-dessus. */
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, C = S3D.Catalog, T = window.THREE;
@@ -71,7 +70,7 @@
       { k: 'int', type: 'interieur', def: null, lire, cases: {
         titre: 'Contenu du caisson', colonne: 'Colonne', contenus: CONTENUS, modeles: () => [], zones: () => 1,
         largeurs: (q, f) => new Array(M(q, f).n).fill(M(q, f).l / M(q, f).n), mots: (q, n) => Array.from({ length: n }, (_, i) => (q.int && q.int[i]) || reg.mot || 'd'),
-        avis: () => 'De gauche à droite. « Vide » laisse la place libre sous le plan, pour un tabouret ou un panier à linge.',
+        avis: () => 'De gauche à droite. « Vide » laisse de la place sous le plan.',
       } },
     ];
     return Object.assign(reglable(params, ancien, (g, o, q) => dessiner(g, o, q, M(q, o), reg)), {

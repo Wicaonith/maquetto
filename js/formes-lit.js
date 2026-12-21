@@ -1,6 +1,6 @@
-/* Maquetto — lit réglable : matelas, tête et pied de lit, chevets, dessous (pieds, tiroirs, coffre, lit gigogne) et linge de lit.
+/* Lit réglable : matelas, tête et pied de lit, chevets, dessous (pieds, tiroirs, coffre, lit gigogne) et linge de lit.
    La largeur et la profondeur du meuble comprennent la tête, le cadre et les chevets ; changer de matelas les ajuste, la tête reste contre son mur.
-   Gauche et droite s'entendent vues du pied du lit. Tant qu'aucun réglage n'est touché, le modèle garde son dessin d'origine. */
+   Gauche et droite s'entendent vues du pied du lit. */
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, C = S3D.Catalog, T = window.THREE;

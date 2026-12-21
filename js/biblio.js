@@ -1,4 +1,4 @@
-/* Maquetto — bibliothèque personnelle : les modèles de « Mes meubles », communs à tous les plans.
+/* Bibliothèque personnelle : les modèles de « Mes meubles », communs à tous les plans.
    Elle est gardée sur l'ordinateur, à part du plan en cours. Un modèle posé est aussi copié dans le plan
    (M.state.custom) : le fichier d'un plan reste complet quand on l'envoie à quelqu'un. */
 (function () {

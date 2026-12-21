@@ -86,7 +86,7 @@ test('le contenu se choisit colonne par colonne', () => {
   assert.deepEqual(X.largeurs(q, f).map((l) => Math.round(l * 100)), [50, 50, 50]);
   assert.equal(X.zones(), 1);
   assert.deepEqual(X.modeles(), []);
-  assert.match(X.avis(), /tabouret/);
+  assert.match(X.avis(), /laisse de la place/);
   assert.deepEqual(regle('Colonnes du caisson').set({}, 2), { cols: 2 });
   assert.equal(regle('Colonnes du caisson').get(q, f), 3);
   // ouverts, les tiroirs sortent du meuble

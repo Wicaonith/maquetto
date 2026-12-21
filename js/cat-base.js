@@ -1,4 +1,4 @@
-/* Maquetto — modèles de base : meubles sans marque et formes simples */
+/* Modèles de base : meubles sans marque et formes simples */
 (function () {
   'use strict';
   const S3D = window.S3D, C = S3D.Catalog;

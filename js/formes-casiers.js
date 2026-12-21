@@ -1,4 +1,4 @@
-/* Maquetto — rangements à cases réglables (bibliothèques, meubles TV, rangements bas) et portes battantes, partagées avec la PAX.
+/* Rangements à cases réglables (bibliothèques, meubles TV, rangements bas) et portes battantes, partagées avec la PAX.
    Un meuble est une grille de colonnes et de rangées. Le contenu d'une colonne est gardé en un mot, une lettre par case, celle du haut d'abord :
    voir CONTENUS. Si le nombre de rangées change, les mots restent calés sur le bas du meuble. */
 (function () {
@@ -88,7 +88,7 @@
       { k: 'ouvert', label: 'Portes ouvertes', type: 'check', def: false },
       { k: 'int', type: 'interieur', def: reg.int || null, lire, cases: {
         titre: 'Contenu des cases', colonne: 'Colonne', contenus: CONTENUS, modeles, largeurs, zones, mots,
-        avis: () => 'Changez chaque case, de haut en bas. Des « Grande porte » ou « Grande vitrine » l’une sous l’autre font une seule porte.',
+        avis: () => 'De haut en bas. Plusieurs « Grande porte » ou « Grande vitrine » à la suite font une seule porte.',
       } },
     ];
 

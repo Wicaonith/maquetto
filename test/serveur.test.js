@@ -1,4 +1,4 @@
-// Le serveur en ligne, lancé pour de vrai devant un faux service Claude : quotas, refus et fichiers servis.
+// Le serveur en ligne, lancé devant un faux service Claude : quotas, refus et fichiers servis.
 'use strict';
 const { test, before, after } = require('node:test'), assert = require('node:assert/strict');
 const http = require('node:http'), net = require('node:net'), path = require('node:path');

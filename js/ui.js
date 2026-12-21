@@ -1,4 +1,4 @@
-/* Maquetto — interface : outils, niveaux, vues, fichiers et démarrage. Les panneaux et les fenêtres sont dans ui-*.js */
+/* Interface : outils, niveaux, vues, fichiers et démarrage. Les panneaux et les fenêtres sont dans ui-*.js */
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, M = S3D.Model, E = S3D.Editor, V = S3D.View3D, UI = S3D.UI, el = U.el;
@@ -28,12 +28,12 @@
     const pick = (mode) => () => {
       UI.closeModal();
       M.addLevel(mode);
-      UI.toast('Étage ajouté — le niveau du dessous reste visible en filigrane');
+      UI.toast('Étage ajouté. Le niveau du dessous s’affiche en gris clair.');
     };
-    UI.modal('Ajouter un étage', 'Le nouvel étage est posé au-dessus du dernier niveau. Partir de :', el('div', { class: 'choice' },
-      el('button', { type: 'button', onclick: pick('outer') }, el('b', null, 'Les murs extérieurs du niveau affiché'), el('span', null, 'Même enveloppe, intérieur libre : le cas le plus courant pour une maison ou un duplex.')),
-      el('button', { type: 'button', onclick: pick('all') }, el('b', null, 'Tous les murs du niveau affiché'), el('span', null, 'Recopie aussi les cloisons, sans les portes ni les meubles.')),
-      el('button', { type: 'button', onclick: pick('empty') }, el('b', null, 'Un étage vide'), el('span', null, 'Pour une mezzanine ou un plan complètement différent.'))),
+    UI.modal('Ajouter un étage', 'Que voulez-vous reprendre sur le nouvel étage ?', el('div', { class: 'choice' },
+      el('button', { type: 'button', onclick: pick('outer') }, el('b', null, 'Les murs extérieurs du niveau affiché'), el('span', null, 'L’étage a le même contour, sans cloisons.')),
+      el('button', { type: 'button', onclick: pick('all') }, el('b', null, 'Tous les murs du niveau affiché'), el('span', null, 'Avec les cloisons, sans les portes ni les meubles.')),
+      el('button', { type: 'button', onclick: pick('empty') }, el('b', null, 'Un étage vide'), el('span', null, 'Pour une mezzanine ou un plan différent.'))),
     [{ label: 'Annuler' }]);
   }
   UI.renderLevels = renderLevels;
@@ -49,7 +49,7 @@
   };
 
   function updateStatus() {
-    $('hint').textContent = V.ok && V.mode === 'walk' && S3D.activePane === '3d' ? 'Visite : flèches ou ZQSD pour avancer, glisser pour regarder, Échap pour revenir à la maquette' : E.hint();
+    $('hint').textContent = V.ok && V.mode === 'walk' && S3D.activePane === '3d' ? 'Flèches ou ZQSD pour avancer, glisser pour regarder, Échap pour sortir' : E.hint();
     const n = M.state.levels.length, a = M.totalArea();
     let all = 0;
     for (let i = 0; i < n; i++) all += M.totalArea(i);
@@ -68,21 +68,21 @@
     const add = (keys, txt) => rows.push(el('div', null, keys), el('div', null, txt));
     const h = (t) => rows.push(el('h4', null, t));
     h('Dessiner le logement');
-    add(k('M'), 'Outil Mur : cliquez point par point. Tapez une longueur (350 = 350 cm, 3,5 = 3,5 m) puis Entrée pour un mur exact.');
-    add(k('P'), 'Outil Pièce : glissez un rectangle, les dimensions affichées sont les dimensions intérieures.');
-    add('Double-clic', 'sur une cote du plan pour saisir la mesure exacte relevée chez vous.');
-    add('Longueur d’un mur', 'Sélectionnez-le : « Côté… » est la mesure intérieure, de mur à mur, celle du mètre ruban. Les murs voisins suivent en restant parallèles.');
-    add(k('Alt'), 'maintenu : désactive l’aimantation pendant un tracé ou un déplacement.');
+    add(k('M'), 'Outil Mur. Cliquez point par point, ou tapez une longueur (350 pour 350 cm, 3,5 pour 3,5 m) puis Entrée.');
+    add(k('P'), 'Outil Pièce. Glissez un rectangle ; ses dimensions sont prises à l’intérieur des murs.');
+    add('Double-clic', 'Sur une cote du plan, pour taper votre mesure.');
+    add('Longueur d’un mur', 'Sélectionnez le mur et changez « Côté… », la mesure intérieure de mur à mur. Les murs voisins suivent.');
+    add(k('Alt'), 'À maintenir pour couper l’aimantation.');
     h('Meubler');
-    add('Clic / glisser', 'un meuble du catalogue pour le poser ; il se plaque seul contre les murs.');
-    add(k('R'), 'Tourner le meuble sélectionné de 90° (Maj+R dans l’autre sens). Les poignées du plan le redimensionnent et le pivotent.');
+    add('Clic / glisser', 'Poser un meuble du catalogue. Il se colle aux murs proches.');
+    add(k('R'), 'Tourner le meuble de 90° (Maj+R dans l’autre sens). Ses poignées servent à le redimensionner et à le pivoter.');
     add([k('Ctrl'), ' ', k('D')], 'Dupliquer la sélection.');
     add(k('Suppr'), 'Supprimer la sélection.');
-    add('Flèches', 'Décaler le meuble sélectionné d’un pas de grille.');
+    add('Flèches', 'Décaler le meuble d’un pas de grille.');
     h('Naviguer');
-    add('Molette', 'Zoom. Glisser dans le vide, clic droit ou Espace + glisser : déplacer le plan.');
-    add('Vue 3D', 'Glisser pour tourner, clic droit pour décaler, molette pour zoomer. Cliquez un meuble pour le sélectionner, puis glissez-le pour le déplacer. Double-clic sur un sol pour passer en visite à cet endroit.');
-    add([k('Ctrl'), ' ', k('Z'), ' / ', k('Ctrl'), ' ', k('Y')], 'Annuler / rétablir. Le projet est enregistré automatiquement dans ce navigateur ; « Enregistrer » en fait un fichier à conserver.');
+    add('Molette', 'Zoomer. Pour déplacer le plan, glissez dans le vide, avec le clic droit ou avec Espace.');
+    add('Vue 3D', 'Glisser pour tourner, clic droit pour décaler, molette pour zoomer. Un meuble se déplace une fois sélectionné. Double-clic sur un sol pour visiter la pièce.');
+    add([k('Ctrl'), ' ', k('Z'), ' / ', k('Ctrl'), ' ', k('Y')], 'Annuler / rétablir. Votre plan est gardé automatiquement sur cet ordinateur. « Enregistrer » en fait un fichier.');
     UI.modal('Aide et raccourcis', null, el('div', { class: 'help-grid' }, rows));
   }
   UI.save = function () {
@@ -110,7 +110,7 @@
     $('btnSave').onclick = UI.save;
     $('btnOpen').onclick = () => $('fileOpen').click();
     $('btnNew').onclick = () =>
-      UI.modal('Nouveau plan', 'Le plan actuel sera remplacé (vos meubles sur mesure sont conservés). Pensez à l’enregistrer dans un fichier si vous voulez le garder.', null, [
+      UI.modal('Nouveau plan', 'Le plan actuel sera remplacé. Enregistrez-le d’abord si vous voulez le garder. Vos meubles sur mesure ne sont pas supprimés.', null, [
         { label: 'Annuler' },
         { label: 'D’après une image…', action: () => {
           UI.planDialog();
@@ -148,7 +148,7 @@
         if (JSON.parse(text).app === 'simu3d-meubles') return UI.importFurnitureText(text);
         M.importJSON(text);
         const n = S3D.Lib.missing().length;
-        UI.toast('Projet « ' + M.state.name + ' » ouvert' + (n ? ' — ' + n + (n > 1 ? ' meubles ne sont' : ' meuble n’est') + (n > 1 ? ' pas dans votre bibliothèque : « ＋ » sur leur vignette pour les garder' : ' pas dans votre bibliothèque : « ＋ » sur sa vignette pour le garder') : ''));
+        UI.toast('Projet « ' + M.state.name + ' » ouvert' + (n ? '. ' + n + (n > 1 ? ' meubles ne sont' : ' meuble n’est') + (n > 1 ? ' pas dans « Mes meubles ». Cliquez « ＋ » sur leur vignette pour les garder.' : ' pas dans « Mes meubles ». Cliquez « ＋ » sur sa vignette pour le garder.') : ''));
       } catch (err) {
         UI.modal('Fichier illisible', 'Ce fichier n’est pas un projet Maquetto valide.', null);
       }
@@ -163,7 +163,7 @@
         img.onload = () => {
           const c = E.centerWorld(), mpp = 10 / img.width;
           M.setBg({ src: rd.result, x: c.x - 5, y: c.y - (img.height * mpp) / 2, mpp, opacity: 0.5 });
-          UI.toast('Plan importé : calibrez maintenant son échelle');
+          UI.toast('Plan importé. Il reste à régler son échelle.');
         };
         img.src = rd.result;
       };

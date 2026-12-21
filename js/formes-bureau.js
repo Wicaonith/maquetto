@@ -1,6 +1,5 @@
-/* Maquetto — bureau réglable : droit ou en angle, pieds, caissons, tiroirs sous le plateau, étagères et écrans. La hauteur du meuble est celle du plateau :
-   ce qui est posé dessus s'y ajoute. Gauche et droite s'entendent assis au bureau, face au mur.
-   Tant qu'aucun réglage n'est touché, le modèle garde son dessin d'origine. */
+/* Bureau réglable : droit ou en angle, pieds, caissons, tiroirs sous le plateau, étagères et écrans. La hauteur du meuble est celle du plateau :
+   ce qui est posé dessus s'y ajoute. Gauche et droite s'entendent assis au bureau, face au mur. */
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, C = S3D.Catalog, T = window.THREE;

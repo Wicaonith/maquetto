@@ -1,4 +1,4 @@
-/* Maquetto — modèle de données : niveaux, murs, ouvertures, meubles, pièces, historique */
+/* Modèle de données : niveaux, murs, ouvertures, meubles, pièces, historique */
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U;

@@ -1,4 +1,4 @@
-/* Maquetto — catalogue de meubles : outils de dessin 3D, rubriques, déclaration et lecture des modèles.
+/* Catalogue de meubles : outils de dessin 3D, rubriques, déclaration et lecture des modèles.
    Les formes sont dans formes-*.js, les symboles de plan dans symboles.js, les modèles dans cat-*.js. */
 (function () {
   'use strict';

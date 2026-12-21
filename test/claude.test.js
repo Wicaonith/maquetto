@@ -1,4 +1,4 @@
-// Ce qui part vers Claude, ce qu'on accepte d'envoyer, et ce qu'on fait de sa réponse. Aucun appel réel.
+// Appels à Claude (simulés) : contrôle de la demande, puis lecture de la réponse.
 'use strict';
 const { test, beforeEach } = require('node:test'), assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm'), url = require('node:url');

@@ -1,4 +1,4 @@
-/* Maquetto — utilitaires (géométrie 2D, formatage, DOM) */
+/* Utilitaires (géométrie 2D, formatage, DOM) */
 (function () {
   'use strict';
   const S3D = (window.S3D = window.S3D || {});
@@ -104,7 +104,7 @@
     }
     return { x0, y0, x1, y1, w: x1 - x0, h: y1 - y0 };
   };
-  // point « visuellement central » : le plus éloigné des bords
+  // point le plus éloigné des bords, pour y écrire le nom de la pièce
   U.labelPoint = (poly, holes) => {
     holes = holes || [];
     const free = (p) => U.inPoly(p, poly) && !holes.some((h) => U.inPoly(p, h));

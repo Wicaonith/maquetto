@@ -1,4 +1,4 @@
-/* Maquetto — éditeur de plan 2D (canvas) */
+/* Éditeur de plan 2D (canvas) */
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, M = S3D.Model, C = S3D.Catalog, X = S3D.Tex;
@@ -128,15 +128,15 @@
   E.hint = function () {
     switch (E.tool) {
       case 'wall':
-        return draft ? 'Cliquez pour poser le point suivant · tapez une longueur en cm puis Entrée · double-clic ou Échap pour terminer' : 'Cliquez pour commencer un mur (aimanté à la grille et aux murs existants)';
+        return draft ? 'Cliquez le point suivant, ou tapez une longueur en cm puis Entrée. Double-clic ou Échap pour terminer.' : 'Cliquez pour commencer un mur';
       case 'room':
-        return 'Glissez pour tracer une pièce rectangulaire — les dimensions affichées sont intérieures';
+        return 'Glissez pour tracer la pièce (dimensions intérieures)';
       case 'door': case 'window': case 'bay': case 'passage':
-        return 'Survolez un mur puis cliquez pour poser · Échap pour quitter';
+        return 'Cliquez un mur pour la poser. Échap pour quitter.';
       case 'calib':
-        return 'Cliquez deux points du plan importé dont vous connaissez la distance réelle';
+        return 'Cliquez deux points de l’image dont vous connaissez la distance';
       default:
-        return 'Cliquez pour sélectionner · glissez pour déplacer · molette = zoom · glisser dans le vide = déplacer la vue · double-clic sur une cote pour la modifier';
+        return 'Clic pour sélectionner, glisser pour déplacer, molette pour zoomer, double-clic sur une cote pour la changer';
     }
   };
 
@@ -658,7 +658,7 @@
     inp.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && apply(inp.value)) UI.closeModal();
     });
-    UI.modal('Calibrer le plan importé', 'Quelle est la distance réelle entre les deux points cliqués ?', U.el('div', { class: 'row' }, inp, 'mètres'), [
+    UI.modal('Calibrer le plan importé', 'Quelle est la vraie distance entre les deux points ?', U.el('div', { class: 'row' }, inp, 'mètres'), [
       { label: 'Annuler' },
       { label: 'Appliquer', primary: true, action: () => apply(inp.value) },
     ]);

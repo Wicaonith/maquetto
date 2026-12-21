@@ -3,7 +3,7 @@
 (function (root) {
   'use strict';
   const api = {
-    // bases : [{ id, name }] — formes du catalogue parmi lesquelles Claude choisit
+    // bases : [{ id, name }], formes du catalogue parmi lesquelles Claude choisit
     schema(bases) {
       const str = { type: 'string' }, nb = { type: 'number' };
       const piece = { shape: { type: 'string', enum: ['bloc', 'cylindre', 'cone', 'boule', 'coupe', 'niche'] }, x_cm: nb, y_cm: nb, z_cm: nb, width_cm: nb, depth_cm: nb, height_cm: nb, tilt_deg: nb, roll_deg: nb, color: str };

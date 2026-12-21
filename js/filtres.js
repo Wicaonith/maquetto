@@ -1,4 +1,4 @@
-/* Maquetto — filtres du catalogue : par mots, par pièce et par enseigne */
+/* Filtres du catalogue : par mots, par pièce et par enseigne */
 (function () {
   'use strict';
   const S3D = window.S3D, C = S3D.Catalog, sansAccent = S3D.U.sansAccent;

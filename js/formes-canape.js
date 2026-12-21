@@ -1,5 +1,5 @@
-/* Maquetto — canapé et fauteuil réglables. Chaque côté se choisit à part : accoudoir, rien, méridienne ou retour d'angle ;
-   droit, en L ou en U, c'est le même meuble. Tant qu'aucun réglage n'est touché, le modèle garde son dessin d'origine. */
+/* Canapé et fauteuil réglables. Chaque côté se choisit à part (accoudoir, rien, méridienne ou retour d'angle),
+   ce qui donne un canapé droit, en L ou en U. */
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, C = S3D.Catalog, T = window.THREE;

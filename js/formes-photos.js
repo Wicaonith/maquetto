@@ -1,11 +1,10 @@
-/* Maquetto — formes modélisées d’après photos, pour les modèles retirés du catalogue (cat-retires.js) */
+/* Formes modélisées d’après photos, pour les modèles retirés du catalogue (cat-retires.js) */
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, C = S3D.Catalog;
   const { B, mat, glass, chrome, box, cyl, ball, rod, legs } = C.atelier;
 
-  // Comme le reste du catalogue, tout est recalculé à partir de w / d / h : les panneaux, poignées et pieds
-  // gardent une épaisseur réaliste, ce sont les vides et les façades qui s'étirent avec les dimensions.
+  // Quand on change les dimensions, les vides et les façades s'étirent. Les panneaux, poignées et pieds gardent leur épaisseur.
 
   // meuble à cases : cadre épais, séparations fines, rangée haute + rangée de cases (ouverte, porte, panier)
   B.cubby = (g, o, p) => {
@@ -235,7 +234,7 @@
       box(g, w - 0.04, 0.008, 0.02, 0, y0 + ((i + 1) * bh) / 2 - 0.014, d / 2 + 0.002, mat('#8b8f93', 0.4, 0.7));
     }
     box(g, w, top, d, 0, h - top, 0, mat('#c9cacb', 0.5), 0.004);
-    // vasque centrée, avancée vers le bord du plan ; le mitigeur est derrière elle, contre le mur, sous le miroir (précision de l'utilisateur)
+    // vasque centrée, avancée vers le bord du plan ; le mitigeur est derrière elle, contre le mur, sous le miroir
     const bw = Math.min(0.5, w * 0.7), bd = Math.min(0.34, d * 0.74), bz = d / 2 - bd / 2 - 0.01, tz = (-d / 2 + bz - bd / 2) / 2;
     box(g, bw, 0.12, bd, 0, h, bz, blk, 0.04);
     box(g, bw - 0.05, 0.004, bd - 0.05, 0, h + 0.118, bz, mat('#0b0b0c', 0.3, 0.3));

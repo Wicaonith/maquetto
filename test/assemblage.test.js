@@ -1,4 +1,4 @@
-// Les meubles composés de pièces : ce que Claude décrit, ce qu'on garde et ce qu'on en construit.
+// Meubles composés de pièces, décrits par Claude.
 'use strict';
 const { test, beforeEach } = require('node:test'), assert = require('node:assert/strict');
 const { S3D, M, C, Lib, neuf, presque } = require('./outils.js');

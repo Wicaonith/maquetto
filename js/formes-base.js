@@ -1,4 +1,4 @@
-/* Maquetto — formes de base : sièges, tables, rangements, sanitaires, luminaires, escaliers. Repère décrit dans catalog.js */
+/* Formes de base : sièges, tables, rangements, sanitaires, luminaires, escaliers. Repère décrit dans catalog.js */
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, C = S3D.Catalog, T = window.THREE;

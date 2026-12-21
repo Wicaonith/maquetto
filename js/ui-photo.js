@@ -1,16 +1,16 @@
-/* Maquetto — interface, import d’un meuble ou d’un plan d’après une image, avec Claude */
+/* Interface, import d’un meuble ou d’un plan d’après une image, avec Claude */
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, C = S3D.Catalog, E = S3D.Editor, V = S3D.View3D, UI = S3D.UI, el = U.el;
   const { lire, garder } = UI.base;
 
-  // La photo part de cette page vers api.anthropic.com avec la clé de l'utilisateur ; la clé ne quitte ce navigateur que pour cet appel.
-  // Appel HTTP direct (pas de SDK) : la page est faite de scripts classiques ouverts en double-clic, sans étape de construction.
+  // La page envoie la photo à api.anthropic.com avec la clé de l'utilisateur, qui ne sert qu'à cet appel.
+  // Pas de SDK : index.html s'ouvre en double-clic, sans compilation.
   const AI_KEY = 'simu3d.cleClaude', AI_MODEL = 'simu3d.modeleClaude';
   const AI_MODELS = [ // prix en dollars par million de tokens (entrée, sortie)
-    { id: 'claude-opus-5-5', name: 'Opus 5.5 — le plus précis', pin: 4, pout: 20, fb: true },
-    { id: 'claude-sonnet-5-5', name: 'Sonnet 5.5 — moitié prix', pin: 2, pout: 10, fb: true },
-    { id: 'claude-haiku-5-5', name: 'Haiku 5.5 — presque gratuit, moins précis', pin: 0.1, pout: 0.5 },
+    { id: 'claude-opus-5-5', name: 'Opus 5.5 (le plus précis)', pin: 4, pout: 20, fb: true },
+    { id: 'claude-sonnet-5-5', name: 'Sonnet 5.5 (moitié prix)', pin: 2, pout: 10, fb: true },
+    { id: 'claude-haiku-5-5', name: 'Haiku 5.5 (presque gratuit, moins précis)', pin: 0.1, pout: 0.5 },
   ];
 
   // réduit la photo (1568 px au plus grand côté) et la convertit en JPEG : moins de tokens, envoi plus rapide
@@ -42,7 +42,7 @@
     try {
       r = await fetch(kind === 'plan' ? url.replace(/meuble$/, 'plan') : url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(kind === 'plan' ? { image: jpeg, hint } : { image: jpeg, hint, bases: aiBaseList() }) });
     } catch (e) {
-      throw new Error('Connexion au serveur impossible : vérifiez l’accès à Internet.');
+      throw new Error('Le serveur ne répond pas. Vérifiez votre connexion Internet.');
     }
     const j = await r.json().catch(() => null);
     if (!r.ok || !j || !j.out) throw new Error((j && j.error) || 'Le serveur a refusé la demande (' + r.status + ').');
@@ -57,10 +57,10 @@
   }
   const aiError = (status, j) => {
     const msg = (j && j.error && j.error.message) || '';
-    if (status === 401) return 'Clé refusée par Claude : vérifiez-la (bouton « Changer la clé »).';
-    if (/credit balance/i.test(msg)) return 'Plus de crédit sur ce compte Claude : ajoutez-en dans la Console (Billing).';
-    if (status === 429) return 'Trop de demandes pour l’instant : réessayez dans une minute.';
-    if (status >= 500) return 'Le service Claude est indisponible pour l’instant : réessayez plus tard.';
+    if (status === 401) return 'Claude refuse cette clé. Vérifiez-la avec « Changer la clé ».';
+    if (/credit balance/i.test(msg)) return 'Ce compte Claude n’a plus de crédit. Ajoutez-en dans la Console, rubrique Billing.';
+    if (status === 429) return 'Trop de demandes. Réessayez dans une minute.';
+    if (status >= 500) return 'Claude est indisponible. Réessayez plus tard.';
     return 'Demande refusée (' + status + ')' + (msg ? ' : ' + msg : '');
   };
   async function aiFurniture(key, model, kind, jpeg, hint) {
@@ -78,24 +78,24 @@
       r = await send(!!model.fb);
       if (r.status === 400 && model.fb) r = await send(false);
     } catch (e) {
-      throw new Error('Connexion à Claude impossible : vérifiez l’accès à Internet.');
+      throw new Error('Claude ne répond pas. Vérifiez votre connexion Internet.');
     }
     const j = await r.json().catch(() => null);
     if (!r.ok || !j) throw new Error(aiError(r.status, j));
-    if (j.stop_reason === 'refusal') throw new Error('Claude n’a pas voulu analyser cette photo. Essayez-en une autre.');
-    if (j.stop_reason !== 'end_turn') throw new Error('Réponse incomplète de Claude : réessayez.');
+    if (j.stop_reason === 'refusal') throw new Error('Claude a refusé cette photo. Essayez-en une autre.');
+    if (j.stop_reason !== 'end_turn') throw new Error('La réponse de Claude est incomplète. Réessayez.');
     const blk = (j.content || []).find((b) => b.type === 'text');
     let out = null;
     try {
       out = JSON.parse(blk.text);
     } catch (e) {
-      throw new Error('Réponse illisible de Claude : réessayez.');
+      throw new Error('La réponse de Claude est illisible. Réessayez.');
     }
     const used = AI_MODELS.find((m) => m.id === j.model) || model, u = j.usage || {};
     return { out, cost: ((u.input_tokens || 0) * used.pin + (u.output_tokens || 0) * used.pout) / 1e6 };
   }
   // Clé protégée par mot de passe, pour une mise en ligne : la clé est chiffrée (AES-GCM, clé dérivée du mot de passe par PBKDF2)
-  // dans js/cle-protegee.js. Sans le mot de passe, le fichier ne donne pas la clé ; sa solidité est celle du mot de passe.
+  // dans js/cle-protegee.js. Un mot de passe trop simple se devine et donne la clé.
   const b64 = (buf) => btoa(String.fromCharCode.apply(null, new Uint8Array(buf)));
   const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
   const pwKey = async (pw, salt, iter) => crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: iter, hash: 'SHA-256' },
@@ -121,26 +121,26 @@
     frow('Clé API Claude', key);
     frow('Mot de passe', p1);
     frow('Encore une fois', p2);
-    const status = el('p', { class: 'ai-status', role: 'status' }, 'Choisissez une longue phrase : c’est elle seule qui protège la clé.');
+    const status = el('p', { class: 'ai-status', role: 'status' }, 'Prenez une longue phrase, difficile à deviner.');
     form.append(status);
     const bad = (t) => {
       status.textContent = t;
       status.classList.add('bad');
     };
     UI.modal('Protéger la clé par un mot de passe',
-      'Pour mettre Maquetto en ligne : la clé est chiffrée dans un fichier. Les personnes à qui vous donnez le mot de passe peuvent importer des photos sur votre compte ; les autres non.',
+      'À faire avant de mettre Maquetto en ligne. Seules les personnes qui ont le mot de passe pourront importer des photos avec votre clé, et ce sera facturé sur votre compte.',
       form, [
         { label: 'Annuler' },
         { label: 'Créer le fichier', primary: true, action: () => {
           const k = key.value.trim(), pw = p1.value;
           if (!k) bad('Collez la clé API Claude.');
-          else if (pw.length < 12) bad('Mot de passe trop court : 12 caractères au moins.');
+          else if (pw.length < 12) bad('Il faut au moins 12 caractères.');
           else if (pw !== p2.value) bad('Les deux mots de passe sont différents.');
-          else if (!window.crypto || !crypto.subtle) bad('Ce navigateur ne permet pas le chiffrement ici.');
+          else if (!window.crypto || !crypto.subtle) bad('Ce navigateur ne peut pas chiffrer la clé.');
           else lockKey(k, pw).then((box) => {
             U.download('cle-protegee.js', '// Clé API Claude chiffrée par mot de passe (créée par Maquetto). Ne contient pas la clé en clair.\nwindow.S3D_CLE = ' + JSON.stringify(box) + ';\n', 'text/javascript');
             UI.closeModal();
-            UI.toast('Fichier créé : remplacez js/cle-protegee.js par ce fichier avant la mise en ligne');
+            UI.toast('Fichier créé. Mettez-le à la place de js/cle-protegee.js avant la mise en ligne.');
           }, () => bad('Le chiffrement a échoué.'));
           return false;
         } },
@@ -188,7 +188,7 @@
         } else garder(AI_KEY, '');
         drawKey();
       } }, locked ? 'Oublier' : 'Changer la clé'));
-      else keyRow.append(key, locked || appMode ? null : el('button', { type: 'button', class: 'mini', title: 'Pour une mise en ligne : chiffrer la clé par un mot de passe', onclick: () => UI.lockDialog() }, 'Protéger…'));
+      else keyRow.append(key, locked || appMode ? null : el('button', { type: 'button', class: 'mini', title: 'Chiffrer la clé avec un mot de passe', onclick: () => UI.lockDialog() }, 'Protéger…'));
     };
     drawKey();
     if (appMode) appMode.keyState().then((st) => {
@@ -230,7 +230,7 @@
         }
         if (!UI.modalOpen() || !status.isConnected) return; // fenêtre fermée entre-temps
         const done = cfg.onResult(out);
-        UI.toast(cost == null ? done : done + ' — coût ≈ ' + (cost < 0.01 ? 'moins de 0,01' : cost.toFixed(2).replace('.', ',')) + ' $');
+        UI.toast(cost == null ? done : done + ' (' + (cost < 0.01 ? 'moins de 0,01' : 'environ ' + cost.toFixed(2).replace('.', ',')) + ' $)');
       } catch (e) {
         say(e.message, true);
       } finally {
@@ -248,16 +248,16 @@
       ]);
   }
   UI.photoDialog = () => aiDialog({
-    kind: 'meuble', title: 'Créer un meuble d’après une photo', go: 'Analyser la photo', fileLabel: 'Photo', hintPh: 'ex. largeur 120 cm',
-    sub: 'Claude regarde la photo et modélise le meuble pièce par pièce, en version simplifiée, avec ses dimensions estimées. Vous vérifiez avant de créer le meuble.',
-    costNote: 'Une analyse coûte de quelques centimes à 0,50 $ sur le compte de la clé, selon la complexité du meuble.',
+    kind: 'meuble', title: 'Créer un meuble à partir d’une photo', go: 'Analyser la photo', fileLabel: 'Photo', hintPh: 'ex. largeur 120 cm',
+    sub: 'Claude dessine une version simplifiée du meuble et estime ses dimensions. Vous pourrez les corriger avant de l’ajouter.',
+    costNote: 'Une analyse coûte de quelques centimes à 0,50 $ selon le meuble, sur le compte de la clé.',
     empty: 'Choisissez une photo où le meuble est entier et bien visible.', wait: 'Analyse en cours… (20 secondes à 2 minutes)',
     onResult: (out) => {
       const base = C.get(out.base) || C.get('box'), hex = (c, d) => (/^#[0-9a-f]{6}$/i.test(c || '') ? c.toLowerCase() : d);
       const n = (v, lo, hi, d) => (v > 0 || (lo === 0 && v === 0) ? U.clamp(v, lo, hi) : d * 100) / 100;
       UI.furnitureDialog({
         preset: { name: (out.name || '').trim() || base.name, base: base.id, w: n(out.width_cm, 1, 2000, base.w), d: n(out.depth_cm, 1, 2000, base.d), h: n(out.height_cm, 1, 1000, base.h), elev: n(out.elev_cm, 0, 1000, 0), color: hex(out.color, base.c1), color2: hex(out.color2, base.c2 || base.c1), pieces: S3D.Assemblage.depuisClaude(out) },
-        note: 'Proposition de Claude (confiance ' + (out.confidence || 'moyenne') + ' sur les dimensions)' + (out.note ? ' — ' + out.note : '') + ' Corrigez les cotes si besoin, puis créez le meuble.',
+        note: 'Dimensions estimées par Claude, confiance ' + (out.confidence || 'moyenne') + '. ' + (out.note ? out.note + ' ' : '') + 'Corrigez-les si besoin.',
       });
       return 'Photo analysée';
     },
@@ -270,17 +270,17 @@
     return r;
   }
   UI.planDialog = () => aiDialog({
-    kind: 'plan', title: 'Créer le plan d’après une image', go: 'Analyser le plan', fileLabel: 'Image du plan', hintPh: 'ex. le séjour fait 339 cm de large', maxSide: 2400,
-    sub: 'Claude relève les murs, les portes, les fenêtres et le nom des pièces d’un plan (photo, scan ou capture d’écran), pour un niveau. Le plan actuel sera remplacé ; vos meubles sur mesure sont conservés.',
-    costNote: 'Une analyse coûte environ 0,20 à 0,50 $ sur le compte de la clé.',
-    empty: 'Choisissez l’image d’un plan vu de dessus. Donnez une cote connue : l’échelle en dépend.', wait: 'Analyse en cours… (30 secondes à 2 minutes)',
+    kind: 'plan', title: 'Créer le plan à partir d’une image', go: 'Analyser le plan', fileLabel: 'Image du plan', hintPh: 'ex. le séjour fait 339 cm de large', maxSide: 2400,
+    sub: 'Claude relève les murs, les portes, les fenêtres et le nom des pièces, un niveau à la fois. Le plan actuel sera remplacé. Vos meubles sur mesure ne sont pas supprimés.',
+    costNote: 'Une analyse coûte entre 0,20 et 0,50 $, sur le compte de la clé.',
+    empty: 'Choisissez l’image d’un plan vu de dessus et donnez une cote que vous connaissez.', wait: 'Analyse en cours… (30 secondes à 2 minutes)',
     onResult: (out) => {
       const { nw, no } = applyPlan(out);
-      UI.modal('Plan créé d’après l’image', nw + ' murs et ' + no + ' ouvertures placés. Confiance de Claude sur les dimensions : ' + (out.confidence || 'moyenne') + '.',
+      UI.modal('Plan créé', nw + ' murs et ' + no + ' ouvertures. Dimensions estimées par Claude, confiance ' + (out.confidence || 'moyenne') + '.',
         el('div', null,
           out.scale_source ? el('p', null, 'Échelle : ' + out.scale_source) : null,
           out.note ? el('p', null, 'À vérifier : ' + out.note) : null,
-          el('p', null, 'Comparez quelques cotes avec vos mesures. Si tout le plan est trop grand ou trop petit, utilisez « Ajuster l’échelle… » (panneau Projet) ; un double-clic sur une cote corrige un mur.')), [{ label: 'Fermer', primary: true }]);
+          el('p', null, 'Comparez quelques cotes avec vos mesures. Double-cliquez sur une cote pour corriger un mur, ou utilisez « Ajuster l’échelle… » dans le panneau Projet si tout est trop grand ou trop petit.')), [{ label: 'Fermer', primary: true }]);
       return 'Plan créé';
     },
   });

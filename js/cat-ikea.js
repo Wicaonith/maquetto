@@ -1,4 +1,4 @@
-/* Maquetto — gammes IKEA (catalogue français), dont KALLAX */
+/* Gammes IKEA (catalogue français), dont KALLAX */
 (function () {
   'use strict';
   const S3D = window.S3D, C = S3D.Catalog;
@@ -62,8 +62,8 @@
   kallax('kx_77x147a', 'KALLAX 77 × 147 avec portes et tiroirs', 77, 147, 2, 4, { cells: ['', '', '', '', 'drawers', 'drawers', 'door', 'door'] });
   kallax('kx_147x147a', 'KALLAX 147 × 147 avec 8 accessoires', 147, 147, 4, 4, { cells: ['', '', '', '', '', '', '', '', 'drawers', 'drawers', 'drawers', 'drawers', 'door', 'door', 'door', 'door'] });
 
-  // Formes génériques aux dimensions de catalogue : largeur, profondeur, hauteur en cm. Les cotes sont notées de mémoire, sans relecture
-  // fiche par fiche : à vérifier sur ikea.com/fr avant d'acheter. Chaque ligne : nom, l, p, h, forme, couleur, options de forme, options du modèle.
+  // Formes génériques aux dimensions de catalogue : largeur, profondeur, hauteur en cm. Les cotes sont approximatives,
+  // à vérifier sur ikea.com/fr avant d'acheter. Chaque ligne : nom, l, p, h, forme, couleur, options de forme, options du modèle.
   const { BLANC: IKW, CHENE: IKO, PIN: IKP, NOIR: IKN, GRIS: IKG, BEIGE: IKE, FONCE: IKA } = TEINTES, IKB = '#4a3a2e', IKM = '#b9bcbf';
 
   const ikea = (cat, rows) => gamme('ik_', cat, rows);

@@ -1,4 +1,4 @@
-/* Maquetto — modèles retirés du catalogue. Ils n'y sont plus proposés, mais leur dessin reste nécessaire aux plans et aux
+/* Modèles retirés du catalogue. Ils n'y sont plus proposés, mais leur dessin reste nécessaire aux plans et aux
    meubles de « Mes meubles » qui s'en servent : ne pas supprimer un modèle d'ici, ni changer son identifiant. */
 (function () {
   'use strict';

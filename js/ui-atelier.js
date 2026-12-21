@@ -1,4 +1,4 @@
-/* Maquetto — interface, atelier : créer ou modifier un meuble sur mesure */
+/* Interface, atelier : créer ou modifier un meuble sur mesure */
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, M = S3D.Model, C = S3D.Catalog, E = S3D.Editor, V = S3D.View3D, UI = S3D.UI, el = U.el, cm = U.cm;
@@ -94,7 +94,7 @@
     drawColors();
     preview();
     UI.modal(editing ? 'Modifier le modèle' : 'Créer un meuble sur mesure',
-      opts.note || 'Choisissez une forme de base, donnez-lui vos dimensions : le meuble est rangé dans « Mes meubles » et réutilisable dans tous vos plans.',
+      opts.note || 'Choisissez une forme et ses dimensions. Vous le retrouverez dans « Mes meubles », quel que soit le plan.',
       el('div', { class: 'furn-form' }, form, img), [
         { label: 'Annuler' },
         { label: editing ? 'Enregistrer' : from ? 'Enregistrer le modèle' : 'Créer et placer', primary: true, action: () => {

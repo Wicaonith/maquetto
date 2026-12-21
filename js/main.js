@@ -1,10 +1,10 @@
-/* Maquetto — démarrage, appartement d'exemple, clavier */
+/* Démarrage, appartement d'exemple, clavier */
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, M = S3D.Model, E = S3D.Editor, V = S3D.View3D, UI = S3D.UI;
   const $ = (id) => document.getElementById(id);
 
-  // Un deux-pièces de 50 m² pour ne pas démarrer sur une page blanche
+  // plan d'exemple au premier lancement : un deux-pièces de 50 m²
   S3D.sample = function () {
     const st = M.blank();
     st.custom = JSON.parse(JSON.stringify(M.state.custom || []));
@@ -98,7 +98,7 @@
     } catch (err) {
       console.error(err);
       V.ok = false;
-      $('pane3d').append(U.el('p', { style: { padding: '60px 24px', color: '#6b7380' } }, 'La vue 3D (WebGL) n’est pas disponible dans ce navigateur. Le plan 2D reste entièrement utilisable.'));
+      $('pane3d').append(U.el('p', { style: { padding: '60px 24px', color: '#6b7380' } }, 'Ce navigateur ne peut pas afficher la 3D (WebGL). Le plan 2D fonctionne.'));
     }
     UI.init();
     if (!M.restore()) S3D.sample();

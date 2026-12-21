@@ -1,4 +1,4 @@
-/* Maquetto — vue 3D (three.js) : niveaux empilés, orbite, visite à pied, sélection, glisser de meubles */
+/* Vue 3D (three.js) : niveaux empilés, orbite, visite à pied, sélection, glisser de meubles */
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, M = S3D.Model, C = S3D.Catalog, X = S3D.Tex, T = window.THREE;

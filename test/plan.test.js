@@ -1,4 +1,4 @@
-// Murs, pièces, surfaces et cotes. Les valeurs attendues sont calculées à la main, jamais recopiées d'un résultat.
+// Murs, pièces, surfaces et cotes. Les valeurs attendues sont calculées à la main.
 'use strict';
 const { test, beforeEach } = require('node:test'), assert = require('node:assert/strict');
 const { U, M, C, neuf, contour, rectangle, position, presque } = require('./outils.js');
