@@ -2,11 +2,11 @@
 
 Un logiciel pour Windows et Mac, pour dessiner son logement en 2D, le visiter en 3D et essayer des meubles à la bonne taille.
 
-![Le plan 2D et la maquette 3D de l'appartement d'exemple](docs/apercu.png)
-
 **[Télécharger pour Windows](https://github.com/Wicaonith/maquetto/releases/latest/download/Maquetto.exe)** (105 Mo) ·
 **[Télécharger pour Mac](https://github.com/Wicaonith/maquetto/releases/latest/download/Maquetto-mac.zip)** ·
 [toutes les versions](https://github.com/Wicaonith/maquetto/releases)
+
+![Le plan 2D et la maquette 3D de l'appartement d'exemple](docs/apercu.png)
 
 Le programme n'est pas signé.
 
