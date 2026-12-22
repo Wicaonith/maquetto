@@ -413,7 +413,9 @@
     let ok = true;
     if (s.kind === 'wall') ok = !!M.wallById(s.id);
     else if (s.kind === 'opening') ok = !!M.openingById(s.id);
-    else if (s.kind === 'furniture') ok = !!M.furnById(s.id);
+    else if (s.kind === 'furniture' || s.kind === 'multi') {
+      if (M.nettoieSel()) M.emit('select');
+    }
     else if (s.kind === 'room') {
       const r = M.roomAt(s);
       ok = !!r;
@@ -693,7 +695,7 @@
     }
     const def = S3D.Catalog && S3D.Catalog.get(f.type);
     let rot = f.rot;
-    if (def && def.wall) {
+    if (def && def.wall && !opts.garderRot) {
       // objets muraux : s'orientent dos au mur le plus proche
       let best = null, bd = 0.35;
       for (const w of M.walls) {
@@ -807,39 +809,6 @@
     if (def.fitLevel && !(opts && opts.h)) f.h = U.r3(M.level.height + M.state.settings.slab);
     M.furniture.push(f);
     return f;
-  };
-  M.removeSel = function () {
-    const s = M.sel, lv = M.level;
-    if (!s) return false;
-    if (s.kind === 'wall') {
-      lv.walls = lv.walls.filter((w) => w.id !== s.id);
-      lv.openings = lv.openings.filter((o) => o.wall !== s.id);
-    } else if (s.kind === 'opening') lv.openings = lv.openings.filter((o) => o.id !== s.id);
-    else if (s.kind === 'furniture') lv.furniture = lv.furniture.filter((f) => f.id !== s.id);
-    else return false;
-    M.sel = null;
-    M.commit();
-    M.emit('select');
-    return true;
-  };
-  M.duplicateSel = function () {
-    const s = M.sel;
-    if (!s) return;
-    if (s.kind === 'furniture') {
-      const f = M.furnById(s.id);
-      if (!f) return;
-      const c = Object.assign(JSON.parse(JSON.stringify(f)), { id: U.uid(), x: f.x + 0.3, y: f.y + 0.3 });
-      M.furniture.push(c);
-      M.sel = { kind: 'furniture', id: c.id };
-    } else if (s.kind === 'opening') {
-      const o = M.openingById(s.id);
-      if (!o) return;
-      const c = Object.assign(JSON.parse(JSON.stringify(o)), { id: U.uid(), pos: o.pos + o.w + 0.2 });
-      M.openings.push(c);
-      M.sel = { kind: 'opening', id: c.id };
-    } else return;
-    M.commit();
-    M.emit('select');
   };
   M.paintRoom = function (room, color) {
     for (const e of room.edges) {

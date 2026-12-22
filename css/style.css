@@ -195,6 +195,8 @@ input[type="number"], input[type="text"], input[type="search"], select {
   margin: 16px 0 7px; padding-top: 12px; border-top: 1px solid var(--line);
   font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--muted);
 }
+.liste-sel { margin: 4px 0 8px; padding: 0; list-style: none; max-height: 180px; overflow: auto; }
+.liste-sel li { padding: 3px 0; border-bottom: 1px solid var(--line); }
 .alerte { margin: 8px 0; padding: 7px 10px; border-left: 3px solid #e07b1a; background: #fdf1e4; color: #7a3f06; border-radius: 4px; }
 .alerte[hidden] { display: none; }
 .row { display: flex; align-items: center; gap: 8px; margin: 6px 0; min-height: 28px; }

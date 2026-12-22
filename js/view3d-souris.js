@@ -39,15 +39,12 @@
     down = { x: e.clientX, y: e.clientY, moved: false, button: e.button, hit: e.button === 0 ? pick(e) : null };
     const h = down.hit;
     // on ne déplace en 3D qu'un meuble déjà sélectionné : sinon, glisser fait tourner la vue
-    const sel = M.sel;
-    if (h && h.kind === 'furniture' && h.level === M.state.cur && sel && sel.kind === 'furniture' && sel.id === h.id) {
-      const f = M.furnById(h.id);
-      if (f) {
-        dragF = { id: f.id, planeY: h.point.y, off: { x: f.x - h.point.x, y: f.y - h.point.z }, moved: false };
-        etat.controls.enabled = false;
-        etat.dom.setPointerCapture(e.pointerId);
-        return;
-      }
+    const f = h && h.kind === 'furniture' && h.level === M.state.cur && !e.shiftKey && !e.ctrlKey && M.selFurn().find((x) => x.id === h.id);
+    if (f) {
+      dragF = { planeY: h.point.y, prise: M.prendre(f, { x: h.point.x, y: h.point.z }), moved: false };
+      etat.controls.enabled = false;
+      etat.dom.setPointerCapture(e.pointerId);
+      return;
     }
     if (V.mode === 'walk') {
       look = { x: e.clientX, y: e.clientY };
@@ -60,12 +57,9 @@
     if (dragF) {
       if (!down.moved) return;
       setRay(e);
-      const p = rayPlane(dragF.planeY), f = M.furnById(dragF.id);
-      if (!p || !f) return;
-      const s = M.snapFurniture(f, p.x + dragF.off.x, p.z + dragF.off.y, { tol: 0.12, free: e.altKey });
-      f.x = U.r3(s.x);
-      f.y = U.r3(s.y);
-      if (s.rot != null) f.rot = s.rot;
+      const p = rayPlane(dragF.planeY);
+      if (!p) return;
+      M.tirer(dragF.prise, { x: p.x, y: p.z }, { tol: 0.12, free: e.altKey });
       dragF.moved = true;
       M.touch();
     } else if (look) {
@@ -82,10 +76,11 @@
     down = null;
     look = null;
     if (dragF) {
-      const moved = dragF.moved;
+      const moved = dragF.moved, id = dragF.prise.f.id;
       dragF = null;
       etat.controls.enabled = V.mode !== 'walk';
       if (moved) M.commit();
+      else if (M.sel && M.sel.kind === 'multi') M.selectFurn(M.groupe(id));
       return;
     }
     if (!d || d.moved || d.button !== 0) return;
@@ -95,7 +90,10 @@
       return;
     }
     if (h.level != null && h.level !== M.state.cur) M.setLevel(h.level);
-    if (h.kind === 'furniture') M.select({ kind: 'furniture', id: h.id });
+    if (h.kind === 'furniture') {
+      if (e.shiftKey || e.ctrlKey || e.metaKey) M.toggleFurn(h.id);
+      else M.selectFurn(M.groupe(h.id));
+    }
     else if (h.kind === 'wall') M.select({ kind: 'wall', id: h.id, side: h.side });
     else if (h.kind === 'room' || h.kind === 'ceiling') {
       const r = M.roomAt({ x: h.point.x, y: h.point.z });
@@ -104,6 +102,7 @@
   }
   function onDbl(e) {
     const h = pick(e);
+    if (h && h.kind === 'furniture' && h.level === M.state.cur && M.groupe(h.id).length > 1) return M.select({ kind: 'furniture', id: h.id }); // dans un groupe : ce meuble seul
     if (!h || h.kind !== 'room') return;
     if (h.level !== M.state.cur) M.setLevel(h.level);
     V.setMode('walk', { x: h.point.x, y: h.point.z });

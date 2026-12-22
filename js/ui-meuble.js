@@ -9,6 +9,7 @@
     const F = () => M.furnById(id) || {}, def = C.get(F().type) || C.get('box'), cat = C.cats.find((c) => c.id === def.cat);
     head(def.name, def.custom ? 'Meuble personnalisé' : cat ? cat.name : '');
     chevauchements(id);
+    if (F().groupe) duGroupe(id);
     dimensions(F, def);
     orientation(F);
     couleurs(F, def);
@@ -72,13 +73,34 @@
     num('Rotation', () => Math.round(F().rot || 0), (v) => {
       F().rot = ((v % 360) + 360) % 360;
     }, { unit: '°', min: -360, max: 720, step: 15 });
-    const turn = (a) => () => {
-      const x = F();
-      x.rot = ((((x.rot || 0) + a) % 360) + 360) % 360;
-      M.commit();
-    };
-    actions(btn('⟲ −90°', turn(-90)), btn('⟳ +90°', turn(90)));
+    tourner();
   }
+
+  const tourner = () => actions(btn('⟲ −90°', () => M.rotateSel(-90)), btn('⟳ +90°', () => M.rotateSel(90)));
+
+  // ---------------------------------------------------------------- plusieurs meubles, groupe
+  function duGroupe(id) {
+    note('Ce meuble fait partie d’un groupe.');
+    actions(btn('Prendre tout le groupe', () => M.selectFurn(M.groupe(id))), btn('Le sortir du groupe', () => M.degrouper()));
+  }
+  UI.multiPanel = function () {
+    const liste = M.selFurn(), groupe = M.estGroupe(liste), noms = new Map();
+    head(groupe ? 'Groupe' : 'Sélection', liste.length + ' meubles');
+    for (const f of liste) {
+      const nom = f.name || (C.get(f.type) || {}).name || 'Meuble';
+      noms.set(nom, (noms.get(nom) || 0) + 1);
+    }
+    ajoute(el('ul', { class: 'liste-sel' }, [...noms].map(([nom, n]) => el('li', null, nom + (n > 1 ? ' × ' + n : '')))));
+    sect('Groupe');
+    if (!groupe) actions(btn('Grouper', () => M.grouper()));
+    if (liste.some((f) => f.groupe)) actions(btn(groupe ? 'Défaire le groupe' : 'Défaire les groupes', () => M.degrouper()));
+    note(groupe ? 'Un clic sur l’un de ces meubles les prend tous. Un double-clic en prend un seul.' : 'Groupés, ils se sélectionnent et se déplacent ensemble.');
+    sect('Orientation');
+    tourner();
+    note('Ils tournent d’un bloc, autour de leur milieu.');
+    sect('Actions');
+    actions(btn('Dupliquer', () => M.duplicateSel()), btn('Supprimer', () => M.removeSel(), 'danger'));
+  };
 
   function couleurs(F, def) {
     const labels = C.couleurs(F(), def);

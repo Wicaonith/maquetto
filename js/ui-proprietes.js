@@ -12,6 +12,7 @@
     if (s && s.kind === 'wall' && M.wallById(s.id)) wallPanel(s);
     else if (s && s.kind === 'opening' && M.openingById(s.id)) openingPanel(s.id);
     else if (s && s.kind === 'furniture' && M.furnById(s.id)) UI.furniturePanel(s.id);
+    else if (s && s.kind === 'multi' && M.selFurn().length) UI.multiPanel();
     else if (s && s.kind === 'room' && M.selRoom()) roomPanel();
     else projectPanel();
   }

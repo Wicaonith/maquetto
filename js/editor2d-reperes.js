@@ -67,6 +67,19 @@
       const cs = M.furnCorners(m).map(toS), by = Math.max(cs[0].y, cs[1].y, cs[2].y, cs[3].y), cx = (cs[0].x + cs[2].x) / 2;
       tag(U.cm(m.w) + ' × ' + U.cm(m.d) + ' × ' + U.cm(m.h) + ' cm', cx, by + 18, ETIQUETTE);
     },
+    multi() {
+      const liste = M.selFurn();
+      if (!liste.length) return;
+      ctx.strokeStyle = ACCENT;
+      ctx.lineWidth = 1.6;
+      liste.forEach(contourMeuble);
+      const b = M.furnBox(liste), p = toS({ x: b.x0, y: b.y0 }), q = toS({ x: b.x1, y: b.y1 });
+      ctx.lineWidth = 1;
+      ctx.setLineDash([5, 4]);
+      ctx.strokeRect(p.x - 6, p.y - 6, q.x - p.x + 12, q.y - p.y + 12);
+      ctx.setLineDash([]);
+      tag((M.estGroupe(liste) ? 'Groupe · ' : '') + liste.length + ' meubles · ' + U.cm(b.w) + ' × ' + U.cm(b.h) + ' cm', (p.x + q.x) / 2, q.y + 22, ETIQUETTE);
+    },
     // l'espace libre de chaque côté, jusqu'aux coins du mur
     opening(sel) {
       const o = M.openingById(sel.id), w = o && M.wallById(o.wall), j = w && M.derived.joints.get(w.id);
@@ -177,9 +190,19 @@
       ctx.fill();
     }
   }
+  // cadre de sélection qu'on tire
+  function drawCadre({ a, b }) {
+    const p = toS(a), q = toS(b), x = Math.min(p.x, q.x), y = Math.min(p.y, q.y), w = Math.abs(p.x - q.x), h = Math.abs(p.y - q.y);
+    ctx.fillStyle = 'rgba(14,143,126,0.10)';
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = ACCENT;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x, y, w, h);
+  }
   function drawTool() {
     const { ghost, dropGhost, calib } = etat;
     drawGuides();
+    if (etat.drag && etat.drag.type === 'cadre') drawCadre(etat.drag);
     if (E.tool === 'wall' && mouse.inside) drawWallTool();
     if (E.tool === 'room' && mouse.inside) drawRoomTool();
     if (ghost && OPEN_TOOLS[E.tool]) drawOpening({ pos: ghost.pos, w: ghost.w, kind: ghost.kind, hinge: 'a', swing: ghost.swing }, ghost.wall, false, true);

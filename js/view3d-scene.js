@@ -173,6 +173,15 @@
       etat.helper = new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(f.w + 0.03, h + 0.03, f.d + 0.03)), etat.lineMat);
       etat.helper.position.y = h / 2;
       parent = c.group;
+    } else if (sel.kind === 'multi') {
+      for (const f of M.selFurn()) {
+        const cs = M.furnCorners(f), y0 = f.elev || 0, at = (i, y) => new T.Vector3(cs[i % 4].x, y, cs[i % 4].y);
+        for (let i = 0; i < 4; i++) {
+          seg(at(i, y0 + 0.01), at(i + 1, y0 + 0.01));
+          seg(at(i, y0 + f.h), at(i + 1, y0 + f.h));
+          seg(at(i, y0 + 0.01), at(i, y0 + f.h));
+        }
+      }
     } else if (sel.kind === 'wall') {
       const w = M.wallById(sel.id), j = M.derived.joints.get(sel.id);
       if (!w || !j) return;

@@ -138,6 +138,12 @@
         UI.pdfDialog();
         return;
       }
+      if (mod && 'acxvg'.includes(k)) {
+        // un texte sélectionné dans la page se copie normalement
+        if (k === 'c' && String(window.getSelection())) return;
+        if (E.handleCtrl(k, e.shiftKey)) e.preventDefault();
+        return;
+      }
       if (mod && k === 'd') {
         e.preventDefault();
         M.duplicateSel();

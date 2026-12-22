@@ -65,7 +65,7 @@ async function clic(p, fois) {
 }
 const doubleClic = (p) => clic(p, 2);
 const bouger = (p) => souris('mouseMoved', p, { button: 'none' });
-const TOUCHES = { Enter: 13, Escape: 27, Backspace: 8 };
+const TOUCHES = { Enter: 13, Escape: 27, Backspace: 8, Delete: 46 };
 async function touche(key, mod) {
   const car = key.length === 1, code = car ? (/\d/.test(key) ? 'Digit' + key : 'Key' + key.toUpperCase()) : key;
   const base = { key, code, windowsVirtualKeyCode: TOUCHES[key] || key.toUpperCase().charCodeAt(0), modifiers: mod || 0 };
@@ -219,6 +219,49 @@ const ESSAIS = [
     egal(await lire(`document.querySelectorAll('.help-keys kbd').length > 15 && document.querySelector('.dialog h2').textContent`), 'Aide et raccourcis', 'fenêtre ouverte');
     await touche('Escape');
     egal(await lire('S3D.UI.modalOpen()'), false, 'fenêtre après Échap');
+  }],
+  ['déplacer, grouper et copier plusieurs meubles', async () => {
+    await lire(`(() => { const M = S3D.Model; M.load(M.blank()); Object.assign(S3D.Editor.view, { scale: 80, ox: 150, oy: 120 }); for (const x of [1, 2, 3]) M.addFurniture('pouf', x, 1); M.commit(); })()`);
+    await clic(await bouton('Plan 2D'));
+    await lire('Object.assign(S3D.Editor.view, { scale: 80, ox: 150, oy: 120 })');
+    const x = () => lire('S3D.Model.furniture.map((f) => [f.x, f.y])'), n = () => lire('S3D.Model.selFurn().length');
+    const glisser = async (a, b, mod) => {
+      const [p, q] = [await ecran(a), await ecran(b)], m = { modifiers: mod || 0 };
+      await bouger(p);
+      await souris('mousePressed', p, { clickCount: 1, ...m });
+      for (const t of [0.3, 0.7, 1]) await souris('mouseMoved', { x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t }, { buttons: 1, ...m });
+      await souris('mouseReleased', q, { clickCount: 1, ...m });
+      await sleep(60);
+    };
+    const MAJ = 8;
+    // un cadre autour des deux premiers, puis Maj + clic sur le troisième, deux fois
+    await glisser({ x: 0.4, y: 0.4 }, { x: 2.4, y: 1.6 }, MAJ);
+    egal(await n(), 2, 'meubles dans le cadre');
+    const p3 = await ecran({ x: 3, y: 1 });
+    for (const attendu of [3, 2]) {
+      await souris('mousePressed', p3, { clickCount: 1, modifiers: MAJ });
+      await souris('mouseReleased', p3, { clickCount: 1, modifiers: MAJ });
+      egal(await n(), attendu, 'meubles après Maj + clic');
+    }
+    await glisser({ x: 1, y: 1 }, { x: 1.5, y: 2 });
+    egal(await x(), [[1.5, 2], [2.5, 2], [3, 1]], 'places après le glisser');
+    // groupés, un clic les prend tous les deux, un double-clic un seul
+    await touche('g', CTRL);
+    await touche('Escape');
+    await clic(await ecran({ x: 2.5, y: 2 }));
+    egal(await n(), 2, 'meubles après un clic sur le groupe');
+    await sleep(500);
+    await doubleClic(await ecran({ x: 2.5, y: 2 }));
+    egal(await n(), 1, 'meubles après un double-clic');
+    await clic(await bouton('Prendre tout le groupe'));
+    await touche('c', CTRL);
+    await bouger(await ecran({ x: 4, y: 4 }));
+    await touche('v', CTRL);
+    egal((await x()).slice(3), [[3.5, 4], [4.5, 4]], 'places de la copie');
+    await touche('a', CTRL);
+    egal([await n(), await lire('String(getSelection())')], [5, ''], 'tout sélectionner');
+    await touche('Delete');
+    egal(await x(), [], 'meubles après Suppr');
   }],
   ['garder le plan entier quand son volet rétrécit', async () => {
     await lire('S3D.sample()');

@@ -140,5 +140,5 @@
     return out;
   }
 
-  Object.assign(E.base, { snapPoint, snapRoomCorner, sortedFurniture, hitTest, furnHandles });
+  Object.assign(E.base, { snapPoint, snapRoomCorner, surGrille, sortedFurniture, hitTest, furnHandles });
 })();

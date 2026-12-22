@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, M = S3D.Model, E = S3D.Editor;
-  const { OPEN_TOOLS, canvas, etat, view, mouse, keys, toS, toW, cancelTool, snapPoint, snapRoomCorner, hitTest, furnHandles } = E.base;
+  const { OPEN_TOOLS, canvas, etat, view, mouse, keys, toS, toW, cancelTool, snapPoint, snapRoomCorner, surGrille, hitTest, furnHandles } = E.base;
   const { wallSnap, wallClick, wallKey, endDraft, finishRoom, updateGhost, openingClick, calibClick, closeDimInput, editDim, mesureBouge, mesureClic } = E.base;
 
   E.base.ecouter = function () {
@@ -54,7 +54,7 @@
       return;
     }
     if (e.button !== 0) return;
-    if (E.tool === 'select') selectDown(p);
+    if (E.tool === 'select') selectDown(p, e.shiftKey || e.ctrlKey || e.metaKey);
     else if (E.tool === 'wall') wallClick(p);
     else if (E.tool === 'room') {
       if (etat.roomDraft && etat.roomDraft.click) finishRoom();
@@ -69,14 +69,23 @@
   }
 
   // ------------------------------------------------------------------ sélection : ce que l'on commence à glisser
-  function selectDown(p) {
-    const base = { moved: false, sx: mouse.sx, sy: mouse.sy }, poignee = poigneeSous(M.sel);
+  function selectDown(p, ajouter) {
+    const base = { moved: false, sx: mouse.sx, sy: mouse.sy };
+    if (ajouter) {
+      const hit = hitTest(p);
+      if (hit && hit.kind === 'furniture') M.toggleFurn(hit.id);
+      else etat.drag = Object.assign(base, { type: 'cadre', a: p, b: p, avant: M.selFurn().map((f) => f.id) });
+      return;
+    }
+    const poignee = poigneeSous(M.sel);
     if (poignee) {
       etat.drag = Object.assign(base, poignee);
       return;
     }
     const hit = hitTest(p);
-    M.select(hit);
+    // un meuble déjà sélectionné garde la sélection entière, pour la déplacer ; sinon son groupe vient avec lui
+    if (!hit || hit.kind !== 'furniture') M.select(hit);
+    else if (!M.selFurn().some((f) => f.id === hit.id)) M.selectFurn(M.groupe(hit.id));
     if (!hit || hit.kind === 'room') startPan();
     else etat.drag = Object.assign(base, SAISIR[hit.kind](hit.id, p));
   }
@@ -95,7 +104,7 @@
     return { type: 'resize', id: m.id, hx: h.sx, hy: h.sy, fix, w0: m.w, d0: m.d, h0: m.h };
   }
   const SAISIR = {
-    furniture: (id, p) => ({ type: 'furn', id, off: U.sub(M.furnById(id), p) }),
+    furniture: (id, p) => ({ type: 'furn', id, prise: M.prendre(M.furnById(id), p) }),
     opening: (id) => ({ type: 'opening', id }),
     wall: (id, p) => {
       const w = M.wallById(id), j = M.derived.joints.get(w.id);
@@ -122,12 +131,7 @@
       }
     },
     furn(drag, p) {
-      const m = M.furnById(drag.id);
-      if (!m) return;
-      const q = U.add(p, drag.off), s = M.snapFurniture(m, q.x, q.y, { tol: Math.min(0.15, 12 / view.scale), free: keys.alt });
-      m.x = U.r3(s.x);
-      m.y = U.r3(s.y);
-      if (s.rot != null) m.rot = s.rot;
+      M.tirer(drag.prise, p, { tol: Math.min(0.15, 12 / view.scale), free: keys.alt });
     },
     rotate(drag, p) {
       const m = M.furnById(drag.id);
@@ -181,6 +185,11 @@
       }
       if (!etat.drag.moved && Math.hypot(mouse.sx - etat.drag.sx, mouse.sy - etat.drag.sy) < 4) return;
       etat.drag.moved = true;
+      if (etat.drag.type === 'cadre') {
+        etat.drag.b = p;
+        E.requestDraw();
+        return;
+      }
       const st = M.state.settings;
       GLISSER[etat.drag.type](etat.drag, p, st.snap && !keys.alt ? st.grid : 0);
       M.touch();
@@ -210,7 +219,10 @@
       etat.drag = null;
       etat.snapInfo = null;
       canvas.style.cursor = E.tool === 'select' ? 'default' : 'crosshair';
-      if (d.type !== 'pan' && d.moved) M.commit();
+      if (d.type === 'cadre') {
+        if (d.moved) M.selectFurn(d.avant.concat(M.furnInRect(d.a, d.b)));
+      } else if (d.type !== 'pan' && d.moved) M.commit();
+      else if (d.type === 'furn' && M.sel && M.sel.kind === 'multi') M.selectFurn(M.groupe(d.id)); // simple clic dans une sélection : ne garde que lui
     }
     E.requestDraw();
   }
@@ -230,12 +242,14 @@
     const mur = !hit && M.nearestWall(mouse.w, 0.5);
     // un nœud entre deux murs alignés : le double-clic le retire
     const noeud = !hit && M.walls.flatMap((w) => [w.a, w.b]).find((q) => U.dist(q, mouse.w) <= 8 / view.scale && M.joinable(q));
+    const sous = hitTest(mouse.w), meuble = sous && sous.kind === 'furniture' ? sous : null;
     if (hit) editDim(hit);
     else if (noeud) {
       M.joinAt(noeud);
       M.commit();
       E.requestDraw();
-    } else if (mur && Math.abs(U.cross(U.sub(mouse.w, mur.a), M.wallDir(mur))) <= mur.t / 2 + 4 / view.scale && M.splitWall(mur, mouse.w)) {
+    } else if (meuble && M.groupe(meuble.id).length > 1) M.select(meuble); // dans un groupe : ce meuble seul
+    else if (mur && Math.abs(U.cross(U.sub(mouse.w, mur.a), M.wallDir(mur))) <= mur.t / 2 + 4 / view.scale && M.splitWall(mur, mouse.w)) {
       // double-clic sur un mur : un nœud à cet endroit, qu'on peut ensuite glisser
       M.commit();
       E.requestDraw();
@@ -284,17 +298,14 @@
       return true;
     }
     if (k === 'Delete' || k === 'Backspace') return M.removeSel();
-    const sel = M.sel, f = sel && sel.kind === 'furniture' ? M.furnById(sel.id) : null;
-    if ((k === 'r' || k === 'R') && f && !e.ctrlKey && !e.metaKey) {
-      f.rot = (((f.rot + (e.shiftKey ? -90 : 90)) % 360) + 360) % 360;
-      M.commit();
+    const n = M.selFurn().length;
+    if ((k === 'r' || k === 'R') && n && !e.ctrlKey && !e.metaKey) {
+      M.rotateSel(e.shiftKey ? -90 : 90);
       return true;
     }
-    if (f && k.startsWith('Arrow')) {
+    if (n && k.startsWith('Arrow')) {
       const st = M.state.settings, s = (st.snap ? st.grid : 0.01) * (e.shiftKey ? 10 : 1);
-      f.x = U.r3(f.x + (k === 'ArrowLeft' ? -s : k === 'ArrowRight' ? s : 0));
-      f.y = U.r3(f.y + (k === 'ArrowUp' ? -s : k === 'ArrowDown' ? s : 0));
-      M.commit();
+      M.moveSel(k === 'ArrowLeft' ? -s : k === 'ArrowRight' ? s : 0, k === 'ArrowUp' ? -s : k === 'ArrowDown' ? s : 0);
       e.preventDefault();
       return true;
     }
@@ -306,6 +317,23 @@
       }
     }
     return false;
+  };
+  // Ctrl + lettre sur les meubles ; vrai si la touche a servi
+  E.handleCtrl = function (k, maj) {
+    const plusieurs = (n) => n + (n > 1 ? ' meubles' : ' meuble');
+    if (k === 'a') M.selectAll();
+    else if (k === 'c' || k === 'x') {
+      const n = M.copySel();
+      if (!n) return false;
+      if (k === 'x') M.removeSel();
+      S3D.UI.toast(plusieurs(n) + (k === 'x' ? (n > 1 ? ' coupés' : ' coupé') : n > 1 ? ' copiés' : ' copié') + '. Ctrl+V pour coller.');
+    } else if (k === 'v') {
+      if (!M.paste(mouse.inside ? surGrille(mouse.w) : null)) return false;
+    } else if (k === 'g') {
+      if (maj ? M.degrouper() : M.grouper()) S3D.UI.toast(maj ? 'Groupe défait' : 'Groupe créé. Double-cliquez un meuble pour le prendre seul.');
+      else S3D.UI.toast(maj ? 'Aucun groupe dans la sélection' : 'Sélectionnez au moins deux meubles (Maj + clic)');
+    } else return false;
+    return true;
   };
   E.handleKeyUp = function (e) {
     if (e.key === ' ') keys.space = false;
