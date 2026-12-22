@@ -1,14 +1,16 @@
 # Maquetto
 
-Un logiciel pour Windows et Mac, pour dessiner son logement en 2D, le visiter en 3D et essayer des meubles à la bonne taille.
+Dessinez votre logement en 2D, visitez-le en 3D et essayez des meubles à la bonne taille. Pour Windows et Mac.
 
 **[Télécharger pour Windows](https://github.com/Wicaonith/maquetto/releases/latest/download/Maquetto.exe)** (105 Mo) ·
-**[Télécharger pour Mac](https://github.com/Wicaonith/maquetto/releases/latest/download/Maquetto-mac.zip)** ·
+**[Télécharger pour Mac](https://github.com/Wicaonith/maquetto/releases/latest/download/Maquetto-mac.zip)** (220 Mo) ·
 [toutes les versions](https://github.com/Wicaonith/maquetto/releases)
 
 ![Le plan 2D et la maquette 3D de l'appartement d'exemple](docs/apercu.png)
 
-Le programme n'est pas signé.
+## Installer
+
+Le programme n'est pas signé : Windows et macOS demandent une confirmation au premier lancement.
 
 - Windows : double-cliquez sur `Maquetto.exe`, sans installation. Le démarrage prend une dizaine de secondes. Si Windows bloque le premier
   lancement, cliquez « Informations complémentaires », puis « Exécuter quand même ».
@@ -18,7 +20,7 @@ Le programme n'est pas signé.
 
 ## Fonctions
 
-- Murs, pièces, portes, fenêtres et baies vitrées, sur plusieurs étages. On tape les cotes au clavier.
+- Murs, pièces, portes, fenêtres et baies vitrées, sur plusieurs étages. On tape les cotes au clavier, d'axe en axe ou de mur à mur.
 - Mesure d'une distance en deux clics, et alerte quand deux meubles se chevauchent ou entrent dans un mur.
 - Vue 3D de l'extérieur ou visite à pied.
 - Peinture des murs et du plafond, y compris sur une partie de mur (soubassement, bande, diagonale…).
@@ -32,47 +34,52 @@ Vérifiez-les avant d'acheter. Maquetto n'est lié à aucune de ces marques.
 
 ## Données
 
-Les plans et les meubles restent sur l'ordinateur, dans `%APPDATA%\Maquetto` (Windows) ou `~/Library/Application Support/Maquetto` (Mac). Pour changer de PC, enregistrez votre plan et exportez
-« Mes meubles ».
+Les plans et les meubles restent sur l'ordinateur, dans `%APPDATA%\Maquetto` (Windows) ou
+`~/Library/Application Support/Maquetto` (Mac). Pour changer d'ordinateur, enregistrez votre plan et exportez « Mes meubles ».
 
 L'import par photo envoie l'image et vos indications à l'API Claude, avec votre clé. Anthropic vous facture chaque analyse. La clé est
 chiffrée par le système (Windows, ou le trousseau du Mac).
 
 ## Développement
 
-Il faut Node.js 24.
+Il faut Node.js 24. On peut aussi ouvrir `index.html` dans un navigateur, sans rien installer.
 
 ```bash
 npm install
 npm run app          # ouvre l'application
 npm run lint         # vérifie le code (ESLint)
-npm test             # tests, avec un seuil de couverture
-npm run interface    # clics et saisies dans Chrome ou Edge sans fenêtre
-npm run three        # refait vendor/three.bundle.js, après un changement de version de three dans package.json
-npm run portable     # fabrique dist/Maquetto.exe
-npm run essai        # ouvre dist/Maquetto.exe et le vérifie
-npm run mac          # fabrique dist/Maquetto-mac.zip (sur un Mac)
+npm test             # teste les calculs, avec un seuil de couverture
+npm run interface    # clique et tape dans Chrome ou Edge, sans fenêtre
 ```
 
-On peut aussi ouvrir `index.html` dans un navigateur. Sur GitHub, ESLint, les tests et l'essai de l'interface tournent à chaque envoi sur master.
+GitHub lance ces trois vérifications à chaque envoi sur `master`.
+
+Le format des plans, le rôle de chaque fichier et la façon d'ajouter un meuble ou un réglage sont dans
+**[Comment Maquetto est fait](docs/architecture.md)**.
 
 | Dossier | Contenu |
 | --- | --- |
-| `js/` | Plan 2D, vue 3D, catalogue et interface |
+| `js/`, `css/` | Plan 2D, vue 3D, catalogue et interface |
 | `app/` | Application de bureau (Electron) |
 | `lib/` | Appel à Claude, commun à l'application et au serveur |
-| `test/` | Tests |
-| `tools/` | Essais de l'application et de l'interface, notes de version, serveur local |
+| `test/` | Tests des calculs |
+| `tools/` | Essais de l'application et de l'interface, notes de version, serveur local, recette de three.js |
 | `vendor/` | [three.js](https://threejs.org), sous licence MIT |
 
-Dans `js/`, les fichiers `editor2d*.js` sont le plan 2D, `ui-*.js` les panneaux et les fenêtres, `formes-*.js` les dessins 3D des meubles et
-`cat-*.js` les listes de modèles. `reglages.js` contient ce que partagent les meubles réglables. L'ordre de chargement est dans `index.html`.
+Autres commandes :
+
+```bash
+npm run portable     # fabrique dist/Maquetto.exe
+npm run essai        # ouvre dist/Maquetto.exe et le vérifie
+npm run mac          # fabrique dist/Maquetto-mac.zip (sur un Mac)
+npm run three        # refait vendor/three.bundle.js, après un changement de version de three dans package.json
+```
 
 ### Publier une version
 
-Sur GitHub, *Actions → release → Run workflow*, puis choisir correctif, mineure ou majeure. Le workflow fabrique `Maquetto.exe` et `Maquetto-mac.zip`, les essaie,
-pose le tag et publie la version. Les notes reprennent les commits `feat`, `fix` et `perf`. « Essai à blanc » fait tout sauf publier. Ne pas
-changer la version de `package.json` à la main.
+Sur GitHub, *Actions → release → Run workflow*, puis choisir correctif, mineure ou majeure. Le workflow fabrique
+`Maquetto.exe` et `Maquetto-mac.zip`, les essaie, pose le tag et publie la version. Les notes reprennent les commits `feat`, `fix` et
+`perf`. « Essai à blanc » fait tout sauf publier. Ne pas changer la version de `package.json` à la main.
 
 ### Mettre en ligne
 
