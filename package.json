@@ -31,6 +31,7 @@
       "favicon.png",
       "css/**",
       "js/**",
+      "!js/cle-protegee.js",
       "vendor/**",
       "app/**",
       "lib/**",
