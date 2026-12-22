@@ -16,6 +16,8 @@ const dansLaPage = async () => {
   const verifie = (ok, quoi) => ok || r.ennuis.push(quoi);
   verifie(S.View3D.ok, 'la vue 3D ne démarre pas');
   verifie(typeof window.require === 'undefined', 'la page a accès à Node');
+  const gl = document.createElement('canvas').getContext('webgl2'), info = gl && gl.getExtension('WEBGL_debug_renderer_info');
+  r.rendu = gl ? gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER) : 'aucun';
   const modeles = C.list().concat(C.retires());
   verifie(modeles.length > 100, 'le catalogue est vide ou incomplet');
   for (const d of modeles) {
@@ -63,8 +65,9 @@ async function essai() {
   await new Promise((r) => service.listen(API, '127.0.0.1', r));
   const env = Object.assign({}, process.env, { ANTHROPIC_BASE_URL: 'http://127.0.0.1:' + API, MAQUETTO_COPIES: path.join(data, 'copies') });
   delete env.ELECTRON_RUN_AS_NODE;
-  // swiftshader : la 3D se dessine sans carte graphique, comme sur les machines de GitHub
-  const t0 = Date.now(), app = spawn(exe, ['--user-data-dir=' + data, '--remote-debugging-port=' + PORT, '--enable-unsafe-swiftshader'], { env });
+  // swiftshader : la 3D se dessine sans carte graphique, comme sur les machines de GitHub. Sur leurs Mac Intel, il faut l'imposer
+  const logiciel = process.platform === 'darwin' && process.arch === 'x64' ? ['--use-angle=swiftshader'] : [];
+  const t0 = Date.now(), app = spawn(exe, ['--user-data-dir=' + data, '--remote-debugging-port=' + PORT, '--enable-unsafe-swiftshader', ...logiciel], { env });
   const fini = new Promise((r) => app.on('exit', r));
   const lire = (p) => fetch('http://127.0.0.1:' + PORT + p).then((r) => r.json()).catch(() => null);
   try {
@@ -82,6 +85,7 @@ async function essai() {
     ]);
     const r = m.result && m.result.result && m.result.result.value;
     if (!r) throw new Error('erreur dans la page : ' + JSON.stringify(m.result && m.result.exceptionDetails));
+    console.log('Rendu 3D : ' + r.rendu);
     if (r.ennuis.length) throw new Error(r.ennuis.join('\n  '));
     console.log(r.modeles + ' meubles construits, plan rouvert, import par photo simulé, copie automatique écrite : tout va bien');
     cdp((await lire('/json/version')).webSocketDebuggerUrl, 'Browser.close').catch(() => {});
