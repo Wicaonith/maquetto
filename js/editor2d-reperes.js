@@ -121,7 +121,7 @@
     handle(a, true);
     if (len <= 0.02) return;
     const d = U.norm(U.sub(snapInfo, draft.from)), n = U.perp(d), m = { x: (a.x + p.x) / 2, y: (a.y + p.y) / 2 }, off = t * 0.5 + 16;
-    const txt = typed ? typed + (/[.,]/.test(typed) ? ' m ⏎' : ' cm ⏎') : U.fmtM(len);
+    const txt = typed ? typed + (/[.,]/.test(typed) ? ' m' : ' cm') + (M.state.settings.wallLength === 'interieur' ? ' intérieur' : '') + ' ⏎' : U.fmtM(len);
     tag(txt, m.x + n.x * off, m.y + n.y * off, { ...ETIQUETTE, angle: readable(Math.atan2(d.y, d.x)) });
   }
   function drawRoomTool() {

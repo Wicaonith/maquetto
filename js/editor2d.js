@@ -122,6 +122,7 @@
     etat.snapInfo = null;
   }
   E.setTool = function (t) {
+    if (etat.draft) E.base.finirTrace();
     cancelTool();
     E.tool = t;
     if (t === 'calib') etat.calib = { pts: [] };
@@ -132,7 +133,7 @@
   E.hint = function () {
     switch (E.tool) {
       case 'wall':
-        return etat.draft ? 'Cliquez le point suivant, ou tapez une longueur en cm puis Entrée. Double-clic ou Échap pour terminer.' : 'Cliquez pour commencer un mur';
+        return etat.draft ? 'Cliquez le point suivant, ou tapez une longueur ' + (M.state.settings.wallLength === 'interieur' ? 'intérieure ' : '') + 'en cm puis Entrée. Double-clic ou Échap pour terminer.' : 'Cliquez pour commencer un mur';
       case 'room':
         return 'Glissez pour tracer la pièce (dimensions intérieures)';
       case 'door': case 'window': case 'bay': case 'passage':

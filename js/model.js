@@ -24,7 +24,7 @@
   M.DEFAULT_ROOM = { name: '', floor: 'parquet', floorColor: '#c49a6c', floorRot: false };
 
   const newLevel = (name, height) => ({ id: U.uid(), name, height, walls: [], openings: [], furniture: [], rooms: [] });
-  const defSettings = () => ({ wallHeight: 2.5, wallThickness: 0.15, wallColor: '#f4f1ea', slab: 0.2, grid: 0.05, snap: true, showDims: true });
+  const defSettings = () => ({ wallHeight: 2.5, wallThickness: 0.15, wallLength: 'axe', wallColor: '#f4f1ea', slab: 0.2, grid: 0.05, snap: true, showDims: true });
   M.blank = () => ({ app: 'simu3d', version: 1, name: 'Mon appartement', settings: defSettings(), levels: [newLevel('Rez-de-chaussée', 2.5)], cur: 0, custom: [] });
 
   M.state = M.blank();
@@ -926,6 +926,19 @@
     const L = M.wallLen(w), pr = U.projSeg(p, w.a, w.b);
     if (pr.t * L < 0.05 || (1 - pr.t) * L < 0.05) return null;
     return couper(M.level, w, { x: U.r3(pr.pt.x), y: U.r3(pr.pt.y) });
+  };
+  /**
+   * Bout de mur que rien ne touche : le recule de delta vers l'autre bout.
+   * Sert au tracé en cote intérieure, qui compte d'avance un mur voisin à chaque bout.
+   * @returns {boolean} faux si un autre mur touche ce point
+   */
+  M.trimFreeEnd = function (p, delta) {
+    const k = U.key(p), touche = M.walls.filter((w) => U.projSeg(p, w.a, w.b).d < 0.002), w = touche[0];
+    if (touche.length !== 1 || (U.key(w.a) !== k && U.key(w.b) !== k)) return false;
+    const bout = U.key(w.a) === k ? 'a' : 'b', d = U.mul(M.wallDir(w), bout === 'a' ? delta : -delta);
+    w[bout] = { x: U.r3(w[bout].x + d.x), y: U.r3(w[bout].y + d.y) };
+    if (bout === 'a') for (const o of M.openings) if (o.wall === w.id) o.pos = U.r3(o.pos - delta);
+    return true;
   };
   // retourne un mur bout pour bout ; ses faces, ses ouvertures et leurs gonds restent où ils sont
   function retourner(w) {

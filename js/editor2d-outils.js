@@ -20,7 +20,9 @@
   function wallSnap(p) {
     const s = snapPoint(p, { from: etat.draft && etat.draft.from });
     if (etat.draft && etat.typed) {
-      const len = typedLength();
+      let len = typedLength();
+      // cote intérieure : le mur va d'axe en axe, un voisin est compté à chaque bout (un bout resté libre est repris à la fin du tracé)
+      if (len > 0 && interieur()) len += (etat.draft.t0 + M.state.settings.wallThickness) / 2;
       if (len > 0) {
         const d = U.norm(U.sub(s, etat.draft.from));
         if (U.dist(s, etat.draft.from) < 1e-6) return s;
@@ -29,6 +31,7 @@
     }
     return s;
   }
+  const interieur = () => M.state.settings.wallLength === 'interieur';
   function typedLength() {
     if (!etat.typed) return 0;
     const v = parseFloat(etat.typed.replace(',', '.'));
@@ -38,7 +41,9 @@
   function wallClick(p) {
     const s = wallSnap(p);
     if (!etat.draft) {
-      etat.draft = { from: { x: s.x, y: s.y } };
+      // t0 : épaisseur du mur où le tracé commence, sinon celle des nouveaux murs
+      const t = M.state.settings.wallThickness, w = s.wall || (s.node && M.walls.find((x) => U.projSeg(s, x.a, x.b).d < 0.002));
+      etat.draft = { from: { x: s.x, y: s.y }, t0: w && w.t ? w.t : t, debut: null, fin: null };
       etat.typed = '';
       M.emit('tool');
       return;
@@ -51,14 +56,26 @@
       return;
     }
     M.addWall(etat.draft.from, s);
-    const closing = s.node || s.wall;
-    etat.draft.from = { x: U.r3(s.x), y: U.r3(s.y) };
+    const closing = s.node || s.wall, d = etat.draft, coteInt = !!s.typed && interieur();
+    // bouts posés en cote intérieure : le premier départ et la dernière arrivée, à reprendre s'ils restent libres
+    if (d.debut === null) d.debut = coteInt ? { x: U.r3(d.from.x), y: U.r3(d.from.y) } : false;
+    d.fin = coteInt ? { x: U.r3(s.x), y: U.r3(s.y) } : null;
+    d.t0 = M.state.settings.wallThickness;
+    d.from = { x: U.r3(s.x), y: U.r3(s.y) };
     etat.typed = '';
     M.commit();
     if (closing) endDraft();
     else etat.snapInfo = wallSnap(mouse.w);
   }
+  // fin du tracé : un bout tapé en cote intérieure que rien ne touche perd la moitié d'épaisseur comptée pour un voisin
+  function finirTrace() {
+    const d = etat.draft, t = M.state.settings.wallThickness;
+    if (!d) return;
+    const a = d.debut && M.trimFreeEnd(d.debut, t / 2), b = d.fin && M.trimFreeEnd(d.fin, t / 2);
+    if (a || b) M.commit();
+  }
   function endDraft() {
+    finirTrace();
     etat.draft = null;
     etat.typed = '';
     etat.snapInfo = null;
@@ -199,5 +216,5 @@
     inp.addEventListener('blur', closeDimInput);
   }
 
-  Object.assign(E.base, { wallSnap, wallClick, wallKey, endDraft, finishRoom, updateGhost, openingClick, calibClick, closeDimInput, editDim });
+  Object.assign(E.base, { wallSnap, wallClick, wallKey, endDraft, finirTrace, finishRoom, updateGhost, openingClick, calibClick, closeDimInput, editDim });
 })();

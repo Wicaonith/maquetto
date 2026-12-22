@@ -38,6 +38,9 @@
     num('Épaisseur', () => cm(st().wallThickness), (v) => {
       st().wallThickness = v / 100;
     }, { min: 2, max: 80 });
+    select('Longueur tapée', [['axe', 'Axe du mur'], ['interieur', 'Intérieure, de mur à mur']], () => st().wallLength, (v) => {
+      st().wallLength = v;
+    });
     color('Peinture par défaut', () => st().wallColor, (c) => {
       st().wallColor = c;
     }, WALL_COLORS.slice(0, 12), { noLive: true });

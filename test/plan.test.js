@@ -608,3 +608,15 @@ test('un nœud ne se retire qu’entre deux murs alignés et pareils', () => {
   M.commit();
   for (const p of [[2, 0], [2, 4], [2, 6], [2, 8], [7, 0], [0, 0]]) assert.equal(M.joinAt({ x: p[0], y: p[1] }), null, p.join());
 });
+
+test('un bout libre recule, un bout relié ne bouge pas', () => {
+  const g = M.addWall({ x: 0, y: 0 }, { x: 0, y: 3 }, { t: 0.2 }), f = M.addWall({ x: 0, y: 3 }, { x: 4, y: 3 }, { t: 0.2 });
+  const o = M.addOpening(g, 'window', 1);
+  M.commit();
+  assert.equal(M.trimFreeEnd({ x: 0, y: 3 }, 0.1), false);
+  assert.equal(M.trimFreeEnd({ x: 2, y: 3 }, 0.1), false); // au milieu d'un mur
+  assert.equal(M.trimFreeEnd({ x: 9, y: 9 }, 0.1), false);
+  assert.equal(M.trimFreeEnd({ x: 0, y: 0 }, 0.1), true);
+  assert.equal(M.trimFreeEnd({ x: 4, y: 3 }, 0.1), true);
+  assert.deepEqual([g.a, f.b, o.pos], [{ x: 0, y: 0.1 }, { x: 3.9, y: 3 }, 0.9]);
+});

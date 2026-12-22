@@ -271,6 +271,7 @@
     if (E.tool === 'wall' && etat.draft && wallKey(k)) return true;
     if (k === 'Escape') {
       if (etat.draft || etat.roomDraft || (etat.calib && etat.calib.pts.length)) {
+        if (etat.draft) endDraft();
         cancelTool();
         if (E.tool === 'calib') E.setTool('select');
         M.emit('tool');
