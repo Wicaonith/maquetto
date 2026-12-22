@@ -178,7 +178,7 @@
   }
   function editDim(hit) {
     closeDimInput();
-    const cur = hit.run ? hit.run.len : M.wallLen(hit.wall);
+    const cur = hit.run.len;
     const inp = U.el('input', { class: 'dim-input', type: 'text', value: String(U.cm(cur)).replace('.', ','), title: 'Longueur en cm' });
     inp.style.left = hit.cx + 'px';
     inp.style.top = hit.cy + 'px';
@@ -193,8 +193,7 @@
       const v = parseFloat(inp.value.replace(',', '.'));
       closeDimInput();
       if (!(v >= 5 && v < 20000)) return;
-      if (hit.run) M.setRunLength(hit.run, v / 100);
-      else M.setWallLength(hit.wall, v / 100);
+      M.setRunLength(hit.run, v / 100);
       M.commit();
     });
     inp.addEventListener('blur', closeDimInput);

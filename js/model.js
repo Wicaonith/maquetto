@@ -886,6 +886,36 @@
     const d = M.wallDir(w);
     return r.runs.find((run) => run.wallIds.includes(wallId) && U.dot(run.dir, d) * sensDe(side) > 0) || null;
   };
+  /**
+   * Côté d'un mur qui ne ferme pas de pièce, de face à face, le long des murs alignés qui le prolongent (un U ouvert, une niche…).
+   * Même forme qu'un côté de pièce : M.setRunLength le change.
+   * @param {string} wallId @param {string} side 'L' ou 'R', vu depuis le bout « a » du mur
+   * @returns {?{len: number, dir: Object, n: Object, p0: Object, p1: Object, kStart: string, kEnd: string, wallIds: string[]}}
+   */
+  M.faceRun = function (wallId, side) {
+    const w = M.wallById(wallId), d = M.derived, j0 = w && d.joints.get(wallId);
+    if (!j0) return null;
+    const dir = j0.d, file = [w];
+    // un nœud où ne passent que deux murs alignés, sans pièce, prolonge la file
+    const suivant = (cur, k) => {
+      const autres = M.walls.filter((o) => o !== cur && (U.key(o.a) === k || U.key(o.b) === k));
+      const o = autres[0];
+      return autres.length === 1 && d.joints.has(o.id) && !d.wallRooms.has(o.id) && !file.includes(o) && Math.abs(U.cross(M.wallDir(o), dir)) < 0.02 ? o : null;
+    };
+    const bout = (x, avant) => (U.dot(M.wallDir(x), dir) > 0 === avant ? 'b' : 'a');
+    for (let x = w, o; (o = suivant(x, U.key(x[bout(x, true)]))); x = o) file.push(o);
+    for (let x = w, o; (o = suivant(x, U.key(x[bout(x, false)]))); x = o) file.unshift(o);
+    // coin d'un bout de la file, du côté demandé
+    const coin = (x, avant) => {
+      const sens = U.dot(M.wallDir(x), dir) > 0;
+      return d.joints.get(x.id)[bout(x, avant) + (sens === (side === 'L') ? 'L' : 'R')];
+    };
+    const p0 = coin(file[0], false), p1 = coin(file[file.length - 1], true), n = side === 'L' ? j0.n : U.mul(j0.n, -1);
+    return {
+      len: U.dot(U.sub(p1, p0), dir), dir, n, p0, p1, wallIds: file.map((x) => x.id),
+      kStart: U.key(file[0][bout(file[0], false)]), kEnd: U.key(file[file.length - 1][bout(file[file.length - 1], true)]),
+    };
+  };
   // le pan de mur qu'on voit : le côté de pièce, prolongé au-dessus des murs bas (murets) qui butent dessus
   function wallPan(wallId, side, i) {
     const run = M.wallRun(wallId, side, i);

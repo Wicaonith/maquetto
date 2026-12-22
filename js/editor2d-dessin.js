@@ -229,12 +229,16 @@
         if (run.len * s < 38) continue;
         put(U.mid(run.p0, run.p1), run.n, Math.atan2(run.dir.y, run.dir.x), U.fmt(run.len, 2), { run });
       }
+    // murs qui ne ferment pas de pièce : la face la plus courte, celle de l'intérieur d'un U, de mur à mur
+    const vus = new Set();
     for (const w of M.walls) {
-      if (d.wallRooms.has(w.id)) continue;
-      const j = d.joints.get(w.id);
-      if (!j || j.L * s < 38) continue;
-      const off = (w.t / 2) * s;
-      put({ x: (w.a.x + w.b.x) / 2 + (j.n.x * off) / s, y: (w.a.y + w.b.y) / 2 + (j.n.y * off) / s }, j.n, Math.atan2(j.d.y, j.d.x), U.fmt(j.L, 2), { wall: w });
+      if (d.wallRooms.has(w.id) || vus.has(w.id)) continue;
+      const cotes = ['L', 'R'].map((side) => M.faceRun(w.id, side)).filter(Boolean);
+      if (!cotes.length) continue;
+      cotes[0].wallIds.forEach((id) => vus.add(id));
+      const run = cotes[1] && cotes[1].len < cotes[0].len - 0.0005 ? cotes[1] : cotes[0];
+      if (run.len * s < 38) continue;
+      put(U.mid(run.p0, run.p1), run.n, Math.atan2(run.dir.y, run.dir.x), U.fmt(run.len, 2), { run });
     }
   }
   function drawRoomLabels() {

@@ -504,3 +504,30 @@ test('l’ordre de tracé ne change pas la pièce à laquelle un îlot appartien
   M.commit();
   presque(M.roomAt({ x: 3, y: 3 }).area, 5.8 * 5.8 - 0.4);
 });
+
+// ------------------------------------------------------------------ murs ouverts et nœuds
+// un U ouvert vers le bas du plan : deux branches de 3 m d'axe, un fond de 4 m, murs de 20 cm
+function enU() {
+  const mur = (a, b) => M.addWall({ x: a[0], y: a[1] }, { x: b[0], y: b[1] }, { t: 0.2 });
+  const g = mur([0, 0], [0, 3]), f = mur([0, 3], [4, 3]), d = mur([4, 3], [4, 0]);
+  M.commit();
+  return { g, f, d };
+}
+
+test('un mur ouvert se mesure de face à face, comme au mètre ruban', () => {
+  const { g, f } = enU();
+  presque(M.faceRun(f.id, 'R').len, 3.8);
+  presque(M.faceRun(f.id, 'L').len, 4.2);
+  presque(M.faceRun(g.id, 'R').len, 2.9);
+  presque(M.faceRun(g.id, 'L').len, 3.1);
+  assert.equal(M.faceRun('inconnu', 'L'), null);
+});
+
+test('changer la cote intérieure d’un U déplace une branche', () => {
+  const { f, d } = enU();
+  M.setRunLength(M.faceRun(f.id, 'R'), 3.5);
+  M.commit();
+  presque(M.faceRun(f.id, 'R').len, 3.5);
+  presque(d.a.x, 3.7);
+  presque(d.b.x, 3.7);
+});

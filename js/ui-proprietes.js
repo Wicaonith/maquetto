@@ -133,8 +133,11 @@
   // --- mur
   function sideLabel(id, side) {
     const r = M.wallSideRoom(id, side);
-    if (!r) return 'Côté extérieur';
-    return 'Côté ' + ((r.seed && r.seed.name) || 'pièce de ' + U.fmtArea(r.area));
+    if (r) return 'Côté ' + ((r.seed && r.seed.name) || 'pièce de ' + U.fmtArea(r.area));
+    if (M.derived.wallRooms.has(id)) return 'Côté extérieur';
+    // mur sans pièce : le côté se nomme d'après le plan
+    const j = M.derived.joints.get(id), n = j ? (side === 'L' ? j.n : U.mul(j.n, -1)) : { x: 0, y: 0 };
+    return Math.abs(n.y) >= Math.abs(n.x) ? (n.y < 0 ? 'Côté haut' : 'Côté bas') : n.x < 0 ? 'Côté gauche' : 'Côté droit';
   }
   let wallEnd = 'end', wallEndFor = null; // bout qui bouge quand on saisit une longueur ('end' = droite / bas), choisi mur par mur
   function wallPanel(sel) {
@@ -147,13 +150,15 @@
     }
     const other = () => wallEnd === 'start';
     sect('Longueur');
+    // un mur sans pièce se mesure aussi de face à face, d'un coin à l'autre
+    const cote = (side) => M.wallRun(id, side) || (M.derived.wallRooms.has(id) ? null : M.faceRun(id, side));
     for (const side of ['L', 'R']) {
-      if (!M.wallRun(id, side)) continue;
+      if (!cote(side)) continue;
       num(sideLabel(id, side), () => {
-        const r = M.wallRun(id, side);
+        const r = cote(side);
         return r ? cm(r.len) : null;
       }, (v) => {
-        const r = M.wallRun(id, side);
+        const r = cote(side);
         if (r) M.setRunLength(r, v / 100, other());
       }, { min: 5, max: 9000 });
     }
