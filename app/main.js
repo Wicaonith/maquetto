@@ -1,4 +1,4 @@
-// Application de bureau (Electron) : ouvre la fenêtre, garde la clé Claude chiffrée par Windows et appelle Claude.
+// Application de bureau (Electron), pour Windows et Mac : ouvre la fenêtre, garde la clé Claude chiffrée par le système et appelle Claude.
 // La page est la même que dans un navigateur.
 'use strict';
 const { app, BrowserWindow, ipcMain, safeStorage, shell, Menu } = require('electron');
@@ -22,7 +22,7 @@ ipcMain.handle('cle:etat', async () => ({ has: !!(await readKey()) }));
 ipcMain.handle('cle:definir', async (ev, key) => {
   key = typeof key === 'string' ? key.trim() : '';
   if (!key || key.length > 400) throw new Error('Clé vide ou illisible.');
-  if (!(await safeStorage.isAsyncEncryptionAvailable())) throw new Error('Windows ne peut pas chiffrer la clé sur cet ordinateur.');
+  if (!(await safeStorage.isAsyncEncryptionAvailable())) throw new Error('Le système ne peut pas chiffrer la clé sur cet ordinateur.');
   fs.mkdirSync(path.dirname(keyFile()), { recursive: true });
   fs.writeFileSync(keyFile(), await safeStorage.encryptStringAsync(key));
   return true;
@@ -91,7 +91,8 @@ app.on('second-instance', () => {
 });
 
 app.whenReady().then(() => {
-  Menu.setApplicationMenu(null);
+  // pas de menu sous Windows ; sur Mac, il faut le menu Édition pour copier et coller dans les champs
+  Menu.setApplicationMenu(process.platform === 'darwin' ? Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }, { role: 'windowMenu' }]) : null);
   const win = createWindow();
   // essai automatique en développement uniquement : exécute un script dans la page, écrit son résultat, puis quitte
   if (!app.isPackaged && process.env.SIMU3D_ESSAI) win.webContents.once('did-finish-load', async () => {

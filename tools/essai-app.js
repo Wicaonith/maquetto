@@ -1,5 +1,6 @@
-// Ouvre un Maquetto.exe fabriqué et vérifie qu'il marche, avec un dossier de données jetable et un faux service Claude :
+// Ouvre un Maquetto fabriqué et vérifie qu'il marche, avec un dossier de données jetable et un faux service Claude :
 //   node tools/essai-app.js dist/Maquetto.exe
+//   node tools/essai-app.js dist/mac-universal/Maquetto.app/Contents/MacOS/Maquetto
 // Sort en erreur si quelque chose ne va pas : la pipeline ne publie alors rien.
 'use strict';
 const http = require('http'), fs = require('fs'), os = require('os'), path = require('path');
@@ -81,7 +82,10 @@ async function essai() {
     cdp((await lire('/json/version')).webSocketDebuggerUrl, 'Browser.close').catch(() => {});
     if ((await Promise.race([fini, sleep(15000).then(() => 'non')])) === 'non') throw new Error('l’application ne se ferme pas');
   } finally {
-    if (app.exitCode === null) spawnSync('taskkill', ['/pid', String(app.pid), '/t', '/f']);
+    if (app.exitCode === null) {
+      if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(app.pid), '/t', '/f']);
+      else app.kill('SIGKILL');
+    }
     service.close();
     try {
       fs.rmSync(data, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });

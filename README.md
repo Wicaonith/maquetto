@@ -1,14 +1,20 @@
 # Maquetto
 
-Un logiciel Windows pour dessiner son logement en 2D, le visiter en 3D et essayer des meubles à la bonne taille.
+Un logiciel pour Windows et Mac, pour dessiner son logement en 2D, le visiter en 3D et essayer des meubles à la bonne taille.
 
 ![Le plan 2D et la maquette 3D de l'appartement d'exemple](docs/apercu.png)
 
-**[Télécharger Maquetto](https://github.com/Wicaonith/maquetto/releases/latest/download/Maquetto.exe)** (Windows, 105 Mo) ·
+**[Télécharger pour Windows](https://github.com/Wicaonith/maquetto/releases/latest/download/Maquetto.exe)** (105 Mo) ·
+**[Télécharger pour Mac](https://github.com/Wicaonith/maquetto/releases/latest/download/Maquetto-mac.zip)** ·
 [toutes les versions](https://github.com/Wicaonith/maquetto/releases)
 
-Double-cliquez sur `Maquetto.exe` pour l'ouvrir, sans installation. Le démarrage prend une dizaine de secondes. Le programme n'est pas signé.
-Si Windows bloque le premier lancement, cliquez « Informations complémentaires », puis « Exécuter quand même ».
+Le programme n'est pas signé.
+
+- Windows : double-cliquez sur `Maquetto.exe`, sans installation. Le démarrage prend une dizaine de secondes. Si Windows bloque le premier
+  lancement, cliquez « Informations complémentaires », puis « Exécuter quand même ».
+- Mac (puces Apple et Intel) : ouvrez le zip et glissez Maquetto dans Applications. Au premier lancement, macOS le bloque. Ouvrez Réglages
+  système, Confidentialité et sécurité, puis cliquez « Ouvrir quand même ». Si macOS dit que l'application est endommagée, tapez dans le
+  Terminal `xattr -cr /Applications/Maquetto.app`.
 
 ## Fonctions
 
@@ -24,11 +30,11 @@ Vérifiez-les avant d'acheter. Maquetto n'est lié à aucune de ces marques.
 
 ## Données
 
-Les plans et les meubles restent sur l'ordinateur, dans `%APPDATA%\Maquetto`. Pour changer de PC, enregistrez votre plan et exportez
+Les plans et les meubles restent sur l'ordinateur, dans `%APPDATA%\Maquetto` (Windows) ou `~/Library/Application Support/Maquetto` (Mac). Pour changer de PC, enregistrez votre plan et exportez
 « Mes meubles ».
 
 L'import par photo envoie l'image et vos indications à l'API Claude, avec votre clé. Anthropic vous facture chaque analyse. La clé est
-chiffrée par Windows.
+chiffrée par le système (Windows, ou le trousseau du Mac).
 
 ## Développement
 
@@ -40,6 +46,7 @@ npm run app          # ouvre l'application
 npm test             # tests, avec un seuil de couverture
 npm run portable     # fabrique dist/Maquetto.exe
 npm run essai        # ouvre dist/Maquetto.exe et le vérifie
+npm run mac          # fabrique dist/Maquetto-mac.zip (sur un Mac)
 ```
 
 On peut aussi ouvrir `index.html` dans un navigateur.
@@ -47,7 +54,7 @@ On peut aussi ouvrir `index.html` dans un navigateur.
 | Dossier | Contenu |
 | --- | --- |
 | `js/` | Plan 2D, vue 3D, catalogue et interface |
-| `app/` | Application Windows (Electron) |
+| `app/` | Application de bureau (Electron) |
 | `lib/` | Appel à Claude, commun à l'application et au serveur |
 | `test/` | Tests |
 | `tools/` | Essai de l'application, notes de version, serveur local |
@@ -58,7 +65,7 @@ Dans `js/`, les fichiers `editor2d*.js` sont le plan 2D, `ui-*.js` les panneaux 
 
 ### Publier une version
 
-Sur GitHub, *Actions → release → Run workflow*, puis choisir correctif, mineure ou majeure. Le workflow fabrique `Maquetto.exe`, l'essaie,
+Sur GitHub, *Actions → release → Run workflow*, puis choisir correctif, mineure ou majeure. Le workflow fabrique `Maquetto.exe` et `Maquetto-mac.zip`, les essaie,
 pose le tag et publie la version. Les notes reprennent les commits `feat`, `fix` et `perf`. « Essai à blanc » fait tout sauf publier. Ne pas
 changer la version de `package.json` à la main.
 

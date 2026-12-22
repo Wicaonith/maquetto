@@ -27,8 +27,10 @@ if (!lignes.length) lignes.push('Pas de changement visible dans cette version.',
 
 console.log(lignes.concat(
   '## Télécharger', '',
-  'Téléchargez **`Maquetto.exe`** ci-dessous et double-cliquez dessus (Windows 64 bits, sans installation). Pour mettre à jour, remplacez',
-  'l’ancien fichier. Vos plans et vos meubles sont gardés. Si Windows bloque le premier lancement, cliquez « Informations complémentaires »,',
-  'puis « Exécuter quand même ».', '',
+  '**Windows** : téléchargez **`Maquetto.exe`** ci-dessous et double-cliquez dessus (64 bits, sans installation). Pour mettre à jour,',
+  'remplacez l’ancien fichier. Si Windows bloque le premier lancement, cliquez « Informations complémentaires », puis « Exécuter quand même ».', '',
+  '**Mac** : téléchargez **`Maquetto-mac.zip`**, ouvrez-le et glissez Maquetto dans Applications. Le programme n’est pas signé par Apple :',
+  'au premier lancement, macOS le bloque. Ouvrez alors Réglages système, Confidentialité et sécurité, et cliquez « Ouvrir quand même ».', '',
+  'Vos plans et vos meubles sont gardés d’une version à l’autre.', '',
   '[Tous les changements depuis ' + avant + '](' + depot + '/compare/' + avant + '...' + version + ')'
 ).join('\n'));

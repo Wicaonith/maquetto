@@ -1,4 +1,4 @@
-# Le bouton `release` : fabrique Maquetto.exe, l'essaie, puis pose le tag vX.Y.Z et publie la Release.
+# Le bouton `release` : fabrique Maquetto.exe et la version Mac, les essaie, puis pose le tag vX.Y.Z et publie la Release.
 #
 # Se lance à la main (Actions → release → Run workflow), jamais à un push. Si l'essai échoue, rien n'est publié.
 # Avec « Essai à blanc », tout se fabrique et s'essaie, et rien n'est publié : le fichier se récupère en bas de la page du run.
@@ -79,8 +79,37 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  publication:
+  # La version Mac, pour les puces Apple et Intel. Pas de certificat Apple : signature locale seulement.
+  mac:
     needs: fabrication
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Reprendre le numéro de version
+        run: npm version "${VERSION#v}" --no-git-tag-version
+        env:
+          VERSION: ${{ needs.fabrication.outputs.version }}
+      - name: Fabriquer Maquetto-mac.zip
+        run: npm run mac
+      - name: Essayer Maquetto.app
+        run: node tools/essai-app.js dist/mac-universal/Maquetto.app/Contents/MacOS/Maquetto
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: maquetto-mac
+          path: dist/Maquetto-mac.zip
+          if-no-files-found: error
+          retention-days: 7
+
+  publication:
+    needs: [fabrication, mac]
     if: ${{ !inputs.essai }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -96,6 +125,10 @@ jobs:
         with:
           name: maquetto
           path: livraison
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: maquetto-mac
+          path: livraison
       # Le brouillon d'abord, le tag ensuite : un envoi raté ne laisse ni tag orphelin, ni version sans fichier.
       - name: Publier
         run: |
@@ -104,7 +137,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add package.json package-lock.json
           git commit -m "chore(release): $VERSION"
-          gh release create "$VERSION" livraison/dist/Maquetto.exe --draft --target "$BRANCHE" --title "Maquetto ${VERSION#v}" --notes-file livraison/notes.md
+          gh release create "$VERSION" livraison/dist/Maquetto.exe livraison/Maquetto-mac.zip --draft --target "$BRANCHE" --title "Maquetto ${VERSION#v}" --notes-file livraison/notes.md
           git tag "$VERSION"
           if ! git push --atomic origin "HEAD:$BRANCHE" "refs/tags/$VERSION"; then
             gh release delete "$VERSION" --yes
