@@ -48,6 +48,7 @@ npm run app          # ouvre l'application
 npm run lint         # vérifie le code (ESLint)
 npm test             # tests, avec un seuil de couverture
 npm run interface    # clics et saisies dans Chrome ou Edge sans fenêtre
+npm run three        # refait vendor/three.bundle.js, après un changement de version de three dans package.json
 npm run portable     # fabrique dist/Maquetto.exe
 npm run essai        # ouvre dist/Maquetto.exe et le vérifie
 npm run mac          # fabrique dist/Maquetto-mac.zip (sur un Mac)

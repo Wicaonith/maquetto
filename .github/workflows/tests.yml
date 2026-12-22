@@ -32,6 +32,9 @@ jobs:
           ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
       - name: Vérifier le code
         run: npm run lint
+      # le fichier livré doit être celui que donne la recette, ni retouché, ni en retard sur package.json
+      - name: Vérifier three.js
+        run: npm run three && git diff --exit-code --stat vendor
       - name: Tester les calculs
         run: npm test
       - name: Tester l'interface
