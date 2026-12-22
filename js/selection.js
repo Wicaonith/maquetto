@@ -69,6 +69,45 @@
     M.commit();
   };
 
+  // ------------------------------------------------------------------ aligner et répartir
+  // ce qui bouge d'un bloc : un groupe entier, ou un meuble. Dans un seul groupe, chacun de ses meubles bouge à part
+  function blocs() {
+    const liste = M.selFurn(), par = new Map();
+    for (const f of liste) {
+      const k = f.groupe || f.id;
+      par.set(k, (par.get(k) || []).concat(f));
+    }
+    const l = par.size > 1 ? [...par.values()] : liste.map((f) => [f]);
+    return l.map((meubles) => ({ meubles, b: M.furnBox(meubles) }));
+  }
+  const deplacer = (meubles, axe, d) => {
+    for (const f of meubles) f[axe] = U.r3(f[axe] + d);
+  };
+  const BORDS = { x: ['x0', 'x1'], y: ['y0', 'y1'] };
+  /** Aligne la sélection sur son bord. axe : 'x' ou 'y' ; ou : -1 (gauche, haut), 0 (milieu), 1 (droite, bas). */
+  M.alignSel = function (axe, ou) {
+    const l = blocs(), [k0, k1] = BORDS[axe];
+    if (l.length < 2) return false;
+    const min = Math.min(...l.map((x) => x.b[k0])), max = Math.max(...l.map((x) => x.b[k1]));
+    for (const { meubles, b } of l) deplacer(meubles, axe, ou < 0 ? min - b[k0] : ou > 0 ? max - b[k1] : (min + max - b[k0] - b[k1]) / 2);
+    M.commit();
+    return true;
+  };
+  /** Met le même écart entre les meubles, sans bouger le premier ni le dernier. */
+  M.repartirSel = function (axe) {
+    const [k0, k1] = BORDS[axe], l = blocs().sort((p, q) => p.b[k0] + p.b[k1] - q.b[k0] - q.b[k1]);
+    if (l.length < 3) return false;
+    const taille = (x) => x.b[k1] - x.b[k0], total = l.reduce((s, x) => s + taille(x), 0), vide = (l[l.length - 1].b[k1] - l[0].b[k0] - total) / (l.length - 1);
+    let c = l[0].b[k0];
+    for (const x of l) {
+      deplacer(x.meubles, axe, c - x.b[k0]);
+      c += taille(x) + vide;
+    }
+    M.commit();
+    return true;
+  };
+  M.nbBlocs = () => blocs().length;
+
   // ------------------------------------------------------------------ grouper
   M.estGroupe = (liste) => liste.length > 1 && !!liste[0].groupe && liste.every((f) => f.groupe === liste[0].groupe) && M.groupe(liste[0].id).length === liste.length;
   // un groupe dont il ne reste qu'un meuble n'en est plus un
@@ -158,11 +197,17 @@
   };
   /** Pose la copie, son milieu au point p, ou un peu à côté de l'original. @returns {number} combien de meubles */
   M.paste = function (p) {
-    if (!presse) return 0;
-    const { meubles, custom } = JSON.parse(presse), b = M.furnBox(meubles);
+    return presse ? M.poserEnsemble(JSON.parse(presse), p) : 0;
+  };
+  /**
+   * Pose une copie de plusieurs meubles, leur milieu au point p, ou un peu à côté des originaux.
+   * @param {{meubles: Object[], custom: Object[]}} e custom : leurs modèles sur mesure @param {boolean} [groupes] les groupe ensemble
+   */
+  M.poserEnsemble = function ({ meubles, custom }, p, groupes) {
+    const b = M.furnBox(meubles), g = U.uid();
     // un meuble sur mesure vient avec son modèle, pour que le fichier du plan reste complet
-    for (const c of custom) if (!M.state.custom.some((x) => x.id === c.id)) M.state.custom.push(c);
-    poser(copies(meubles, p ? { x: p.x - (b.x0 + b.x1) / 2, y: p.y - (b.y0 + b.y1) / 2 } : { x: 0.3, y: 0.3 }));
+    for (const c of custom) if (!M.state.custom.some((x) => x.id === c.id)) M.state.custom.push(JSON.parse(JSON.stringify(c)));
+    poser(copies(groupes ? meubles.map((f) => Object.assign({}, f, { groupe: g })) : meubles, p ? { x: p.x - (b.x0 + b.x1) / 2, y: p.y - (b.y0 + b.y1) / 2 } : { x: 0.3, y: 0.3 }));
     return meubles.length;
   };
 })();

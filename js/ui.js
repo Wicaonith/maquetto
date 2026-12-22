@@ -94,7 +94,7 @@
     add('Mesurer', 'Cliquez deux points : coins et bords des murs et des meubles attirent le curseur. Échap efface les mesures.');
     h('Meubler');
     add('Clic / glisser', 'Poser un meuble du catalogue. Il se colle aux murs proches. Ses poignées servent à le redimensionner et à le pivoter.');
-    add('Plusieurs meubles', 'Maj + clic les ajoute un par un. Maj + glisser dans le vide trace un cadre. Ils se déplacent, tournent et se copient ensemble.');
+    add('Plusieurs meubles', 'Maj + clic les ajoute un par un. Maj + glisser dans le vide trace un cadre. Ils se déplacent, tournent et se copient ensemble. Le panneau de droite les aligne et les répartit.');
     add('Groupe', 'Un clic prend tout le groupe, un double-clic un seul de ses meubles.');
     add('Contour orange', 'Le meuble en chevauche un autre ou entre dans un mur. Son panneau dit lequel. Cette alerte se coupe à droite, dans « Grille et aimantation ».');
     h('Naviguer');

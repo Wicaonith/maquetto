@@ -83,6 +83,15 @@
     note('Ce meuble fait partie d’un groupe.');
     actions(btn('Prendre tout le groupe', () => M.selectFurn(M.groupe(id))), btn('Le sortir du groupe', () => M.degrouper()));
   }
+  function aligner() {
+    const b = (texte, axe, ou) => btn(texte, () => M.alignSel(axe, ou));
+    sect('Aligner');
+    actions(b('À gauche', 'x', -1), b('Au centre', 'x', 0), b('À droite', 'x', 1));
+    actions(b('En haut', 'y', -1), b('Au milieu', 'y', 0), b('En bas', 'y', 1));
+    if (M.nbBlocs() < 3) return;
+    actions(btn('Répartir en largeur', () => M.repartirSel('x')), btn('Répartir en hauteur', () => M.repartirSel('y')));
+    note('Répartir met le même écart entre eux, sans bouger les deux du bout.');
+  }
   UI.multiPanel = function () {
     const liste = M.selFurn(), groupe = M.estGroupe(liste), noms = new Map();
     head(groupe ? 'Groupe' : 'Sélection', liste.length + ' meubles');
@@ -95,6 +104,7 @@
     if (!groupe) actions(btn('Grouper', () => M.grouper()));
     if (liste.some((f) => f.groupe)) actions(btn(groupe ? 'Défaire le groupe' : 'Défaire les groupes', () => M.degrouper()));
     note(groupe ? 'Un clic sur l’un de ces meubles les prend tous. Un double-clic en prend un seul.' : 'Groupés, ils se sélectionnent et se déplacent ensemble.');
+    aligner();
     sect('Orientation');
     tourner();
     note('Ils tournent d’un bloc, autour de leur milieu.');

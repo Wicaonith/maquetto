@@ -177,3 +177,57 @@ test('copier puis coller, à la souris, sur un autre niveau et dans un autre pla
   M.paste({ x: 0, y: 0 });
   assert.equal(M.state.custom.length, 1);
 });
+
+// ------------------------------------------------------------------ aligner et répartir
+const bords = (f) => {
+  const b = M.furnBox([f]);
+  return [b.x0, b.y0, b.x1, b.y1].map((v) => Math.round(v * 1000) / 1000);
+};
+test('aligner sur un bord ou au milieu, selon la place réelle des meubles', () => {
+  const a = M.addFurniture('box', 1, 1, { w: 1, d: 1 }), b = M.addFurniture('box', 3, 2, { w: 2, d: 0.5, rot: 90 });
+  M.commit();
+  M.selectFurn([a.id]);
+  assert.equal(M.alignSel('x', -1), false);
+  M.selectFurn([a.id, b.id]);
+  M.alignSel('x', -1);
+  assert.deepEqual([bords(a)[0], bords(b)[0]], [0.5, 0.5]);
+  M.undo();
+  const [a2, b2] = M.furniture;
+  M.alignSel('x', 1);
+  assert.deepEqual([bords(a2)[2], bords(b2)[2]], [3.25, 3.25]);
+  M.alignSel('y', 0);
+  presque(a2.y, b2.y);
+  M.alignSel('y', -1);
+  assert.equal(bords(a2)[1], bords(b2)[1]);
+  M.alignSel('y', 1);
+  assert.equal(bords(a2)[3], bords(b2)[3]);
+});
+
+test('répartir met le même écart, sans bouger les deux du bout', () => {
+  const l = [[0, 1], [1.2, 0.6], [2, 0.4], [6, 1]].map(([x, w]) => M.addFurniture('box', x, 0, { w, d: 1 }));
+  M.commit();
+  M.selectFurn([l[0].id, l[1].id]);
+  assert.equal(M.repartirSel('x'), false);
+  M.selectFurn(l.map((f) => f.id));
+  M.repartirSel('x');
+  const b = l.map(bords), ecarts = [1, 2, 3].map((i) => b[i][0] - b[i - 1][2]);
+  for (const e of ecarts) presque(e, 4 / 3);
+  assert.deepEqual([l[0].x, l[3].x], [0, 6]);
+  M.repartirSel('y');
+  assert.deepEqual(l.map((f) => f.y), [0, 0, 0, 0]);
+});
+
+test('un groupe s’aligne d’un bloc avec les autres, ses meubles entre eux s’il est seul', () => {
+  const [t, a, b] = trio();
+  M.selectFurn([t.id, a.id]);
+  M.grouper();
+  b.y = 5;
+  M.selectFurn([t.id, a.id, b.id]);
+  assert.equal(M.nbBlocs(), 2);
+  M.alignSel('y', 1);
+  assert.equal(t.y - a.y, 0, 'l’écart dans le groupe ne change pas');
+  M.selectFurn([t.id, a.id]);
+  assert.equal(M.nbBlocs(), 2);
+  M.alignSel('x', 0);
+  presque(t.x, a.x);
+});
