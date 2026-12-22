@@ -1,0 +1,4 @@
+# Mêmes fins de ligne partout, sous Windows comme sur les machines de GitHub
+* text=auto eol=lf
+*.png binary
+*.bmp binary
