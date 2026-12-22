@@ -44,6 +44,14 @@
     if (f) f.focus();
   };
 
+  /** Case à cocher avec son texte ; fn reçoit le nouvel état. */
+  UI.caseACocher = (texte, coche, fn) => {
+    const inp = el('input', { type: 'checkbox' });
+    inp.checked = coche;
+    inp.addEventListener('change', () => fn(inp.checked));
+    return el('label', { class: 'option' }, inp, ' ' + texte);
+  };
+
   // sélecteur de couleur réutilisable
   function colorPicker(get, palette, onPick, onLive) {
     const inp = el('input', { type: 'color', title: 'Autre couleur…' });

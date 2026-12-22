@@ -71,8 +71,13 @@
       if (o.app === 'simu3d-meubles') return UI.importFurnitureText(texte);
       if (!Plans.disponible()) await UI.nouveauPlan(() => M.importJSON(texte));
       else {
-        const r = await Plans.importer(texte);
-        if (o.plans) return UI.toast(r.ajoutes + (r.ajoutes > 1 ? ' plans ajoutés' : ' plan ajouté') + (r.connus ? ', ' + r.connus + ' déjà dans la liste' : '') + (r.refuses ? ', ' + r.refuses + ' illisible(s)' : ''));
+        const r = await S3D.Sauvegarde.reprendre(texte);
+        if (o.plans) {
+          UI.renderCatalog();
+          const n = (x, un, des) => (x ? [x + ' ' + (x > 1 ? des : un)] : []);
+          const l = [...n(r.ajoutes, 'plan ajouté', 'plans ajoutés'), ...n(r.meubles, 'meuble ajouté', 'meubles ajoutés'), ...n(r.groupes, 'groupe ajouté', 'groupes ajoutés'), ...n(r.refuses, 'plan illisible', 'plans illisibles')];
+          return UI.toast(l.length ? l.join(', ') : 'Vous aviez déjà tout ce que contient ce fichier');
+        }
       }
     } catch (e) {
       if (e.message === 'annulé') return;
@@ -126,10 +131,10 @@
     await Plans.sauver(true);
     const grille = el('div', { class: 'plans' }), refaire = () => grille.replaceChildren(...Plans.liste().map((f) => carte(f, refaire)));
     refaire();
-    UI.modal('Mes plans', 'Ils sont gardés dans Maquetto, sur cet ordinateur, et s’enregistrent tout seuls.', grille, [
+    UI.modal('Mes plans', 'Ils sont gardés dans Maquetto, sur cet ordinateur, et s’enregistrent tout seuls.', el('div', null, grille, UI.ligneCopies()), [
       { label: 'Ouvrir un fichier…', action: () => $('fileOpen').click() },
       { label: 'Tout copier dans un fichier', action: () => {
-        Plans.toutExporter().then((t) => telecharger('Mes_plans.maquetto-plans.json', t), rate('Le fichier n’a pas pu être créé'));
+        S3D.Sauvegarde.texte().then((t) => telecharger('Tout_Maquetto.maquetto-plans.json', t), rate('Le fichier n’a pas pu être créé'));
         return false;
       } },
       { label: 'Nouveau plan…', action: () => {

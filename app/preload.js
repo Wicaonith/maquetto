@@ -1,5 +1,5 @@
 // Pont entre la page et l'application : la page ne voit jamais la clé, elle peut seulement la définir, l'oublier
-// et demander une analyse.
+// et demander une analyse. Elle ne choisit pas non plus où vont les copies automatiques.
 'use strict';
 const { contextBridge, ipcRenderer } = require('electron');
 
@@ -8,4 +8,6 @@ contextBridge.exposeInMainWorld('S3D_APP', {
   setKey: (key) => ipcRenderer.invoke('cle:definir', key),
   forgetKey: () => ipcRenderer.invoke('cle:oublier'),
   analyse: (req) => ipcRenderer.invoke('ia:analyser', req),
+  ecrireCopie: (texte) => ipcRenderer.invoke('copie:ecrire', texte),
+  ouvrirDossier: () => ipcRenderer.invoke('copie:dossier'),
 });

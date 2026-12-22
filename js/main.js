@@ -110,6 +110,7 @@
     S3D.ouvrirMagasin().then((m) => S3D.Plans.demarrer(m, repris)).catch((e) => console.warn(e)).finally(() => {
       UI.plansPrets = true;
       M.emit('enregistre');
+      UI.demarrerCopies();
     });
 
     window.addEventListener('keydown', (e) => {

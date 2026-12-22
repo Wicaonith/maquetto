@@ -140,11 +140,11 @@
   // ------------------------------------------------------------------ fichiers
   /** Texte d'un fichier qui contient ce plan. */
   Plans.fichier = async (id) => JSON.stringify(await lire(id));
-  /** Texte d'un fichier qui contient tous les plans. */
-  Plans.toutExporter = async function () {
+  /** Texte d'un fichier qui contient tous les plans, et ce que `plus` y ajoute (voir sauvegarde.js). */
+  Plans.toutExporter = async function (plus) {
     const plans = [];
     for (const f of Plans.liste()) plans.push(await lire(f.id));
-    return JSON.stringify({ app: FICHIER, version: 1, plans });
+    return JSON.stringify(Object.assign({ app: FICHIER, version: 1, plans }, plus));
   };
   /**
    * Ajoute à la liste le ou les plans d'un fichier, et ouvre le dernier. Un plan qui y est déjà, à l'identique, n'est pas ajouté deux fois.

@@ -4,7 +4,7 @@
 const { app, BrowserWindow, ipcMain, safeStorage, shell, Menu } = require('electron');
 const path = require('path'), fs = require('fs');
 const sdk = require('@anthropic-ai/sdk');
-const relais = require('../lib/claude-relais.js');
+const relais = require('../lib/claude-relais.js'), copies = require('../lib/copies.js');
 
 const Anthropic = sdk.default || sdk;
 const MODELS = ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5'];
@@ -49,6 +49,21 @@ ipcMain.handle('ia:analyser', async (ev, req) => {
     if (e instanceof Anthropic.APIError) return { error: 'Demande refusée par Claude (' + e.status + ') : ' + e.message };
     return { error: 'L’analyse a échoué : ' + (e && e.message) };
   }
+});
+
+// copie automatique : la page donne le texte, jamais l'endroit ni le nom du fichier. MAQUETTO_COPIES : autre dossier, pour les essais
+const dossierCopies = () => process.env.MAQUETTO_COPIES || path.join(app.getPath('documents'), 'Maquetto');
+ipcMain.handle('copie:ecrire', (ev, texte) => {
+  try {
+    return copies.ecrire(dossierCopies(), texte);
+  } catch (e) {
+    console.error('Copie automatique : ' + e.message);
+    return { ok: false };
+  }
+});
+ipcMain.handle('copie:dossier', () => {
+  fs.mkdirSync(dossierCopies(), { recursive: true });
+  return shell.openPath(dossierCopies());
 });
 
 function createWindow() {

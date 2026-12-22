@@ -39,9 +39,13 @@ Vérifiez-les avant d'acheter. Maquetto n'est lié à aucune de ces marques.
 
 Les plans et les meubles restent sur l'ordinateur, dans `%APPDATA%\Maquetto` (Windows) ou
 `~/Library/Application Support/Maquetto` (Mac). Ils ne partent nulle part.
+Mettre Maquetto à jour n'y touche pas.
 
-Pour changer d'ordinateur ou garder une copie ailleurs : « Mes plans », puis « Tout copier dans un fichier », et « Exporter » dans
-« Mes meubles ». Les boutons « Ouvrir un fichier… » et « Importer… » les reprennent.
+L'application en fait aussi une copie par jour dans `Documents/Maquetto`. Elle garde les dix dernières, et une par mois sur un an. Ça se
+désactive dans « Mes plans ».
+
+Pour changer d'ordinateur ou garder une copie ailleurs : « Mes plans », puis « Tout copier dans un fichier ». Ce
+fichier prend aussi « Mes meubles » et « Mes groupes ». « Ouvrir un fichier… » le reprend, comme une copie automatique, sans rien remplacer.
 
 L'import par photo envoie l'image et vos indications à l'API Claude, avec votre clé. Anthropic vous facture chaque analyse. La clé est
 chiffrée par le système (Windows, ou le trousseau du Mac).
@@ -67,7 +71,7 @@ Le format des plans, le rôle de chaque fichier et la façon d'ajouter un meuble
 | --- | --- |
 | `js/`, `css/` | Plan 2D, vue 3D, catalogue et interface |
 | `app/` | Application de bureau (Electron) |
-| `lib/` | Appel à Claude, commun à l'application et au serveur |
+| `lib/` | Appel à Claude, et copies automatiques |
 | `test/` | Tests des calculs |
 | `tools/` | Essais de l'application et de l'interface, notes de version, serveur local, recette de three.js |
 | `vendor/` | [three.js](https://threejs.org), sous licence MIT |

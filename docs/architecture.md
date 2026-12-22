@@ -41,6 +41,9 @@ Chaque `M.commit()` écrit le plan ouvert dans `localStorage`, sur-le-champ. Moi
 (`magasin.js`), avec les autres plans. La première écriture survit à une fermeture brutale, la seconde n'a pas de limite de place : les images à
 décalquer n'entrent pas toujours dans `localStorage`. Au démarrage, la plus récente des deux gagne. `Plans.enregistre()` dit si le plan est à l'abri.
 
+L'application de bureau écrit en plus une copie par jour dans Documents. `sauvegarde.js` décide quand et donne le texte, `lib/copies.js` écrit le
+fichier et range les anciens. La page ne choisit ni le dossier ni le nom. Pour un essai, la variable `MAQUETTO_COPIES` donne un autre dossier.
+
 Pour charger un autre plan, passer par `UI.nouveauPlan(fn)` ou `Plans.ouvrir(id)`. Un `M.load` seul remplace le plan ouvert.
 
 ## Le fichier d'un plan
@@ -83,6 +86,7 @@ Un fichier de plan est du JSON, et le même texte sert dans IndexedDB. Le nom `s
 | `selection.js` | Sélection de meubles, groupes, copier-coller |
 | `groupes.js` | « Mes groupes » |
 | `plans.js`, `magasin.js` | « Mes plans » et leur enregistrement |
+| `sauvegarde.js` | Tout dans un fichier, copie automatique |
 | `assemblage.js`, `biblio.js` | Meubles faits de pièces simples, « Mes meubles » |
 | `chevauchements.js`, `inventaire.js`, `impression.js` | Alertes, liste des meubles, PDF |
 | `editor2d*.js` | Plan 2D. État commun dans `E.base.etat` |

@@ -35,6 +35,10 @@ const dansLaPage = async () => {
   verifie(a.out && a.out.name === 'Essai', 'l’import par photo ne répond pas : ' + (a.error || ''));
   await window.S3D_APP.forgetKey();
   verifie(!(await window.S3D_APP.keyState()).has, 'la clé oubliée est encore là');
+  // le plan est enregistré, et sa copie du jour est écrite
+  for (let i = 0; i < 50 && !(S.Sauvegarde.etat && S.Sauvegarde.etat.ok); i++) await new Promise((ok) => setTimeout(ok, 200));
+  verifie(S.Plans.disponible() && S.Plans.enregistre(), 'le plan n’est pas enregistré');
+  verifie(S.Sauvegarde.etat && S.Sauvegarde.etat.ok, 'la copie automatique ne s’écrit pas');
   r.modeles = modeles.length;
   return r;
 };
@@ -56,7 +60,7 @@ const cdp = async (url, method, params) => {
 
 async function essai() {
   await new Promise((r) => service.listen(API, '127.0.0.1', r));
-  const env = Object.assign({}, process.env, { ANTHROPIC_BASE_URL: 'http://127.0.0.1:' + API });
+  const env = Object.assign({}, process.env, { ANTHROPIC_BASE_URL: 'http://127.0.0.1:' + API, MAQUETTO_COPIES: path.join(data, 'copies') });
   delete env.ELECTRON_RUN_AS_NODE;
   // swiftshader : la 3D se dessine sans carte graphique, comme sur les machines de GitHub
   const t0 = Date.now(), app = spawn(exe, ['--user-data-dir=' + data, '--remote-debugging-port=' + PORT, '--enable-unsafe-swiftshader'], { env });
@@ -78,7 +82,7 @@ async function essai() {
     const r = m.result && m.result.result && m.result.result.value;
     if (!r) throw new Error('erreur dans la page : ' + JSON.stringify(m.result && m.result.exceptionDetails));
     if (r.ennuis.length) throw new Error(r.ennuis.join('\n  '));
-    console.log(r.modeles + ' meubles construits, plan rouvert, import par photo simulé : tout va bien');
+    console.log(r.modeles + ' meubles construits, plan rouvert, import par photo simulé, copie automatique écrite : tout va bien');
     cdp((await lire('/json/version')).webSocketDebuggerUrl, 'Browser.close').catch(() => {});
     if ((await Promise.race([fini, sleep(15000).then(() => 'non')])) === 'non') throw new Error('l’application ne se ferme pas');
   } finally {

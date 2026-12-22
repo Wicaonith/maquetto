@@ -277,6 +277,10 @@ button.mini { white-space: nowrap; }
 .help-keys > div { display: grid; grid-template-columns: 128px 1fr; gap: 8px; align-items: baseline; }
 .help-keys .touches { white-space: nowrap; color: var(--muted); }
 .help-grid h4 { grid-column: 1 / -1; margin: 10px 0 0; font-size: 11px; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+.pied { margin: 16px 0 0; color: var(--muted); font-size: 12.5px; }
+.pied .option { color: var(--ink); }
+.pied .option input { accent-color: var(--accent); vertical-align: -2px; }
+.pied .bad { color: #b3261e; }
 .toast {
   position: fixed; left: 50%; bottom: 44px; transform: translateX(-50%); z-index: 120;
   padding: 8px 16px; border-radius: 20px; background: rgba(30, 35, 45, .9); color: #fff; box-shadow: 0 6px 20px rgba(20, 25, 35, .25);
