@@ -70,7 +70,8 @@
     h('Dessiner le logement');
     add(k('M'), 'Outil Mur. Cliquez point par point, ou tapez une longueur (350 pour 350 cm, 3,5 pour 3,5 m) puis Entrée.');
     add(k('P'), 'Outil Pièce. Glissez un rectangle ; ses dimensions sont prises à l’intérieur des murs.');
-    add('Double-clic', 'Sur une cote du plan, pour taper votre mesure.');
+    add('Longueur tapée', 'Celle de l’axe du mur, ou la cote intérieure de mur à mur. Le choix se fait à droite, dans « Nouveaux murs », quand rien n’est sélectionné.');
+    add('Double-clic', 'Sur une cote du plan, pour taper votre mesure. Sur un mur, pour y ajouter un nœud. Sur un nœud entre deux murs alignés, pour le retirer.');
     add('Longueur d’un mur', 'Sélectionnez le mur et changez « Côté… », la mesure intérieure de mur à mur. Les murs voisins suivent.');
     add(k('Alt'), 'À maintenir pour couper l’aimantation.');
     h('Meubler');
