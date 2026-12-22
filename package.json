@@ -2,6 +2,7 @@
   "name": "maquetto",
   "version": "1.10.0",
   "private": true,
+  "license": "MIT",
   "description": "Plan 2D et 3D de son logement, avec import de meubles et de plans par Claude",
   "scripts": {
     "start": "node server.js",
@@ -42,6 +43,7 @@
       "vendor/**",
       "app/**",
       "lib/**",
+      "LICENSE",
       "package.json"
     ],
     "directories": {

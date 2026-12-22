@@ -104,3 +104,8 @@ Sur GitHub, *Actions → release → Run workflow*, puis choisir correctif, mine
 sans la voir et avec une limite par jour. Les réglages sont en haut de [`server.js`](server.js).
 
 `js/cle-protegee.js` sert à fournir une clé protégée par un mot de passe. Il n'est pas dans le dépôt et ne doit pas être publié.
+
+## Licence
+
+[MIT](LICENSE) : vous pouvez utiliser, modifier et partager Maquetto, en gardant la mention de son auteur. Les noms de marques cités
+appartiennent à leurs propriétaires.
