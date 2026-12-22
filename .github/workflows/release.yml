@@ -84,7 +84,8 @@ jobs:
   # La version Mac, pour les puces Apple et Intel. Pas de certificat Apple : signature locale seulement.
   mac:
     needs: fabrication
-    runs-on: macos-15
+    # une machine Intel : celles à puce Apple manquent souvent, et GitHub abandonne au bout de 15 minutes. Le zip sert aux deux
+    runs-on: macos-15-intel
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
