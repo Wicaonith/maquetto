@@ -1,0 +1,40 @@
+# Les tests à chaque envoi sur master et à chaque pull request : syntaxe, calculs, puis l'interface dans Chrome sans fenêtre.
+name: tests
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+# Un nouvel envoi remplace les tests encore en cours sur la même branche.
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      # Electron ne sert pas ici : son téléchargement est sauté
+      - run: npm ci
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+      - name: Vérifier la syntaxe
+        run: for f in js/*.js app/*.js lib/*.js tools/*.js test/*.js server.js; do node --check "$f"; done
+      - name: Tester les calculs
+        run: npm test
+      - name: Tester l'interface
+        run: npm run interface
+        env:
+          CHROME: /usr/bin/google-chrome

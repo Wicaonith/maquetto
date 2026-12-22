@@ -50,7 +50,7 @@ npm run essai        # ouvre dist/Maquetto.exe et le vérifie
 npm run mac          # fabrique dist/Maquetto-mac.zip (sur un Mac)
 ```
 
-On peut aussi ouvrir `index.html` dans un navigateur.
+On peut aussi ouvrir `index.html` dans un navigateur. Sur GitHub, la syntaxe, les tests et l'essai de l'interface tournent à chaque envoi sur master.
 
 | Dossier | Contenu |
 | --- | --- |
