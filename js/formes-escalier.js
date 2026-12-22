@@ -186,7 +186,7 @@
     ];
     const r = reglable(params, ancien, dessiner);
     return Object.assign(r, {
-      sym: 'escalier', plan: (q, f) => plan(q, f), ouverture: (q, f) => ouverture(q, f, plan(q, f)),
+      sym: 'escalier', plan: (q, f) => plan(q, f), ouverture: (q, f) => ouverture(q, f, plan(q, f)), poserTremie,
       // dans le creux d'un L, le jour d'un U ou les coins d'un colimaçon, il n'y a rien : un clic passe au travers
       creux: (f, x, y, d) => {
         const q = C.opt(f, d);
@@ -267,6 +267,22 @@
       const c = plan([m[0] + (n[0] * ep) / 2, m[1] + (n[1] * ep) / 2]), pa = plan(a), pb = plan(b);
       return { x: U.r3(c.x), y: U.r3(c.y), rot: U.r3(U.deg(Math.atan2(pb.y - pa.y, pb.x - pa.x))), w: U.r3(l) };
     });
+  }
+
+  /**
+   * Pose la trémie d'un escalier et ses garde-corps sur le niveau du dessus. Les reposer remplace ceux de cet escalier,
+   * et une ancienne trémie posée juste au-dessus.
+   * @param {Object} f l'escalier ; @param {Object} niveau le niveau du dessus
+   * @returns {{remplace: boolean, gardes: number}}
+   */
+  function poserTremie(f, niveau) {
+    const o = C.get(f.type).ouverture(C.opt(f), f), rampe = C.get('railing'), meuble = niveau.furniture;
+    const vieux = (x) => x.escalier === f.id || (x.type === 'tremie' && !x.escalier && x.x === f.x && x.y === f.y && (x.rot || 0) === (f.rot || 0));
+    const avant = meuble.length;
+    for (let i = meuble.length - 1; i >= 0; i--) if (vieux(meuble[i])) meuble.splice(i, 1);
+    meuble.push({ id: U.uid(), type: 'tremie', x: f.x, y: f.y, rot: f.rot, w: f.w, d: f.d, h: 0.01, elev: 0, color: '#888888', opt: o.opt, escalier: f.id });
+    for (const g of o.poses) meuble.push(Object.assign({ id: U.uid(), type: 'railing', d: rampe.d, h: rampe.h, elev: 0, color: rampe.c1, escalier: f.id }, g));
+    return { remplace: meuble.length - o.poses.length - 1 < avant, gardes: o.poses.length };
   }
 
   // ---------------------------------------------------------------- plan

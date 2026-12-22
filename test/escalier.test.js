@@ -155,3 +155,19 @@ test('une trémie se règle : rectangle, en L ou ronde', () => {
   assert.equal(t.creux(l, -0.8, 0.5), false);
   for (const opt of [undefined, { forme: 'L', sens: 'gauche' }, { forme: 'rond' }]) dessinable({ ...meuble('tremie'), opt });
 });
+
+test('reposer la trémie remplace celle de l’escalier, sans doublon', () => {
+  const f = { ...meuble('stairsL'), id: 'e1', x: 1, y: 2, rot: 0 }, d = C.get('stairsL'), haut = { furniture: [] };
+  // une trémie posée avant que les trémies gardent leur escalier, et un meuble qui n'a rien à voir
+  haut.furniture.push({ id: 'v', type: 'tremie', x: 1, y: 2, rot: 0, w: 2.44, d: 2.44 }, { id: 'lit', type: 'bed', x: 1, y: 2 });
+  assert.deepEqual(d.poserTremie(f, haut), { remplace: true, gardes: 5 });
+  assert.deepEqual(d.poserTremie(f, haut), { remplace: true, gardes: 5 });
+  assert.equal(haut.furniture.filter((x) => x.type === 'tremie').length, 1);
+  assert.equal(haut.furniture.filter((x) => x.type === 'railing').length, 5);
+  assert.ok(haut.furniture.some((x) => x.id === 'lit'));
+  // l'escalier a bougé : la trémie suit
+  f.x = 3;
+  d.poserTremie(f, haut);
+  assert.deepEqual(haut.furniture.filter((x) => x.type === 'tremie').map((x) => x.x), [3]);
+  assert.deepEqual(d.poserTremie({ ...f, id: 'e2', x: 6 }, { furniture: [] }), { remplace: false, gardes: 5 });
+});
