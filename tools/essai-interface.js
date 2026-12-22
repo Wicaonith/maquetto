@@ -226,6 +226,27 @@ const ESSAIS = [
     await touche('Escape');
     egal(await lire('S3D.UI.modalOpen()'), false, 'fenêtre après Échap');
   }],
+  ['monter un escalier pendant la visite', async () => {
+    await lire(`(() => {
+      const M = S3D.Model, W = (a, b, c, d) => M.addWall({ x: a, y: b }, { x: c, y: d }, { t: 0.2 });
+      M.load(M.blank());
+      W(0, 0, 4, 0); W(4, 0, 4, 8); W(4, 8, 0, 8); W(0, 8, 0, 0);
+      M.addFurniture('stairs', 2, 4, { w: 1, d: 3, h: 2.7 });
+      M.commit();
+      M.addLevel('copy');
+      M.addFurniture('tremie', 2, 4, { w: 1, d: 3 });
+      M.commit();
+      M.setLevel(0);
+    })()`);
+    await clic(await bouton('Vue 3D'));
+    await lire(`(() => { const p = S3D.Visite.avancer({ x: 2, y: 6.5, h: 0 }, 0, -2), dos = p.h > 0; S3D.View3D.setMode('walk', { x: 2, y: dos ? 6.5 : 1.5 }); S3D.View3D.base.walk.yaw = dos ? 0 : Math.PI; })()`);
+    await cdp.envoyer('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'ArrowUp', code: 'ArrowUp', windowsVirtualKeyCode: 38 });
+    for (const t0 = Date.now(); (await lire('S3D.View3D.base.walk.h')) < 2.6 && Date.now() - t0 < 60000; ) await sleep(50);
+    await cdp.envoyer('Input.dispatchKeyEvent', { type: 'keyUp', key: 'ArrowUp', code: 'ArrowUp', windowsVirtualKeyCode: 38 });
+    for (const t0 = Date.now(); (await lire('S3D.View3D.base.etat.camera.position.y')) < 4.3 && Date.now() - t0 < 15000; ) await sleep(50);
+    egal(await lire('[S3D.Model.state.cur, Math.round(S3D.View3D.base.etat.camera.position.y * 10) / 10]'), [1, 4.3], 'étage affiché et hauteur des yeux');
+    await touche('Escape');
+  }],
   ['déplacer, grouper et copier plusieurs meubles', async () => {
     await lire(`(() => { const M = S3D.Model; M.load(M.blank()); Object.assign(S3D.Editor.view, { scale: 80, ox: 150, oy: 120 }); for (const x of [1, 2, 3]) M.addFurniture('pouf', x, 1); M.commit(); })()`);
     await clic(await bouton('Plan 2D'));

@@ -106,7 +106,7 @@
     h('Naviguer');
     add('Molette', 'Zoomer. Pour déplacer le plan, glissez dans le vide ou avec le clic droit.');
     add('Vue 3D', 'Glisser pour tourner, clic droit pour décaler, molette pour zoomer. Un meuble se déplace une fois sélectionné.');
-    add('Visite', 'Double-clic sur un sol en 3D pour visiter la pièce. Flèches ou ZQSD pour avancer, Échap pour sortir.');
+    add('Visite', 'Double-clic sur un sol en 3D pour visiter la pièce. Flèches ou ZQSD pour avancer, Échap pour sortir. Les murs arrêtent, les escaliers se montent, les meubles se traversent.');
     h('Garder et partager');
     add('Mes plans', 'Vos plans sont gardés dans Maquetto et s’enregistrent tout seuls. « Nouveau » et « Ouvrir un fichier… » en ajoutent un, sans toucher aux autres.');
     add('Fichiers', 'Pour changer d’ordinateur ou garder une copie ailleurs : « Tout copier dans un fichier », dans « Mes plans », prend aussi « Mes meubles » et « Mes groupes ». « Ouvrir un fichier… » les reprend.');

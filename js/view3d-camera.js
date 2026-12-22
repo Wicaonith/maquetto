@@ -1,9 +1,10 @@
 /* Vue 3D : cadrage, visite à pied, choix des murs et des niveaux affichés */
 (function () {
   'use strict';
-  const S3D = window.S3D, U = S3D.U, M = S3D.Model, V = S3D.View3D, T = window.THREE;
-  const { etat, sceneBox } = V.base, EYE = 1.62; // EYE : hauteur des yeux en visite
-  const walk = { x: 0, z: 0, yaw: 0, pitch: 0, keys: new Set(), saved: null, dirty: false };
+  const S3D = window.S3D, U = S3D.U, M = S3D.Model, V = S3D.View3D, Vi = S3D.Visite, T = window.THREE;
+  const { etat, sceneBox } = V.base;
+  // h : hauteur des pieds ; yeux : hauteur de la caméra, qui suit les pieds en douceur dans un escalier
+  const walk = { x: 0, z: 0, h: 0, yeux: 0, yaw: 0, pitch: 0, keys: new Set(), saved: null, dirty: false, enMarche: false };
 
   // ------------------------------------------------------------------ maquette
   // hauteur visible selon le mode d'affichage des niveaux → point visé et rayon à cadrer
@@ -56,32 +57,35 @@
     etat.scene.environmentIntensity = w ? 0.72 : 0.42;
   }
   function applyWalk() {
-    etat.camera.position.set(walk.x, M.levelBase(M.state.cur) + EYE, walk.z);
+    etat.camera.position.set(walk.x, walk.yeux, walk.z);
     etat.camera.rotation.set(walk.pitch, walk.yaw, 0, 'YXZ');
   }
+  const visiteur = () => ({ x: walk.x, y: walk.z, h: walk.h });
+  /** Avance de `devant` mètres et de `cote` mètres vers la droite, sans traverser les murs. */
+  function marcher(devant, cote) {
+    const s = Math.sin(walk.yaw), c = Math.cos(walk.yaw), p = Vi.avancer(visiteur(), cote * c - devant * s, -cote * s - devant * c), n = Vi.niveau(p.h);
+    [walk.x, walk.z, walk.h] = [p.x, p.y, p.h];
+    walk.dirty = true;
+    if (n === M.state.cur) return;
+    // l'étage affiché suit le visiteur
+    walk.enMarche = true;
+    M.setLevel(n);
+    walk.enMarche = false;
+  }
+  function poserVisiteur(p) {
+    if (p) [walk.x, walk.z] = [p.x, p.y];
+    walk.h = M.levelBase(M.state.cur);
+    walk.yeux = Vi.yeux(visiteur());
+    walk.dirty = true;
+  }
   function updateWalk(dt) {
-    const k = walk.keys;
-    if (!k.size && !walk.dirty) return false;
+    const k = walk.keys, sens = (a, b) => (k.has(a) ? 1 : 0) - (k.has(b) ? 1 : 0), devant = sens('f', 'b'), cote = sens('r', 'l');
+    if (devant || cote) marcher(devant * 2.4 * dt, cote * 2.4 * dt);
+    walk.yaw += sens('tl', 'tr') * 1.7 * dt;
+    const ecart = Vi.yeux(visiteur()) - walk.yeux, bouge = Math.abs(ecart) > 0.002;
+    if (!k.size && !walk.dirty && !bouge) return false;
     walk.dirty = false;
-    const sp = 2.4 * dt, fx = -Math.sin(walk.yaw), fz = -Math.cos(walk.yaw), rx = Math.cos(walk.yaw), rz = -Math.sin(walk.yaw);
-    if (k.has('f')) {
-      walk.x += fx * sp;
-      walk.z += fz * sp;
-    }
-    if (k.has('b')) {
-      walk.x -= fx * sp;
-      walk.z -= fz * sp;
-    }
-    if (k.has('r')) {
-      walk.x += rx * sp;
-      walk.z += rz * sp;
-    }
-    if (k.has('l')) {
-      walk.x -= rx * sp;
-      walk.z -= rz * sp;
-    }
-    if (k.has('tl')) walk.yaw += 1.7 * dt;
-    if (k.has('tr')) walk.yaw -= 1.7 * dt;
+    walk.yeux += bouge ? ecart * (1 - Math.exp(-10 * dt)) : ecart;
     applyWalk();
     return true;
   }
@@ -115,8 +119,7 @@
           p = { x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2 };
         }
       }
-      walk.x = p.x;
-      walk.z = p.y;
+      poserVisiteur(p);
       walk.keys.clear();
       etat.controls.enabled = false;
       etat.camera.fov = 68;
@@ -150,12 +153,9 @@
   };
   function onLevel() {
     etat.dirty = true;
-    if (V.mode === 'walk') {
-      walk.dirty = true;
-      return;
-    }
-    reframe();
+    if (V.mode !== 'walk') reframe();
+    else if (!walk.enMarche) poserVisiteur();
   }
 
-  Object.assign(V.base, { walk, applyWalk, updateWalk, onLevel });
+  Object.assign(V.base, { walk, applyWalk, updateWalk, marcher, onLevel });
 })();

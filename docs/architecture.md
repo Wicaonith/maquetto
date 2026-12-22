@@ -93,6 +93,7 @@ Un fichier de plan est du JSON, et le même texte sert dans IndexedDB. Le nom `s
 | `sauvegarde.js` | Tout dans un fichier, copie automatique |
 | `assemblage.js`, `biblio.js` | Meubles faits de pièces simples, « Mes meubles » |
 | `chevauchements.js`, `inventaire.js`, `impression.js` | Alertes, liste des meubles, PDF |
+| `visite.js` | Visite à pied : murs, escaliers, étages |
 | `editor2d*.js` | Plan 2D. État commun dans `E.base.etat` |
 | `view3d*.js` | Vue 3D. État commun dans `V.base.etat` |
 | `ui*.js` | Panneaux, fenêtres, menus |

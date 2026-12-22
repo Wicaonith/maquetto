@@ -111,10 +111,7 @@
     if (V.mode !== 'walk') return;
     e.preventDefault();
     e.stopPropagation();
-    const s = -Math.sign(e.deltaY) * 0.35;
-    walk.x += -Math.sin(walk.yaw) * s;
-    walk.z += -Math.cos(walk.yaw) * s;
-    walk.dirty = true;
+    V.base.marcher(-Math.sign(e.deltaY) * 0.35, 0);
   }
   function onDrop(e) {
     if (!S3D.dragType) return;

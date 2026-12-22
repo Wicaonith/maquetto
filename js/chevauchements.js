@@ -75,8 +75,8 @@
   const enHauteur = (a, b) => Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0);
   const seTouchent = (A, B) => A.some((p) => B.some((q) => enHauteur(p, q) > CONTACT && Ch.enfoncement(p.poly, q.poly) > CONTACT));
 
-  // un mur en blocs pleins : ses parties entre les ouvertures, et ce qui reste au-dessus et au-dessous d'elles
-  function blocs(w, j, openings) {
+  /** Un mur en blocs pleins : ses parties entre les ouvertures, et ce qui reste au-dessus et au-dessous d'elles. */
+  Ch.blocs = function (w, j, openings) {
     const L = Math.max(U.dot(U.sub(j.bL, w.a), j.d), U.dot(U.sub(j.bR, w.a), j.d)), out = [];
     const bloc = (s0, s1, y0, y1) => {
       if (s1 - s0 < 0.001 || y1 - y0 < 0.001) return;
@@ -93,7 +93,7 @@
     }
     bloc(s, L, 0, w.h);
     return out;
-  }
+  };
 
   /**
    * Meubles d'un niveau qui se gênent.
@@ -114,7 +114,7 @@
       for (const w of lv.walls) {
         const j = joints.get(w.id);
         if (!j || enHauteur(A, { y0: 0, y1: w.h }) < TOLERANCE || Ch.enfoncement(A.emprise, j.poly) < TOLERANCE) continue;
-        const mur = blocs(w, j, lv.openings).filter((b) => Ch.enfoncement(A.emprise, b.poly) >= TOLERANCE);
+        const mur = Ch.blocs(w, j, lv.openings).filter((b) => Ch.enfoncement(A.emprise, b.poly) >= TOLERANCE);
         if (seTouchent(A.pieces, mur)) note(A.f.id).mur = true;
       }
     });
