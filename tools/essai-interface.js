@@ -220,6 +220,24 @@ const ESSAIS = [
     await touche('Escape');
     egal(await lire('S3D.UI.modalOpen()'), false, 'fenêtre après Échap');
   }],
+  ['garder le plan entier quand son volet rétrécit', async () => {
+    await lire('S3D.sample()');
+    await clic(await bouton('Plan 2D'));
+    await sleep(150);
+    await clic(await bouton('Cadrer'));
+    // les quatre coins du plan sont dans le volet
+    const entier = () => lire(`(() => { const { toS, etat } = S3D.Editor.base; return [toS({ x: 0, y: 0 }), toS({ x: 8, y: 6.4 })].every((p) => p.x > 0 && p.y > 0 && p.x < etat.W && p.y < etat.H); })()`);
+    egal(await entier(), true, 'plan entier, seul');
+    await clic(await bouton('2D + 3D'));
+    await sleep(150);
+    egal(await entier(), true, 'plan entier, à côté de la 3D');
+    // après un zoom à la main, le milieu reste au milieu
+    await lire('S3D.Editor.zoom(2)');
+    const milieu = () => lire('(() => { const c = S3D.Editor.centerWorld(); return [c.x, c.y].map((v) => Math.round(v * 100)); })()'), avant = await milieu();
+    await clic(await bouton('Plan 2D'));
+    await sleep(150);
+    egal(await milieu(), avant, 'milieu du plan');
+  }],
   ['lister les meubles', async () => {
     await clic(await bouton('Exporter ▾'));
     await clic(await bouton('Liste des meubles…'));

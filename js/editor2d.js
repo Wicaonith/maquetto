@@ -28,6 +28,7 @@
     dimHits: [], dimInput: null, // cotes affichées, et champ de saisie ouvert sur l'une d'elles
   };
   let dpr = 1, raf = 0;
+  let cadre = true; // le plan est cadré par E.fit, sans zoom ni déplacement depuis : il le reste quand le volet change de taille
   E.tool = 'select';
 
   const toS = (p) => ({ x: p.x * view.scale + view.ox, y: p.y * view.scale + view.oy });
@@ -53,6 +54,7 @@
     M.on('load', () => E.fit());
   };
   function resize() {
+    const { W, H } = etat;
     etat.W = canvas.parentNode.clientWidth;
     etat.H = canvas.parentNode.clientHeight;
     dpr = window.devicePixelRatio || 1;
@@ -60,7 +62,12 @@
     canvas.height = Math.max(1, Math.round(etat.H * dpr));
     canvas.style.width = etat.W + 'px';
     canvas.style.height = etat.H + 'px';
-    if (etat.W && etat.H && E._needFit) E.fit();
+    if (etat.W && etat.H && (E._needFit || (cadre && (W !== etat.W || H !== etat.H)))) E.fit();
+    else if (W && H && etat.W && etat.H) {
+      // vue choisie à la main : ce qui était au milieu y reste
+      view.ox += (etat.W - W) / 2;
+      view.oy += (etat.H - H) / 2;
+    }
     E.draw();
   }
   // prépare le canvas ; faux s'il n'a pas encore de taille
@@ -74,7 +81,7 @@
 
   // dessine dans le canvas à la taille d'une feuille, en rend l'image JPEG, puis remet le canvas et la vue comme avant
   function surFeuille(W, H, densite, vue, dessiner) {
-    const avant = Object.assign({}, view);
+    const avant = Object.assign({}, view), taille = { W: etat.W, H: etat.H };
     Object.assign(etat, { W, H });
     Object.assign(view, vue);
     dpr = densite;
@@ -86,6 +93,7 @@
       return { data: canvas.toDataURL('image/jpeg', 0.92), px: canvas.width, py: canvas.height };
     } finally {
       Object.assign(view, avant);
+      Object.assign(etat, taille);
       resize();
     }
   }
@@ -103,6 +111,7 @@
       return;
     }
     E._needFit = false;
+    cadre = true;
     const b = contentBox();
     if (!b) {
       view.scale = 70;
@@ -116,7 +125,11 @@
     }
     E.requestDraw();
   };
+  E.bouge = () => {
+    cadre = false;
+  };
   E.zoom = function (f, sx, sy) {
+    E.bouge();
     if (sx == null) {
       sx = etat.W / 2;
       sy = etat.H / 2;

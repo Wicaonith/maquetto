@@ -173,6 +173,7 @@
     const p = mouse.w;
     if (etat.drag) {
       if (etat.drag.type === 'pan') {
+        E.bouge();
         view.ox = etat.drag.ox + mouse.sx - etat.drag.sx;
         view.oy = etat.drag.oy + mouse.sy - etat.drag.sy;
         E.requestDraw();
