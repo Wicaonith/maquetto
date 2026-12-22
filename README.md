@@ -44,6 +44,7 @@ Il faut Node.js 24.
 npm install
 npm run app          # ouvre l'application
 npm test             # tests, avec un seuil de couverture
+npm run interface    # clics et saisies dans Chrome ou Edge sans fenêtre
 npm run portable     # fabrique dist/Maquetto.exe
 npm run essai        # ouvre dist/Maquetto.exe et le vérifie
 npm run mac          # fabrique dist/Maquetto-mac.zip (sur un Mac)
@@ -57,7 +58,7 @@ On peut aussi ouvrir `index.html` dans un navigateur.
 | `app/` | Application de bureau (Electron) |
 | `lib/` | Appel à Claude, commun à l'application et au serveur |
 | `test/` | Tests |
-| `tools/` | Essai de l'application, notes de version, serveur local |
+| `tools/` | Essais de l'application et de l'interface, notes de version, serveur local |
 | `vendor/` | [three.js](https://threejs.org), sous licence MIT |
 
 Dans `js/`, les fichiers `editor2d*.js` sont le plan 2D, `ui-*.js` les panneaux et les fenêtres, `formes-*.js` les dessins 3D des meubles et

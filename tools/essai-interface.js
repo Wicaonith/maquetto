@@ -1,0 +1,217 @@
+// Essaie l'interface dans un vrai navigateur sans fenêtre (Chrome, Chromium ou Edge) : clics, double-clics et saisies au clavier.
+//   node tools/essai-interface.js
+// CHROME=chemin choisit le navigateur. Sort en erreur au premier essai raté.
+'use strict';
+const fs = require('fs'), os = require('os'), path = require('path'), { spawn, spawnSync } = require('child_process');
+const { pathToFileURL } = require('url');
+
+const PORT = 9555, sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const page = pathToFileURL(path.join(__dirname, '..', 'index.html')).href;
+const profil = fs.mkdtempSync(path.join(os.tmpdir(), 'maquetto-interface-'));
+
+function navigateur() {
+  const pf = process.env.PROGRAMFILES || 'C:\\Program Files', pf86 = process.env['PROGRAMFILES(X86)'] || 'C:\\Program Files (x86)';
+  const chemins = [
+    process.env.CHROME,
+    path.join(pf, 'Google/Chrome/Application/chrome.exe'),
+    path.join(pf86, 'Google/Chrome/Application/chrome.exe'),
+    path.join(pf86, 'Microsoft/Edge/Application/msedge.exe'),
+    path.join(pf, 'Microsoft/Edge/Application/msedge.exe'),
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    '/usr/bin/google-chrome',
+    '/usr/bin/chromium',
+    '/usr/bin/chromium-browser',
+  ];
+  const trouve = chemins.find((c) => c && fs.existsSync(c));
+  if (!trouve) throw new Error('aucun navigateur trouvé : donnez son chemin dans CHROME');
+  return trouve;
+}
+
+// ---- protocole de débogage du navigateur : une connexion, des réponses rangées par numéro
+async function connecter(url) {
+  const ws = new WebSocket(url), attente = new Map(), erreurs = [];
+  let n = 0;
+  await new Promise((ok, ko) => ((ws.onopen = ok), (ws.onerror = () => ko(new Error('connexion au navigateur impossible')))));
+  ws.onmessage = (e) => {
+    const m = JSON.parse(e.data);
+    if (m.id && attente.has(m.id)) {
+      attente.get(m.id)(m);
+      attente.delete(m.id);
+    } else if (m.method === 'Runtime.exceptionThrown') erreurs.push(m.params.exceptionDetails.exception ? m.params.exceptionDetails.exception.description : m.params.exceptionDetails.text);
+    else if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') erreurs.push(m.params.args.map((a) => a.value || a.description).join(' '));
+  };
+  const envoyer = (method, params) => new Promise((r) => {
+    const id = ++n;
+    attente.set(id, r);
+    ws.send(JSON.stringify({ id, method, params: params || {} }));
+  });
+  return { envoyer, erreurs, fermer: () => ws.close() };
+}
+
+let cdp;
+async function lire(expr) {
+  const m = await cdp.envoyer('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true });
+  if (m.result.exceptionDetails) throw new Error('dans la page : ' + (m.result.exceptionDetails.exception || {}).description);
+  return m.result.result.value;
+}
+const souris = (type, p, o) => cdp.envoyer('Input.dispatchMouseEvent', Object.assign({ type, x: p.x, y: p.y, button: 'left' }, o));
+async function clic(p, fois) {
+  await souris('mouseMoved', p, { button: 'none' });
+  for (let i = 1; i <= (fois || 1); i++) {
+    await souris('mousePressed', p, { clickCount: i });
+    await souris('mouseReleased', p, { clickCount: i });
+  }
+  await sleep(60);
+}
+const doubleClic = (p) => clic(p, 2);
+const bouger = (p) => souris('mouseMoved', p, { button: 'none' });
+const TOUCHES = { Enter: 13, Escape: 27, Backspace: 8 };
+async function touche(key, mod) {
+  const car = key.length === 1, code = car ? (/\d/.test(key) ? 'Digit' + key : 'Key' + key.toUpperCase()) : key;
+  const base = { key, code, windowsVirtualKeyCode: TOUCHES[key] || key.toUpperCase().charCodeAt(0), modifiers: mod || 0 };
+  await cdp.envoyer('Input.dispatchKeyEvent', Object.assign({ type: car && !mod ? 'keyDown' : 'rawKeyDown' }, base, car && !mod ? { text: key } : null, mod && key === 'a' ? { commands: ['selectAll'] } : null));
+  await cdp.envoyer('Input.dispatchKeyEvent', Object.assign({ type: 'keyUp' }, base));
+}
+async function taper(texte) {
+  for (const c of texte) await touche(c);
+  await sleep(40);
+}
+const CTRL = process.platform === 'darwin' ? 4 : 2;
+
+// ---- repères dans la page
+const PLAN = 'E = S3D.Editor, r = E.base.canvas.getBoundingClientRect()';
+const ecran = (p) => lire(`(() => { const ${PLAN}, s = E.base.toS(${JSON.stringify(p)}); return { x: r.left + s.x, y: r.top + s.y }; })()`);
+const centre = (js) => lire(`(() => { const e = ${js}; if (!e) return null; e.scrollIntoView({ block: 'center' }); const b = e.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; })()`);
+const bouton = (texte) => centre(`[...document.querySelectorAll('button')].find((b) => b.offsetParent && b.textContent.trim() === ${JSON.stringify(texte)})`);
+const champ = (libelle) => centre(`[...document.querySelectorAll('#props .row')].filter((r) => r.querySelector('.lab').textContent.startsWith(${JSON.stringify(libelle)})).map((r) => r.querySelector('input'))[0]`);
+// cotes intérieures des murs, la plus courte face de chacun
+const cotes = () => lire(`S3D.Model.walls.map((w) => Math.round(Math.min(...['L', 'R'].map((s) => S3D.Model.faceRun(w.id, s).len)) * 1000) / 1000)`);
+
+async function remplir(libelle, valeur) {
+  const p = await champ(libelle);
+  if (!p) throw new Error('pas de champ « ' + libelle + ' » dans le panneau');
+  await clic(p);
+  await touche('a', CTRL);
+  await taper(valeur);
+  await touche('Enter');
+  await sleep(80);
+}
+function egal(vu, voulu, quoi) {
+  if (JSON.stringify(vu) !== JSON.stringify(voulu)) throw new Error(quoi + ' : ' + JSON.stringify(vu) + ' au lieu de ' + JSON.stringify(voulu));
+}
+
+// ---- les essais, joués à la suite sur le même plan
+const ESSAIS = [
+  ['tracer un U en tapant les cotes intérieures', async () => {
+    await clic(await bouton('Plan 2D'));
+    await lire(`(() => { const M = S3D.Model; M.load(M.blank()); Object.assign(M.state.settings, { wallThickness: 0.2, wallLength: 'interieur' }); Object.assign(S3D.Editor.view, { scale: 80, ox: 150, oy: 120 }); S3D.Editor.requestDraw(); })()`);
+    await clic(await centre(`document.querySelector('[data-tool="wall"]')`));
+    await clic(await ecran({ x: 1, y: 1 }));
+    const depuis = () => lire('S3D.Editor.base.etat.draft.from');
+    for (const [dx, dy, cote] of [[0, 1, '290'], [1, 0, '380'], [0, -1, '290']]) {
+      const a = await depuis();
+      await bouger(await ecran({ x: a.x + dx, y: a.y + dy }));
+      await taper(cote);
+      await touche('Enter');
+    }
+    await touche('Escape');
+    egal(await cotes(), [2.9, 3.8, 2.9], 'cotes intérieures');
+  }],
+  ['annuler puis rétablir au clavier', async () => {
+    await touche('z', CTRL);
+    egal(await lire('S3D.Model.walls.length'), 3, 'murs après Ctrl+Z');
+    await touche('y', CTRL);
+    egal(await cotes(), [2.9, 3.8, 2.9], 'cotes après Ctrl+Y');
+  }],
+  ['changer une cote au double-clic', async () => {
+    await clic(await centre(`document.querySelector('[data-tool="select"]')`));
+    const p = await lire(`(() => { const ${PLAN}, h = E.base.etat.dimHits.find((x) => Math.abs(x.run.len - 3.8) < 0.001); return h && { x: r.left + h.cx, y: r.top + h.cy }; })()`);
+    if (!p) throw new Error('pas de cote de 3,80 sur le plan');
+    await doubleClic(p);
+    await taper('350');
+    await touche('Enter');
+    egal(await cotes(), [2.9, 3.5, 2.9], 'cotes après la saisie');
+  }],
+  ['ajouter un nœud au double-clic, puis le retirer', async () => {
+    const fond = await lire(`(() => { const w = S3D.Model.walls[1]; return { x: (w.a.x + w.b.x) / 2, y: (w.a.y + w.b.y) / 2 }; })()`);
+    await doubleClic(await ecran(fond));
+    egal(await lire('S3D.Model.walls.length'), 4, 'murs après le nœud');
+    await doubleClic(await ecran(fond));
+    egal(await lire('S3D.Model.walls.length'), 3, 'murs après le retrait du nœud');
+    // les mêmes, par les boutons du panneau
+    await clic(await ecran(fond));
+    await clic(await bouton('Ajouter un nœud au milieu'));
+    egal(await lire('S3D.Model.walls.length'), 4, 'murs après le bouton « Ajouter un nœud »');
+    await clic(await bouton('Retirer le nœud'));
+    egal(await lire('S3D.Model.walls.length'), 3, 'murs après le bouton « Retirer le nœud »');
+    egal(await cotes(), [2.9, 3.5, 2.9], 'cotes après le retrait du nœud');
+  }],
+  ['régler un mur dans le panneau', async () => {
+    const g = await lire(`(() => { const w = S3D.Model.walls[0]; return { x: (w.a.x + w.b.x) / 2, y: (w.a.y + w.b.y) / 2 }; })()`);
+    await clic(await ecran(g));
+    egal(await lire('S3D.Model.sel && S3D.Model.sel.kind'), 'wall', 'sélection');
+    await remplir('Épaisseur', '25');
+    egal(await lire('S3D.Model.walls[0].t'), 0.25, 'épaisseur du mur');
+    await remplir('Hauteur', '240');
+    egal(await lire('S3D.Model.walls[0].h'), 2.4, 'hauteur du mur');
+  }],
+  ['poser un meuble depuis le catalogue et changer sa largeur', async () => {
+    const avant = await lire('S3D.Model.level.furniture.length');
+    const carte = await centre(`[...document.querySelectorAll('.card')].find((c) => c.offsetParent && S3D.Catalog.list().some((d) => d.name === c.textContent && !d.hole))`);
+    if (!carte) throw new Error('pas de meuble dans le catalogue');
+    await clic(carte);
+    egal(await lire('S3D.Model.level.furniture.length'), avant + 1, 'meubles posés');
+    egal(await lire('S3D.Model.sel.kind'), 'furniture', 'sélection');
+    await remplir('Largeur', '100');
+    egal(await lire('S3D.Model.level.furniture.find((f) => f.id === S3D.Model.sel.id).w'), 1, 'largeur du meuble');
+  }],
+];
+
+async function essai() {
+  const nav = spawn(navigateur(), [
+    '--headless=new', '--remote-debugging-port=' + PORT, '--user-data-dir=' + profil, '--no-first-run', '--no-default-browser-check',
+    '--window-size=1400,900', '--enable-unsafe-swiftshader', ...(process.platform === 'linux' ? ['--no-sandbox'] : []), page,
+  ], { stdio: 'ignore' });
+  try {
+    let cible = null;
+    for (const t0 = Date.now(); !cible && Date.now() - t0 < 30000; await sleep(200)) {
+      const l = await fetch('http://127.0.0.1:' + PORT + '/json').then((r) => r.json()).catch(() => []);
+      cible = l.find((x) => x.type === 'page' && x.url.startsWith('file:'));
+    }
+    if (!cible) throw new Error('le navigateur n’a pas ouvert la page');
+    cdp = await connecter(cible.webSocketDebuggerUrl);
+    await cdp.envoyer('Runtime.enable');
+    await cdp.envoyer('Emulation.setDeviceMetricsOverride', { width: 1400, height: 900, deviceScaleFactor: 1, mobile: false });
+    for (const t0 = Date.now(); !(await lire('!!(window.S3D && S3D.Model.walls)')); await sleep(200)) if (Date.now() - t0 > 30000) throw new Error('Maquetto ne démarre pas');
+    let rates = 0;
+    for (const [nom, f] of ESSAIS) {
+      try {
+        await f();
+        console.log('ok   ' + nom);
+      } catch (e) {
+        rates++;
+        console.log('RATÉ ' + nom + '\n     ' + e.message);
+      }
+    }
+    if (cdp.erreurs.length) {
+      rates++;
+      console.log('RATÉ erreurs dans la page :\n     ' + cdp.erreurs.join('\n     '));
+    }
+    cdp.fermer();
+    return rates;
+  } finally {
+    if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(nav.pid), '/t', '/f']);
+    else nav.kill('SIGKILL');
+    await sleep(300);
+    try {
+      fs.rmSync(profil, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
+    } catch (e) { /* profil encore tenu par le navigateur */ }
+  }
+}
+essai().then((rates) => {
+  console.log(rates ? rates + ' essai(s) raté(s)' : 'Interface : tout va bien');
+  process.exit(rates ? 1 : 0);
+}, (e) => {
+  console.error('ÉCHEC : ' + e.message);
+  process.exit(1);
+});
