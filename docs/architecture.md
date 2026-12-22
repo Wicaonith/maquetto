@@ -1,0 +1,131 @@
+# Comment Maquetto est fait
+
+Pour modifier le code sans tout relire. Les commandes sont dans le [README](../README.md#développement).
+
+## En bref
+
+- Des scripts ordinaires, sans module ni étape de fabrication : `index.html` s'ouvre d'un double-clic. Chaque fichier est une fonction fermée
+  qui range ce qu'elle partage dans `window.S3D`.
+- L'ordre de chargement est celui de `index.html`. Les tests le lisent aussi : un nouveau fichier ne s'ajoute qu'à cet endroit.
+- three.js est dans `vendor/three.bundle.js`, refait par `npm run three`. Rien ne vient d'Internet : seul l'import par photo a besoin d'une connexion.
+- L'application de bureau (`app/`) affiche la même page dans Electron. Elle ajoute la clé Claude chiffrée et les appels à Claude.
+
+## Du clic à l'écran
+
+`S3D.Model` (`js/model.js`) contient le plan. Tout le monde le lit et le modifie directement, puis prévient :
+
+| Appel | Effet |
+| --- | --- |
+| `M.commit()` | Changement fini : recolle les murs, recalcule les pièces, enregistre, ajoute une étape à l'historique |
+| `M.touch()` | Pendant un glisser : recalcule et redessine, sans enregistrer ni toucher à l'historique |
+| `M.select({ kind, id })` | Change la sélection. `kind` : `wall`, `opening`, `furniture` ou `room` |
+
+Le modèle émet alors un signal (`M.on('change', …)`), et le plan 2D, la vue 3D et les panneaux se mettent à jour. Autres signaux : `select`,
+`level`, `load`, `history`, `tool`, `viewmode`, `cursor`.
+
+`M.derived` contient ce qui se calcule : les jonctions des murs (`joints`) et les pièces (`rooms`). Rien de tout ça n'est enregistré.
+
+## Unités et repères
+
+- Le modèle est en **mètres** et en degrés. L'interface affiche des **centimètres**.
+- Plan : `x` vers la droite, `y` vers le bas de l'écran. En 3D, `y` du plan devient `z`, et `y` est la hauteur.
+- Un meuble est dessiné autour de son centre, posé au sol : largeur en `x`, profondeur en `z`, dos du côté `-z`, hauteur en `y`.
+- Les côtés d'un mur s'appellent `L` et `R`, vus depuis son bout `a` en regardant son bout `b`, sur un repère où `y` monte.
+  À l'écran, `L` est donc à droite quand on va de `a` vers `b`. `M.derived.joints.get(id).n` pointe toujours vers `L`.
+
+## Le fichier d'un plan
+
+« Enregistrer » écrit un fichier JSON. Le nom `simu3d` est celui des débuts : les plans déjà enregistrés le portent, il ne faut pas le changer.
+
+```jsonc
+{
+  "app": "simu3d", "version": 1,
+  "state": {
+    "name": "Mon appartement", "cur": 0,           // cur : niveau affiché
+    "settings": { "wallThickness": 0.15, "grid": 0.05 /* … */ },
+    "custom": [],                                    // meubles sur mesure utilisés par ce plan
+    "levels": [{
+      "id": "…", "name": "Rez-de-chaussée", "height": 2.5,
+      "walls": [{ "id": "…", "a": { "x": 0, "y": 0 }, "b": { "x": 4, "y": 0 }, "t": 0.15, "h": 2.5, "colorL": "#f4f1ea", "colorR": "#f4f1ea" }],
+      "openings": [{ "id": "…", "wall": "…", "kind": "door", "pos": 1.2, "w": 0.87, "h": 2.04, "sill": 0, "hinge": "a", "swing": 1 }],
+      "furniture": [{ "id": "…", "type": "sofa3", "x": 2, "y": 1, "rot": 90, "w": 2.2, "d": 0.95, "h": 0.8, "elev": 0, "color": "#8d969c", "opt": {} }],
+      "rooms": [{ "x": 2, "y": 2, "name": "Séjour", "floor": "parquet", "floorColor": "#c49a6c" }]
+    }]
+  },
+  "bgs": {}                                          // images à décalquer, par niveau
+}
+```
+
+- `a` et `b` sont sur l'**axe** du mur. Deux murs se touchent quand un bout a les mêmes coordonnées.
+- `pos` est la distance entre le bout `a` du mur et le milieu de l'ouverture.
+- Les pièces se déduisent des murs. `rooms` ne garde que leur nom et leur style, avec un point qui est à l'intérieur.
+- Un réglage absent d'un ancien fichier prend sa valeur par défaut (`sanitize`, dans `model.js`). Un nouveau champ doit donc rester facultatif.
+
+## Les fichiers
+
+| Fichiers | Rôle |
+| --- | --- |
+| `util.js` | Géométrie, nombres, couleurs, création d'éléments de page |
+| `model.js`, `peinture.js` | Le plan, et les parties peintes des murs |
+| `catalog.js`, `symboles.js`, `textures.js` | Déclaration des meubles, symboles du plan, sols |
+| `reglages.js`, `formes-*.js`, `gammes.js` | Dessins 3D des meubles et leurs réglages |
+| `cat-*.js`, `filtres.js` | Listes de modèles, recherche |
+| `assemblage.js`, `biblio.js` | Meubles faits de pièces simples, « Mes meubles » |
+| `chevauchements.js`, `inventaire.js`, `impression.js` | Alertes, liste des meubles, PDF |
+| `editor2d*.js` | Plan 2D. État commun dans `E.base.etat` |
+| `view3d*.js` | Vue 3D. État commun dans `V.base.etat` |
+| `ui*.js` | Panneaux, fenêtres, menus |
+| `meuble-photo.js`, `plan-image.js` | Demande envoyée à Claude, lecture d'un plan |
+| `main.js` | Démarrage, appartement d'exemple, raccourcis clavier |
+
+Les gros ensembles sont coupés en plusieurs fichiers. Le premier (`editor2d.js`, `view3d.js`, `ui-base.js`) crée un objet `base`, les suivants y
+ajoutent leurs fonctions.
+
+## Ajouter un meuble
+
+Le plus simple est une ligne dans une gamme (`cat-ikea.js`, `cat-enseignes.js`…), avec une forme de `gammes.js`. Pour une forme nouvelle, on
+déclare le modèle avec `def`, par exemple dans `cat-sejour.js` :
+
+```js
+const { def, box, legs, mat } = C.atelier;
+
+// identifiant, nom, rubrique, largeur, profondeur, hauteur (en mètres), reste de la fiche
+def('banc_simple', 'Banc simple', 'salon', 1.2, 0.35, 0.45, {
+  c1: '#c19a6b', labels: ['Bois'], sym: 'table',
+  // g : groupe three.js à remplir ; o : { w, d, h, c1, c2, opt }, la taille voulue, pas celle de la fiche
+  build: (g, o) => {
+    const m = mat(o.c1, 0.7);
+    box(g, o.w, 0.04, o.d, 0, o.h - 0.04, 0, m); // largeur, hauteur, profondeur, puis x, bas, z
+    legs(g, o.w, o.d, o.h - 0.04, m, 0.06, 0.02);
+  },
+});
+```
+
+- `sym` est le symbole sur le plan, pris dans `symboles.js`.
+- L'identifiant est écrit dans les plans : **ne jamais le changer**. Dans les gammes, il vient du nom du modèle, qui ne se change donc pas non plus.
+- Un modèle dont on ne veut plus passe dans `cat-retires.js` : il disparaît du catalogue, et les plans qui l'utilisent restent entiers.
+- `test/catalogue.test.js` vérifie tout seul que chaque modèle se construit et tient dans ses dimensions.
+
+## Ajouter un réglage à un meuble
+
+Un réglage est une ligne dans `params`. Il apparaît dans le panneau, et sa valeur arrive dans `o.opt`.
+
+```js
+params: [
+  { k: 'pied', label: 'Hauteur des pieds', min: 5, max: 40, def: 0.12 },                        // longueur : en mètres, bornes en cm
+  { k: 'dossier', label: 'Dossier', type: 'check', def: false },                                // case à cocher
+  { k: 'style', label: 'Style', type: 'choix', options: [['droit', 'Droit'], ['rond', 'Rond']], def: 'droit',
+    si: (q) => q.dossier },                                                                      // affiché seulement si…
+],
+```
+
+Pour un meuble qui existait sans réglages, passer par `reglable(params, ancien, dessiner)` (`reglages.js`). Tant que personne n'y touche, il garde
+son dessin d'origine : les plans déjà faits ne changent pas.
+
+## Les tests
+
+- `npm test` charge le code dans Node, sans navigateur : modèle, catalogue, calculs. Les fichiers de calcul doivent rester couverts à 100 % des lignes.
+- `npm run interface` ouvre la vraie page dans Chrome ou Edge et y clique. Un essai est une ligne dans `ESSAIS` (`tools/essai-interface.js`).
+- `npm run lint` cherche les variables oubliées et les noms inconnus.
+- Une fonction de calcul a sa place dans un fichier sans page ni canvas, pour pouvoir être testée. `impression.js` et `editor2d-impression.js` en
+  sont un exemple.
