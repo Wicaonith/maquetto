@@ -23,9 +23,8 @@ test('toutes les formes se construisent, se dessinent et tiennent dans leur empr
     for (const ajoure of [false, true]) for (const taille of [{}, { w: 3, d: 2.5, h: 3 }, MINUSCULE]) {
       const f = meuble('stairs', { forme, sens, tournant, rampe, ajoure, garde: rampe !== 'non' }, taille), nom = JSON.stringify(f), b = dessinable(f, nom);
       if (taille === MINUSCULE) continue;
-      // les limons dépassent un peu, comme sur l'escalier d'origine
-      assert.ok(b.min.x > -f.w / 2 - 0.2 && b.max.x < f.w / 2 + 0.2 && b.min.z > -f.d / 2 - 0.2 && b.max.z < f.d / 2 + 0.2, nom);
-      assert.ok(b.min.y > -0.3 && b.max.y < f.h + 0.95, nom);
+      assert.ok(b.min.x > -f.w / 2 - 0.02 && b.max.x < f.w / 2 + 0.02 && b.min.z > -f.d / 2 - 0.02 && b.max.z < f.d / 2 + 0.02, nom);
+      assert.ok(b.min.y > -0.001 && b.max.y < f.h + 0.95, nom);
     }
 });
 
@@ -91,4 +90,11 @@ test('le panneau ne montre que les réglages de la forme choisie', () => {
   const vus = (opt) => C.get('stairs').params.filter((p) => !p.cache && (!p.si || p.si(C.opt({ type: 'stairs', opt })))).map((p) => p.k || p.label);
   assert.deepEqual(vus({}), ['forme', 'Marches', 'ajoure', 'rampe']);
   assert.ok(vus({ forme: 'U' }).includes('Marches avant le virage') && vus({ forme: 'colimacon' }).includes('rotation'));
+});
+
+test('les limons s’arrêtent au sol, même sous un escalier raide', () => {
+  for (const id of ['stairs', 'stairsOpen']) for (const d of [3, 1.2, 0.3]) {
+    const b = cadre(meuble(id, undefined, { d }));
+    assert.ok(b.min.y > -0.001 && b.min.z > -d / 2 - 0.02, id + ' ' + d);
+  }
 });

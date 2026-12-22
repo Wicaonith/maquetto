@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, C = S3D.Catalog, T = window.THREE;
-  const { SYM, mat, box, cyl, tube, ln, contour, listeDeChoix, nombreAuto, longueurAuto, reglable } = C.atelier;
+  const { SYM, mat, box, cyl, tube, ln, contour, limon, listeDeChoix, nombreAuto, longueurAuto, reglable } = C.atelier;
 
   const FORMES = [['droit', 'Droit'], ['L', 'Quart tournant (en L)'], ['U', 'Demi-tournant (en U)'], ['colimacon', 'En colimaçon']];
   const SENS = [['droite', 'Vers la droite'], ['gauche', 'Vers la gauche']];
@@ -123,16 +123,6 @@
     const p = box(g, Math.max(l - retrait, 0.004), haut, 0.018, (a[0] + b[0]) / 2 - (dz / l) * 0.009 * s, y, (a[1] + b[1]) / 2 + (dx / l) * 0.009 * s, m);
     p.rotation.y = Math.atan2(-dz, dx);
   }
-  // poutre droite d'un point [x, y, z] à un autre
-  function poutre(g, a, b, ep, haut, m) {
-    const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], l = Math.hypot(dx, dz);
-    const p = new T.Mesh(new T.BoxGeometry(ep, haut, Math.max(Math.hypot(l, dy), 0.004)), m);
-    p.rotation.order = 'YXZ';
-    p.rotation.set(-Math.atan2(dy, l), Math.atan2(dx, dz), 0);
-    p.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
-    g.add(p);
-  }
-
   function dessiner(g, o, q) {
     const p = plan(q, o), mont = o.h / p.n, ajoure = q.ajoure, ep = ajoure ? 0.045 : 0.04, m1 = mat(o.c1, 0.6), m2 = mat(o.c2, 0.6);
     for (const m of p.marches) {
@@ -142,8 +132,8 @@
     // limons sous les volées droites, poteaux sous les paliers, fût au centre d'un colimaçon
     const lp = ajoure ? 0.05 : 0.04, hp = Math.min(ajoure ? 0.28 : 0.24, o.h);
     for (const v of p.volees) for (const t of [lp / 2, v.e - lp / 2]) {
-      const a = v.a(0, t), b = v.a(v.l, t);
-      poutre(g, [a[0], v.y0 - 0.1, a[1]], [b[0], v.y1 - 0.1, b[1]], lp, hp, m2);
+      const a = v.a(0, t), b = v.a(1, t);
+      limon(g, a, [b[0] - a[0], b[1] - a[1]], v.l, v.y0, v.y1, lp, hp, m2);
     }
     for (const [x, z, y] of p.poteaux) box(g, 0.08, y, 0.08, x + (x < 0 ? 0.04 : -0.04), 0, z + 0.04, m2);
     if (p.centre) cyl(g, p.centre[2], p.centre[2], o.h + (q.garde ? RAMPE : 0), 0, 0, 0, m2, 16);

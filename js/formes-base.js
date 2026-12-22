@@ -367,14 +367,27 @@
       box(g, w, tt, run + 0.025, 0, (i + 1) * rise - tt, z, m1);
       if (!open) box(g, w - 0.08, rise - 0.039, 0.018, 0, i * rise, z + run / 2 - 0.009, m2);
     }
-    const len = Math.hypot(d, h), ang = Math.atan2(h, d);
-    for (const s of [-1, 1]) {
-      const b = new T.Mesh(new T.BoxGeometry(open ? 0.05 : 0.04, open ? 0.28 : 0.24, len), m2);
-      b.position.set(s * (w / 2 - 0.02), h / 2 - 0.1, 0);
-      b.rotation.x = ang;
-      g.add(b);
-    }
+    for (const s of [-1, 1]) limon(g, [s * (w / 2 - 0.02), d / 2], [0, -1], d, 0, h, open ? 0.05 : 0.04, open ? 0.28 : 0.24, m2);
   };
+  /**
+   * Limon d'une volée : planche inclinée sous les marches, coupée au sol et aux deux bouts.
+   * @param {number[]} o départ [x, z], au milieu de l'épaisseur
+   * @param {number[]} u sens de la montée [x, z], de longueur 1
+   * @param {number} l longueur au sol ; y0, y1 hauteurs du bas et du haut de la volée
+   * @param {number} ep épaisseur ; haut hauteur de la planche, prise d'équerre
+   */
+  function limon(g, o, u, l, y0, y1, ep, haut, m) {
+    if (l < 0.002) return;
+    const k = (y1 - y0) / l, hv = haut * Math.hypot(1, k), bas = (s) => y0 + k * s - hv + 0.02, pts = [[0, y0 + 0.02], [l, y1 + 0.02]];
+    if (bas(l) <= 0) pts.push([l, 0], [0, 0]);
+    else if (bas(0) < 0 && k > 0) pts.push([l, bas(l)], [(hv - 0.02 - y0) / k, 0], [0, 0]);
+    else pts.push([l, bas(l)], [0, bas(0)]);
+    const mesh = new T.Mesh(new T.ExtrudeGeometry(new T.Shape(pts.map(([s, y]) => new T.Vector2(s, y))), { depth: ep, bevelEnabled: false }), m);
+    // x du dessin le long de la montée, z de l'extrusion vers la droite
+    mesh.rotation.y = Math.atan2(-u[1], u[0]);
+    mesh.position.set(o[0] + u[1] * (ep / 2), 0, o[1] - u[0] * (ep / 2));
+    g.add(mesh);
+  }
   B.railing = (g, o) => {
     const { w, d, h } = o, m = mat(o.c1, 0.4, 0.6), n = Math.max(1, Math.round(w / 1.1));
     for (let i = 0; i <= n; i++) box(g, 0.035, h, 0.035, -w / 2 + 0.0175 + (i * (w - 0.035)) / n, 0, 0, m);
@@ -414,5 +427,5 @@
     g.add(s);
   };
 
-  Object.assign(C.atelier, { BOOKS, rangeeDeLivres });
+  Object.assign(C.atelier, { BOOKS, rangeeDeLivres, limon });
 })();
