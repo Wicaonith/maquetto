@@ -284,6 +284,20 @@ const ESSAIS = [
     await lire('S3D.Groupes.retirer(S3D.Groupes.list()[0].id); S3D.UI.renderCatalog()');
     egal(await carte(), null, 'groupe retiré');
   }],
+  ['proposer une mise à jour, et ne pas insister', async () => {
+    await lire(`(() => { window.ouvert = []; window.open = (u) => ouvert.push(u); window.neuve = async () => ({ version: '99.0.0', fichier: 'https://exemple.test/fichier', notes: 'https://exemple.test/notes' }); return S3D.UI.verifierMaj(async () => null); })()`);
+    const visible = () => lire('!document.getElementById("maj").hidden');
+    egal(await visible(), false, 'bandeau sans nouvelle version');
+    await lire('S3D.UI.verifierMaj(neuve)');
+    egal(await visible(), true, 'bandeau');
+    await clic(await bouton('Télécharger'));
+    egal(await lire('ouvert'), ['https://exemple.test/fichier'], 'adresse ouverte');
+    await clic(await bouton('Compris'));
+    await lire('S3D.UI.verifierMaj(neuve)');
+    await clic(await bouton('Plus tard'));
+    await lire('S3D.UI.verifierMaj(neuve)');
+    egal(await visible(), false, 'bandeau après « Plus tard »');
+  }],
   ['garder plusieurs plans, et les retrouver après un redémarrage', async () => {
     const pret = async () => {
       for (const t0 = Date.now(); !(await lire('!!(window.S3D && S3D.UI && S3D.UI.plansPrets)')); await sleep(100)) if (Date.now() - t0 > 20000) throw new Error('« Mes plans » ne démarre pas');

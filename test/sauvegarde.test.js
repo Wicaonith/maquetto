@@ -1,9 +1,9 @@
-// Tout dans un fichier, et copies automatiques.
+// Tout dans un fichier, copies automatiques et recherche d'une nouvelle version.
 'use strict';
 const { test, beforeEach } = require('node:test'), assert = require('node:assert/strict');
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
 const { S3D, M, Lib, signaler, neuf } = require('./outils.js');
-const copies = require('../lib/copies.js');
+const copies = require('../lib/copies.js'), maj = require('../lib/mise-a-jour.js');
 const Sv = S3D.Sauvegarde, Plans = S3D.Plans, G = S3D.Groupes;
 
 const magasin = () => {
@@ -110,4 +110,22 @@ test('les anciennes copies : une par mois, sur un an', () => {
   assert.ok(g.has(nom(2025, 12, 3)) && g.has(nom(2025, 1, 17)));
   assert.ok(!g.has(nom(2025, 1, 3)) && !g.has(nom(2024, 12, 17)) && !g.has('autre.json'));
   assert.equal(g.size, 10 + 7);
+});
+
+// ------------------------------------------------------------------ nouvelle version
+test('comparer deux versions', () => {
+  for (const [a, b, r] of [['v1.10.0', '1.9.0', true], ['1.9.0', '1.10.0', false], ['1.9.0', '1.9.0', false], ['2.0.0', '1.99.99', true], ['1.9.1', '1.9.0', true], ['x', '1.0.0', false], ['1.0.0', undefined, false]])
+    assert.equal(maj.plusRecente(a, b), r, a + ' et ' + b);
+});
+
+test('chercher une nouvelle version', async () => {
+  const repond = (tag, ok = true) => async (url) => {
+    assert.equal(url, 'https://api.github.com/repos/Wicaonith/maquetto/releases/latest');
+    return { ok, json: async () => ({ tag_name: tag, html_url: 'https://ailleurs.example/' }) };
+  };
+  const page = 'https://github.com/Wicaonith/maquetto/releases';
+  assert.deepEqual(await maj.verifier(repond('v1.11.0'), '1.10.0', 'win32'), { version: '1.11.0', notes: page + '/tag/v1.11.0', fichier: page + '/latest/download/Maquetto.exe' });
+  assert.match((await maj.verifier(repond('v1.11.0'), '1.10.0', 'darwin')).fichier, /Maquetto-mac\.zip$/);
+  assert.equal((await maj.verifier(repond('v1.11.0'), '1.10.0', 'linux')).fichier, page + '/latest');
+  for (const f of [repond('v1.10.0'), repond('"><script>'), repond('v9.0.0', false), async () => { throw new Error('hors ligne'); }]) assert.equal(await maj.verifier(f, '1.10.0', 'win32'), null);
 });

@@ -277,6 +277,13 @@ button.mini { white-space: nowrap; }
 .help-keys > div { display: grid; grid-template-columns: 128px 1fr; gap: 8px; align-items: baseline; }
 .help-keys .touches { white-space: nowrap; color: var(--muted); }
 .help-grid h4 { grid-column: 1 / -1; margin: 10px 0 0; font-size: 11px; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+.bandeau {
+  position: fixed; right: 16px; bottom: 40px; z-index: 90; width: min(340px, calc(100vw - 32px)); padding: 12px 14px;
+  background: var(--panel); border: 1px solid var(--accent); border-radius: 10px; box-shadow: 0 10px 30px rgba(20, 25, 35, .22);
+}
+.bandeau[hidden] { display: none; }
+.bandeau p { margin: 0 0 10px; }
+.bandeau .actions button { flex: 1 1 auto; }
 .pied { margin: 16px 0 0; color: var(--muted); font-size: 12.5px; }
 .pied .option { color: var(--ink); }
 .pied .option input { accent-color: var(--accent); vertical-align: -2px; }

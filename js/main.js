@@ -111,6 +111,7 @@
       UI.plansPrets = true;
       M.emit('enregistre');
       UI.demarrerCopies();
+      UI.demarrerMaj();
     });
 
     window.addEventListener('keydown', (e) => {

@@ -47,6 +47,9 @@ désactive dans « Mes plans ».
 Pour changer d'ordinateur ou garder une copie ailleurs : « Mes plans », puis « Tout copier dans un fichier ». Ce
 fichier prend aussi « Mes meubles » et « Mes groupes ». « Ouvrir un fichier… » le reprend, comme une copie automatique, sans rien remplacer.
 
+Au démarrage, l'application demande à GitHub le numéro de la dernière version, pour proposer la mise à jour. Elle n'envoie rien sur vous ni
+sur vos plans. Ça se désactive au bas de l'aide.
+
 L'import par photo envoie l'image et vos indications à l'API Claude, avec votre clé. Anthropic vous facture chaque analyse. La clé est
 chiffrée par le système (Windows, ou le trousseau du Mac).
 
@@ -71,7 +74,7 @@ Le format des plans, le rôle de chaque fichier et la façon d'ajouter un meuble
 | --- | --- |
 | `js/`, `css/` | Plan 2D, vue 3D, catalogue et interface |
 | `app/` | Application de bureau (Electron) |
-| `lib/` | Appel à Claude, et copies automatiques |
+| `lib/` | Appel à Claude, copies automatiques, recherche d'une nouvelle version |
 | `test/` | Tests des calculs |
 | `tools/` | Essais de l'application et de l'interface, notes de version, serveur local, recette de three.js |
 | `vendor/` | [three.js](https://threejs.org), sous licence MIT |

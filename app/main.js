@@ -1,10 +1,10 @@
 // Application de bureau (Electron), pour Windows et Mac : ouvre la fenêtre, garde la clé Claude chiffrée par le système et appelle Claude.
 // La page est la même que dans un navigateur.
 'use strict';
-const { app, BrowserWindow, ipcMain, safeStorage, shell, Menu } = require('electron');
+const { app, BrowserWindow, ipcMain, net, safeStorage, shell, Menu } = require('electron');
 const path = require('path'), fs = require('fs');
 const sdk = require('@anthropic-ai/sdk');
-const relais = require('../lib/claude-relais.js'), copies = require('../lib/copies.js');
+const relais = require('../lib/claude-relais.js'), copies = require('../lib/copies.js'), maj = require('../lib/mise-a-jour.js');
 
 const Anthropic = sdk.default || sdk;
 const MODELS = ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5'];
@@ -64,6 +64,10 @@ ipcMain.handle('copie:ecrire', (ev, texte) => {
 ipcMain.handle('copie:dossier', () => {
   fs.mkdirSync(dossierCopies(), { recursive: true });
   return shell.openPath(dossierCopies());
+});
+ipcMain.handle('maj:verifier', () => maj.verifier((url, o) => net.fetch(url, o), app.getVersion(), process.platform));
+ipcMain.on('version', (ev) => {
+  ev.returnValue = app.getVersion();
 });
 
 function createWindow() {

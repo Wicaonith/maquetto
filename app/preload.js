@@ -8,6 +8,8 @@ contextBridge.exposeInMainWorld('S3D_APP', {
   setKey: (key) => ipcRenderer.invoke('cle:definir', key),
   forgetKey: () => ipcRenderer.invoke('cle:oublier'),
   analyse: (req) => ipcRenderer.invoke('ia:analyser', req),
+  version: ipcRenderer.sendSync('version'),
+  verifierMaj: () => ipcRenderer.invoke('maj:verifier'),
   ecrireCopie: (texte) => ipcRenderer.invoke('copie:ecrire', texte),
   ouvrirDossier: () => ipcRenderer.invoke('copie:dossier'),
 });
