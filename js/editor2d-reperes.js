@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, M = S3D.Model, C = S3D.Catalog, E = S3D.Editor;
-  const { ACCENT, OPEN_TOOLS, canvas, ctx, etat, view, mouse, toS, effacer, furnHandles, polyPath, tag, readable, segments, drawFurn, drawOpening, drawPlan, drawMesures, centreSymbole } = E.base;
+  const { ACCENT, OPEN_TOOLS, canvas, ctx, etat, view, mouse, toS, effacer, furnHandles, polyPath, tag, readable, segments, drawFurn, drawOpening, drawPlan, drawMesures, drawNoteTool, centreSymbole } = E.base;
   const PAPER = '#fbfaf7', CLAIR = 'rgba(14,143,126,0.45)', ORANGE = '#e07b1a', ETIQUETTE = { bg: ACCENT, color: '#fff' };
 
   function handle(p, round) {
@@ -85,6 +85,10 @@
       ctx.strokeRect(p.x - 6, p.y - 6, q.x - p.x + 12, q.y - p.y + 12);
       ctx.setLineDash([]);
       tag((M.estGroupe(liste) ? 'Groupe · ' : '') + liste.length + ' meubles · ' + U.cm(b.w) + ' × ' + U.cm(b.h) + ' cm', (p.x + q.x) / 2, q.y + 22, ETIQUETTE);
+    },
+    note(sel) {
+      const n = M.noteById(sel.id); // son cadre est déjà en couleur (editor2d-notes.js)
+      if (n && n.fx != null) handle(toS({ x: n.fx, y: n.fy }), true);
     },
     // l'espace libre de chaque côté, jusqu'aux coins du mur
     opening(sel) {
@@ -215,6 +219,7 @@
     if (ghost && OPEN_TOOLS[E.tool]) drawOpening({ pos: ghost.pos, w: ghost.w, kind: ghost.kind, hinge: 'a', swing: ghost.swing }, ghost.wall, false, true);
     if (dropGhost) drawDropGhost(dropGhost);
     if (E.tool === 'measure') drawMesures();
+    if (E.tool === 'note') drawNoteTool();
     if (E.tool === 'calib' && calib) drawCalib(calib);
   }
 

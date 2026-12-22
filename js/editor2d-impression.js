@@ -5,9 +5,9 @@
   const { ctx, etat, segments, drawPlan, surFeuille } = E.base;
   const PX = 96 / 25.4, DPI = 220, ENCRE = '#2c333d'; // PX : pixels par mm de feuille
 
-  // cadre d'un niveau : murs avec leur épaisseur, et meubles
+  // cadre d'un niveau : murs avec leur épaisseur, meubles, et milieu des notes
   function cadre(i) {
-    const lv = M.state.levels[i], pts = [...M.derivedOf(i).joints.values()].flatMap((j) => j.poly).concat(lv.furniture.flatMap((f) => M.furnCorners(f)));
+    const lv = M.state.levels[i], pts = [...M.derivedOf(i).joints.values()].flatMap((j) => j.poly).concat(lv.furniture.flatMap((f) => M.furnCorners(f)), lv.notes);
     return pts.length ? U.bbox(pts) : null;
   }
   /** Niveaux qui ont quelque chose à imprimer : { i, w, h } en mètres. */
@@ -58,6 +58,8 @@
     const b = cadre(i), f = P.feuille(format, echelle, b.w, b.h), scale = (1000 / echelle) * PX;
     M.state.cur = i;
     const vue = { scale, ox: (f.w * PX) / 2 - ((b.x0 + b.x1) / 2) * scale, oy: ((f.h - P.PIED) * PX) / 2 - ((b.y0 + b.y1) / 2) * scale };
+    const m = P.MARGE * PX;
+    etat.zone = { x0: m, y0: m, x1: f.w * PX - m, y1: (f.h - P.PIED) * PX - m - 6 };
     const url = surFeuille(f.w * PX, f.h * PX, DPI / 96, vue, () => {
       drawPlan();
       piedDePage(f, echelle);
@@ -96,20 +98,20 @@
   /**
    * Le plan à l'échelle, une page par niveau, puis les quantités de l'électricité s'il y en a. Tout se dessine dans le canvas du plan, remis en état avant de rendre la main.
    * @param {number[]} niveaux @param {string} format 'A4' ou 'A3' @param {number} echelle 50 pour 1/50
-   * @param {{meubles: boolean, elec: boolean}} [montrer] tout par défaut
+   * @param {{meubles: boolean, elec: boolean, notes: boolean}} [montrer] tout par défaut
    * @returns {Uint8Array} fichier PDF
    */
   E.toPDF = function (niveaux, format, echelle, montrer) {
     const cur = M.state.cur, sel = M.sel, hover = etat.hover;
     M.sel = etat.hover = null;
-    etat.montrer = Object.assign({ meubles: true, elec: true }, montrer);
+    etat.montrer = Object.assign({ meubles: true, elec: true, notes: true }, montrer);
     etat.export = 'feuille';
     try {
       const pages = niveaux.map((i) => page(i, format, echelle));
       return P.pdf(etat.montrer.elec ? pages.concat(pagesElec(niveaux)) : pages);
     } finally {
       M.state.cur = cur;
-      etat.montrer = null;
+      etat.montrer = etat.zone = null;
       M.sel = sel;
       etat.hover = hover;
       etat.export = false;

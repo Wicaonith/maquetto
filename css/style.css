@@ -189,6 +189,8 @@ input[type="number"], input[type="text"], input[type="search"], select {
   box-shadow: 0 4px 14px rgba(30, 35, 45, .18);
 }
 
+.note-input { width: 220px; text-align: left; font-weight: 400; }
+
 /* ---------- propriétés ---------- */
 #props { padding: 12px 14px 24px; }
 .p-head h2 { margin: 0; font-size: 16px; letter-spacing: -.01em; }
@@ -209,6 +211,7 @@ input[type="number"], input[type="text"], input[type="search"], select {
 .num-wrap { display: flex; align-items: center; gap: 5px; }
 .num-wrap input { width: 76px; text-align: right; font-variant-numeric: tabular-nums; }
 .unit { color: var(--muted); font-size: 12px; }
+.row textarea { width: 100%; resize: vertical; font: inherit; padding: 6px 8px; border: 1px solid var(--line-strong); border-radius: 7px; }
 .row .option { margin-right: 10px; }
 .row input[type="text"], .row select { flex: 1; width: 100%; }
 .row input[type="range"] { flex: 1; accent-color: var(--accent); }

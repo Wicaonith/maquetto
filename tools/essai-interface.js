@@ -264,6 +264,39 @@ const ESSAIS = [
     await touche('Delete');
     egal(await x(), [], 'meubles après Suppr');
   }],
+  ['écrire une note avec une flèche, la déplacer, la corriger', async () => {
+    await lire('S3D.Model.load(S3D.Model.blank())');
+    await lire('Object.assign(S3D.Editor.view, { scale: 80, ox: 150, oy: 120 })');
+    await touche('n');
+    const tirer = async (a, b) => {
+      const [p, q] = [await ecran(a), await ecran(b)];
+      await bouger(p);
+      await souris('mousePressed', p, { clickCount: 1 });
+      for (const t of [0.4, 1]) await souris('mouseMoved', { x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t }, { buttons: 1 });
+      await souris('mouseReleased', q, { clickCount: 1 });
+      await sleep(80);
+    };
+    await tirer({ x: 1, y: 1 }, { x: 2, y: 2 });
+    await taper('GAINE');
+    await touche('Enter');
+    const notes = () => lire('S3D.Model.level.notes.map((n) => [n.texte, n.x, n.y, n.fx, n.fy])');
+    egal(await notes(), [['GAINE', 2, 2, 1, 1]], 'note posée');
+    await tirer({ x: 2, y: 2 }, { x: 3, y: 2 });
+    await tirer({ x: 1, y: 1 }, { x: 1, y: 3 });
+    egal(await notes(), [['GAINE', 3, 2, 1, 3]], 'texte puis pointe déplacés');
+    await doubleClic(await ecran({ x: 3, y: 2 }));
+    await touche('a', CTRL);
+    await taper('VMC');
+    await clic(await ecran({ x: 5, y: 4 }));
+    egal((await notes())[0][0], 'VMC', 'texte corrigé');
+    // Échap pendant la saisie : rien n'est posé
+    await touche('n');
+    await clic(await ecran({ x: 4, y: 4 }));
+    await sleep(80);
+    await taper('RATE');
+    await touche('Escape');
+    egal((await notes()).length, 1, 'notes après Échap');
+  }],
   ['poser une prise au mur, la choisir par son symbole, la masquer', async () => {
     await lire('(() => { const M = S3D.Model; M.load(M.blank()); [[0, 0, 4, 0], [4, 0, 4, 3], [4, 3, 0, 3], [0, 3, 0, 0]].forEach(([a, b, c, d]) => M.addWall({ x: a, y: b }, { x: c, y: d }, { t: 0.2 })); M.commit(); Object.assign(S3D.Editor.view, { scale: 80, ox: 150, oy: 120 }); const s = document.getElementById("catSearch"); s.value = "prise simple"; s.dispatchEvent(new Event("input")); })()');
     await clic(await centre(`document.querySelector('.card')`));

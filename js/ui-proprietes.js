@@ -12,11 +12,45 @@
     if (s && s.kind === 'wall' && M.wallById(s.id)) wallPanel(s);
     else if (s && s.kind === 'opening' && M.openingById(s.id)) openingPanel(s.id);
     else if (s && s.kind === 'furniture' && M.furnById(s.id)) UI.furniturePanel(s.id);
+    else if (s && s.kind === 'note' && M.noteById(s.id)) notePanel(s.id);
     else if (s && s.kind === 'multi' && M.selFurn().length) UI.multiPanel();
     else if (s && s.kind === 'room' && M.selRoom()) roomPanel();
     else projectPanel();
   }
   UI.rebuildProps = rebuild;
+
+  // --- note
+  function notePanel(id) {
+    const N = () => M.noteById(id) || {};
+    head('Note', 'Glissez-la, ou la pointe de sa flèche, dans le plan');
+    const t = el('textarea', { rows: 4, maxlength: 500, 'aria-label': 'Texte de la note' }), sync = () => {
+      if (document.activeElement !== t) t.value = N().texte || '';
+    };
+    t.addEventListener('change', () => {
+      M.setNoteText(N(), t.value);
+      M.commit();
+    });
+    sync();
+    refreshers.push(sync);
+    UI._focusName = () => t.focus();
+    row('Texte', t, true);
+    select('Taille', [['petite', 'Petite'], ['normale', 'Normale'], ['grande', 'Grande']], () => N().taille, (v) => {
+      N().taille = v;
+    });
+    color('Fond', () => N().fond, (c) => {
+      N().fond = c;
+    }, M.FONDS_NOTE);
+    check('Flèche', () => N().fx != null, (v) => {
+      const n = N();
+      if (v) Object.assign(n, { fx: n.x, fy: U.r3(n.y + 1) });
+      else {
+        delete n.fx;
+        delete n.fy;
+      }
+    });
+    sect('Actions');
+    actions(btn('Dupliquer', () => M.duplicateSel()), btn('Supprimer', () => M.removeSel(), 'danger'));
+  }
 
   // --- projet (aucune sélection)
   function projectPanel() {
@@ -56,7 +90,7 @@
     note('Alt coupe l’aimantation pendant un déplacement.');
 
     sect('Affichage du plan');
-    for (const [texte, k] of [['Cotes', 'showDims'], ['Électricité', 'showElec'], ['Chevauchements', 'showClash']]) check(texte, () => st()[k], (v) => {
+    for (const [texte, k] of [['Cotes', 'showDims'], ['Électricité', 'showElec'], ['Notes', 'showNotes'], ['Chevauchements', 'showClash']]) check(texte, () => st()[k], (v) => {
       st()[k] = v;
     });
 

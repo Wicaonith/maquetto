@@ -23,8 +23,8 @@
   M.DEFAULT_CEIL = '#f6f5f2';
   M.DEFAULT_ROOM = { name: '', floor: 'parquet', floorColor: '#c49a6c', floorRot: false };
 
-  const newLevel = (name, height) => ({ id: U.uid(), name, height, walls: [], openings: [], furniture: [], rooms: [] });
-  const defSettings = () => ({ wallHeight: 2.5, wallThickness: 0.15, wallLength: 'axe', wallColor: '#f4f1ea', slab: 0.2, grid: 0.05, snap: true, showDims: true, showClash: true, showElec: true });
+  const newLevel = (name, height) => ({ id: U.uid(), name, height, walls: [], openings: [], furniture: [], rooms: [], notes: [] });
+  const defSettings = () => ({ wallHeight: 2.5, wallThickness: 0.15, wallLength: 'axe', wallColor: '#f4f1ea', slab: 0.2, grid: 0.05, snap: true, showDims: true, showClash: true, showElec: true, showNotes: true });
   M.blank = () => ({ app: 'simu3d', version: 1, name: 'Mon appartement', settings: defSettings(), levels: [newLevel('Rez-de-chaussée', 2.5)], cur: 0, custom: [] });
 
   M.state = M.blank();
@@ -416,6 +416,7 @@
     else if (s.kind === 'furniture' || s.kind === 'multi') {
       if (M.nettoieSel()) M.emit('select');
     }
+    else if (s.kind === 'note') ok = !!M.noteById(s.id);
     else if (s.kind === 'room') {
       const r = M.roomAt(s);
       ok = !!r;
@@ -507,6 +508,7 @@
       lv.name = lv.name || 'Niveau';
       lv.height = lv.height || st.settings.wallHeight;
       for (const k of ['walls', 'openings', 'furniture', 'rooms']) if (!Array.isArray(lv[k])) lv[k] = [];
+      lv.notes = M.lireNotes(lv.notes);
     }
     st.cur = U.clamp(st.cur | 0, 0, st.levels.length - 1);
     return st;
@@ -787,6 +789,7 @@
         s.x *= k;
         s.y *= k;
       }
+      for (const n of lv.notes) for (const c of ['x', 'y', 'fx', 'fy']) if (n[c] != null) n[c] = U.r3(n[c] * k);
       const bg = M.bgs[lv.id];
       if (bg) {
         bg.x *= k;

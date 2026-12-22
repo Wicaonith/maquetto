@@ -109,6 +109,8 @@
   const sortedFurniture = () => M.furniture.slice().sort((a, b) => a.elev + a.h - (b.elev + b.h));
   function hitTest(p) {
     const tol = 6 / view.scale, joints = M.derived.joints;
+    const n = E.base.noteSous(toS(p));
+    if (n) return n;
     if (visible('elec')) for (const f of M.furniture.slice().reverse()) {
       const d = C.get(f.type);
       if (d && d.elec && U.dist(p, centreSymbole(f)) <= C.rayonElec(1 / view.scale) * 1.3) return { kind: 'furniture', id: f.id };

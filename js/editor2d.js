@@ -1,6 +1,6 @@
 /* Éditeur de plan 2D (canvas) : état commun, cadrage, choix de l'outil. Le reste est dans :
    editor2d-aimant.js (aimantation, objet sous le curseur), editor2d-dessin.js (le plan), editor2d-reperes.js (sélection et outil en cours),
-   editor2d-mesure.js (distances), editor2d-outils.js (murs, pièces, ouvertures, échelle, cotes), editor2d-souris.js (souris et clavier),
+   editor2d-mesure.js (distances), editor2d-notes.js (notes), editor2d-outils.js (murs, pièces, ouvertures, échelle, cotes), editor2d-souris.js (souris et clavier),
    editor2d-impression.js (PDF à l'échelle). */
 (function () {
   'use strict';
@@ -25,7 +25,8 @@
     mesureDe: null, mesures: [], // outil Mesurer : premier point cliqué, et mesures faites : [a, b]
     calib: null, // points cliqués sur l'image à décalquer : { pts }
     export: false, // pendant un export, seul le plan est dessiné : true pour une image, 'feuille' pour le PDF (sans grille, avec les cotes), 'vignette' pour un aperçu
-    montrer: null, // pour une feuille : ce qui se voit ({ meubles, elec })
+    montrer: null, zone: null, // pour une feuille : ce qui se voit ({ meubles, elec, notes }), et l'espace permis aux notes, en pixels
+    noteHits: [], noteDraft: null, // notes affichées, et note qu'on pose : { a, b }
     dimHits: [], dimInput: null, // cotes affichées, et champ de saisie ouvert sur l'une d'elles
   };
   let dpr = 1, raf = 0;
@@ -155,6 +156,7 @@
     etat.calib = null;
     etat.mesureDe = null;
     etat.mesures = [];
+    etat.noteDraft = null;
     etat.typed = '';
     etat.snapInfo = null;
   }
@@ -177,6 +179,8 @@
         return 'Cliquez un mur pour la poser. Échap pour quitter.';
       case 'measure':
         return etat.mesureDe ? 'Cliquez le second point. Alt coupe l’aimantation.' : etat.mesures.length ? 'Cliquez pour une autre mesure. Échap pour effacer.' : 'Cliquez deux points pour mesurer leur distance';
+      case 'note':
+        return 'Cliquez où écrire, ou glissez de ce que vous montrez vers la place du texte pour ajouter une flèche';
       case 'calib':
         return 'Cliquez deux points de l’image dont vous connaissez la distance';
       default:
@@ -184,8 +188,8 @@
     }
   };
 
-  const REGLAGES = { elec: 'showElec' };
-  /** Ce qui se voit sur le plan : 'meubles' ou 'elec'. */
+  const REGLAGES = { elec: 'showElec', notes: 'showNotes' };
+  /** Ce qui se voit sur le plan : 'meubles', 'elec' ou 'notes'. */
   const visible = (quoi) => (etat.montrer ? etat.montrer[quoi] : !REGLAGES[quoi] || M.state.settings[REGLAGES[quoi]]);
 
   // ce que partagent les fichiers editor2d-*.js ; chacun y ajoute ses fonctions

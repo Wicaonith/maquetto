@@ -52,7 +52,7 @@
     };
     // n'imprimer que ce qui sert : un électricien se passe des meubles
     const montrer = {}, a = (f) => M.state.levels.some(f), type = (f) => S3D.Catalog.get(f.type) || {};
-    const cases = [['meubles', 'Meubles', a((lv) => lv.furniture.some((f) => !type(f).elec && !type(f).arch))], ['elec', 'Électricité', a((lv) => lv.furniture.some((f) => type(f).elec))]]
+    const cases = [['meubles', 'Meubles', a((lv) => lv.furniture.some((f) => !type(f).elec && !type(f).arch))], ['elec', 'Électricité', a((lv) => lv.furniture.some((f) => type(f).elec))], ['notes', 'Notes', a((lv) => lv.notes.length)]]
       .filter(([, , existe]) => existe).map(([k, texte]) => {
         montrer[k] = true;
         return UI.caseACocher(texte, true, (oui) => {

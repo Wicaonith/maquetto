@@ -23,6 +23,7 @@ Le programme n'est pas signé : Windows et macOS demandent une confirmation au p
 - Murs, pièces, portes, fenêtres et baies vitrées, sur plusieurs étages. On tape les cotes au clavier, d'axe en axe ou de mur à mur.
 - Mesure d'une distance en deux clics, et alerte quand deux meubles se chevauchent ou entrent dans un mur.
 - Prises, interrupteurs, lampes et tableau électrique, avec leur symbole sur le plan.
+- Notes sur le plan, avec une flèche au besoin.
 - Vue 3D de l'extérieur ou visite à pied.
 - Peinture des murs et du plafond, y compris sur une partie de mur (soubassement, bande, diagonale…).
 - Un catalogue de plus de 900 meubles redimensionnables. Armoires, cuisines, canapés, lits et bureaux se composent dans le panneau de droite.
@@ -30,8 +31,8 @@ Le programme n'est pas signé : Windows et macOS demandent une confirmation au p
 - « Mes groupes », pour reposer d'un clic une table et ses chaises.
 - Autant de plans qu'on veut dans « Mes plans », enregistrés tout seuls. On peut dupliquer un plan pour comparer deux aménagements.
 - Création de meubles sur mesure, à retrouver dans « Mes meubles » et à exporter dans un fichier.
-- Plan à l'échelle en PDF (A4 ou A3), avec les quantités de l'électricité pour un artisan. On choisit d'y montrer les meubles et
-  l'électricité.
+- Plan à l'échelle en PDF (A4 ou A3), avec les quantités de l'électricité pour un artisan. On choisit d'y montrer les meubles, l'électricité
+  et les notes.
 - Images du plan et de la 3D, et liste des meubles par pièce à imprimer ou à ouvrir dans un tableur.
 - En option, création d'un meuble à partir d'une photo, ou d'un plan à partir d'une image, avec Claude. Il faut sa propre clé API.
 

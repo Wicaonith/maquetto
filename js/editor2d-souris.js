@@ -3,7 +3,7 @@
   'use strict';
   const S3D = window.S3D, U = S3D.U, M = S3D.Model, E = S3D.Editor;
   const { OPEN_TOOLS, canvas, etat, view, mouse, keys, toS, toW, cancelTool, snapPoint, snapRoomCorner, surGrille, hitTest, furnHandles } = E.base;
-  const { wallSnap, wallClick, wallKey, endDraft, finishRoom, updateGhost, openingClick, calibClick, closeDimInput, editDim, mesureBouge, mesureClic } = E.base;
+  const { wallSnap, wallClick, wallKey, endDraft, finishRoom, updateGhost, openingClick, calibClick, closeDimInput, editDim, mesureBouge, mesureClic, noteSous, noteDown, noteUp } = E.base;
 
   E.base.ecouter = function () {
     canvas.addEventListener('pointerdown', onDown);
@@ -64,6 +64,7 @@
       }
     } else if (OPEN_TOOLS[E.tool]) openingClick();
     else if (E.tool === 'measure') mesureClic(p);
+    else if (E.tool === 'note') noteDown(p);
     else if (E.tool === 'calib') calibClick(p);
     E.requestDraw();
   }
@@ -97,6 +98,8 @@
       const k = U.key(w[end]), refs = M.endpointsAt(new Set([k]));
       return { type: 'node', refs, skipPts: new Set(refs), skipWalls: new Set(M.walls.filter((x) => U.key(x.a) === k || U.key(x.b) === k)) };
     }
+    const n = sel && sel.kind === 'note' && M.noteById(sel.id);
+    if (n && n.fx != null && near(toS({ x: n.fx, y: n.fy }))) return { type: 'pointe', n };
     const h = m && furnHandles(m).find((x) => near(x.p));
     if (!h) return null;
     if (h.type === 'rotate') return { type: 'rotate', id: m.id };
@@ -106,6 +109,7 @@
   const SAISIR = {
     furniture: (id, p) => ({ type: 'furn', id, prise: M.prendre(M.furnById(id), p) }),
     opening: (id) => ({ type: 'opening', id }),
+    note: (id, p) => ({ type: 'note', n: M.noteById(id), off: U.sub(M.noteById(id), p) }),
     wall: (id, p) => {
       const w = M.wallById(id), j = M.derived.joints.get(w.id);
       return { type: 'wall', refs: M.endpointsAt(M.chainKeys(w)).map((pt) => ({ pt, x: pt.x, y: pt.y })), n: j.n, p0: p, base: U.dot(w.a, j.n) };
@@ -129,6 +133,14 @@
         r.pt.x = r.x + drag.n.x * delta;
         r.pt.y = r.y + drag.n.y * delta;
       }
+    },
+    note({ n, off }, p) {
+      n.x = U.r3(p.x + off.x);
+      n.y = U.r3(p.y + off.y);
+    },
+    pointe({ n }, p) {
+      n.fx = U.r3(p.x);
+      n.fy = U.r3(p.y);
     },
     furn(drag, p) {
       M.tirer(drag.prise, p, { tol: Math.min(0.15, 12 / view.scale), free: keys.alt });
@@ -204,6 +216,9 @@
       else etat.snapInfo = snapRoomCorner(p);
     } else if (OPEN_TOOLS[E.tool]) updateGhost(p);
     else if (E.tool === 'measure') mesureBouge(p);
+    else if (E.tool === 'note') {
+      if (etat.noteDraft) etat.noteDraft.b = p;
+    }
     else if (E.tool === 'calib') etat.snapInfo = { x: p.x, y: p.y };
     M.emit('cursor', p);
     E.requestDraw();
@@ -214,6 +229,7 @@
       if (Math.hypot(mouse.sx - etat.roomDraft.sx, mouse.sy - etat.roomDraft.sy) > 6) finishRoom();
       else etat.roomDraft.click = true;
     }
+    if (E.tool === 'note' && etat.noteDraft) noteUp();
     if (etat.drag) {
       const d = etat.drag;
       etat.drag = null;
@@ -235,6 +251,7 @@
   function onDbl(e) {
     setMouse(e);
     if (E.tool !== 'select') return;
+    if (noteSous({ x: mouse.sx, y: mouse.sy })) return M.emit('focusname');
     const hit = etat.dimHits.find((h) => {
       const l = U.rot({ x: mouse.sx - h.cx, y: mouse.sy - h.cy }, -h.angle);
       return Math.abs(l.x) <= h.w / 2 + 3 && Math.abs(l.y) <= h.h / 2 + 3;
@@ -310,7 +327,7 @@
       return true;
     }
     if (!e.ctrlKey && !e.metaKey) {
-      const t = { v: 'select', m: 'wall', p: 'room', d: 'measure' }[k.toLowerCase()];
+      const t = { v: 'select', m: 'wall', p: 'room', d: 'measure', n: 'note' }[k.toLowerCase()];
       if (t) {
         E.setTool(t);
         return true;

@@ -163,6 +163,14 @@
   M.duplicateSel = function () {
     const s = M.sel, liste = M.selFurn();
     if (liste.length) return poser(copies(liste, { x: 0.3, y: 0.3 }));
+    const n = s && s.kind === 'note' && M.noteById(s.id);
+    if (n) {
+      const c = Object.assign({}, n, { id: U.uid(), x: U.r3(n.x + 0.3), y: U.r3(n.y + 0.3) });
+      M.level.notes.push(c);
+      M.sel = { kind: 'note', id: c.id };
+      M.commit();
+      return M.emit('select');
+    }
     const o = s && s.kind === 'opening' && M.openingById(s.id);
     if (!o) return;
     const c = Object.assign(JSON.parse(JSON.stringify(o)), { id: U.uid(), pos: o.pos + o.w + 0.2 });
@@ -177,7 +185,8 @@
     if (s.kind === 'wall') {
       lv.walls = lv.walls.filter((w) => w.id !== s.id);
       lv.openings = lv.openings.filter((o) => o.wall !== s.id);
-    } else if (s.kind === 'opening') lv.openings = lv.openings.filter((o) => o.id !== s.id);
+    } else if (s.kind === 'note') lv.notes = lv.notes.filter((n) => n.id !== s.id);
+    else if (s.kind === 'opening') lv.openings = lv.openings.filter((o) => o.id !== s.id);
     else if (eux.length) {
       lv.furniture = lv.furniture.filter((f) => !eux.includes(f.id));
       rangeGroupes();

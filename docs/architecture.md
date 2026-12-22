@@ -62,6 +62,7 @@ Un fichier de plan est du JSON, et le même texte sert dans IndexedDB. Le nom `s
       "walls": [{ "id": "…", "a": { "x": 0, "y": 0 }, "b": { "x": 4, "y": 0 }, "t": 0.15, "h": 2.5, "colorL": "#f4f1ea", "colorR": "#f4f1ea" }],
       "openings": [{ "id": "…", "wall": "…", "kind": "door", "pos": 1.2, "w": 0.87, "h": 2.04, "sill": 0, "hinge": "a", "swing": 1 }],
       "furniture": [{ "id": "…", "type": "sofa3", "x": 2, "y": 1, "rot": 90, "w": 2.2, "d": 0.95, "h": 0.8, "elev": 0, "color": "#8d969c", "opt": {}, "groupe": "…" }],
+      "notes": [{ "id": "…", "x": 1, "y": 3, "texte": "Gaine ici", "taille": "normale", "fond": "#fff3b8", "fx": 0.2, "fy": 3 }],
       "rooms": [{ "x": 2, "y": 2, "name": "Séjour", "floor": "parquet", "floorColor": "#c49a6c" }]
     }]
   },
@@ -71,6 +72,7 @@ Un fichier de plan est du JSON, et le même texte sert dans IndexedDB. Le nom `s
 
 - `a` et `b` sont sur l'**axe** du mur. Deux murs se touchent quand un bout a les mêmes coordonnées.
 - `pos` est la distance entre le bout `a` du mur et le milieu de l'ouverture.
+- `fx` et `fy` sont la pointe de la flèche d'une note. Sans flèche, ils sont absents.
 - Les pièces se déduisent des murs. `rooms` ne garde que leur nom et leur style, avec un point qui est à l'intérieur.
 - Un réglage absent d'un ancien fichier prend sa valeur par défaut (`sanitize`, dans `model.js`). Un nouveau champ doit donc rester facultatif.
 
@@ -84,6 +86,7 @@ Un fichier de plan est du JSON, et le même texte sert dans IndexedDB. Le nom `s
 | `reglages.js`, `formes-*.js`, `gammes.js` | Dessins 3D des meubles et leurs réglages |
 | `cat-*.js`, `filtres.js` | Listes de modèles, recherche |
 | `cat-elec.js` | Rubrique Électricité et ses symboles |
+| `notes.js` | Notes sur le plan |
 | `selection.js` | Sélection de meubles, groupes, copier-coller |
 | `groupes.js` | « Mes groupes » |
 | `plans.js`, `magasin.js` | « Mes plans » et leur enregistrement |

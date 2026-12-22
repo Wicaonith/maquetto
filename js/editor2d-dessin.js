@@ -284,6 +284,7 @@
     drawElec();
     drawDims();
     drawRoomLabels();
+    E.base.drawNotes();
   };
   Object.assign(E.base, { ACCENT, polyPath, tag, readable, segments, drawFurn, drawOpening, drawPlan });
 })();
