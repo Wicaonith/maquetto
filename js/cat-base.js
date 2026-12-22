@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const S3D = window.S3D, C = S3D.Catalog;
-  const { def, B, WOOD, DARK, LIBELLES, casier, CASIERS, canape, meubleVasque, lit, commode, bureauRegle } = C.atelier;
+  const { def, B, WOOD, DARK, LIBELLES, casier, CASIERS, canape, escalier, meubleVasque, lit, commode, bureauRegle } = C.atelier;
   const cabinet = (p) => (g, o) => B.cabinet(g, o, p), SUR_PIEDS = { legs: 0.12, handle: false, colW: 0.55 }, BUFFET = { legs: 0.14, colW: 0.53, handleAt: 'top' };
 
   def('m_espalier', 'Espalier K-Sport : traction, dips et banc', 'sport', 1.0, 1.265, 2.2, { c1: '#1b1c1e', c2: '#d3151c', labels: ['Acier', 'Coussins'], sym: 'espalier', build: (g, o) => B.espalier(g, o, { bench: true }) });
@@ -66,8 +66,13 @@
   def('cylinder', 'Cylindre / poteau', 'structure', 0.3, 0.3, 2.5, { c1: '#b9b2a5', sym: 'round', basic: 'Cylindre', arch: true, build: B.cylinder });
   def('panel', 'Panneau / cloison', 'structure', 1.0, 0.03, 1.0, { c1: '#e3ddd0', sym: 'wall', basic: 'Panneau', build: B.panel });
   def('shelves', 'Étagère ouverte', 'structure', 0.8, 0.3, 1.8, Object.assign({ c1: WOOD, basic: 'Étagère ouverte' }, casier(CASIERS.ouvert, (g, o) => B.shelves(g, o))));
-  def('stairs', 'Escalier droit', 'structure', 0.9, 3.0, 2.7, { c1: WOOD, c2: '#ece9e3', labels: ['Marches', 'Limons'], sym: 'stairs', fitLevel: true, arch: true, build: B.stairs });
-  def('stairsOpen', 'Escalier ajouré', 'structure', 0.9, 3.0, 2.7, { c1: '#8a4b2a', c2: '#7a4024', labels: ['Marches', 'Limons'], sym: 'stairs', fitLevel: true, arch: true, build: (g, o) => B.stairs(g, o, true) });
+  // escaliers réglables : voir formes-escalier.js
+  const marches = { labels: ['Marches', 'Limons'], fitLevel: true, arch: true };
+  def('stairs', 'Escalier droit', 'structure', 0.9, 3.0, 2.7, Object.assign({ c1: WOOD, c2: '#ece9e3' }, marches, escalier({}, B.stairs)));
+  def('stairsOpen', 'Escalier ajouré', 'structure', 0.9, 3.0, 2.7, Object.assign({ c1: '#8a4b2a', c2: '#7a4024' }, marches, escalier({ ajoure: true }, (g, o) => B.stairs(g, o, true))));
+  def('stairsL', 'Escalier quart tournant (en L)', 'structure', 2.44, 2.44, 2.7, Object.assign({ c1: WOOD, c2: '#ece9e3' }, marches, escalier({ forme: 'L' })));
+  def('stairsU', 'Escalier demi-tournant (en U)', 'structure', 1.9, 2.44, 2.7, Object.assign({ c1: WOOD, c2: '#ece9e3' }, marches, escalier({ forme: 'U', tournant: 'marches' })));
+  def('stairsSpiral', 'Escalier en colimaçon', 'structure', 1.6, 1.6, 2.7, Object.assign({ c1: '#3b3e42', c2: '#2a2b2e' }, marches, escalier({ forme: 'colimacon', ajoure: true })));
   def('tremie', 'Trémie (trou au sol)', 'structure', 0.9, 3.0, 0.01, { c1: '#888888', labels: [], sym: 'tremie', hole: true, flat: true, arch: true, build: B.none });
   def('railing', 'Garde-corps', 'structure', 1.5, 0.05, 1.0, { c1: '#3b3e42', sym: 'wall', arch: true, build: B.railing });
   def('rampant', 'Sous-pente (rampant)', 'structure', 3.0, 1.72, 1.3, { c1: '#f6f5f2', labels: ['Peinture'], elev: 1.2, sym: 'rampant', outline: true, edgeHit: true, arch: true, build: B.rampant });

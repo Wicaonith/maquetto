@@ -30,8 +30,9 @@
     num('Largeur', () => cm(F().w), dim('w'), { min: 1, max: 2000 });
     num(def.fitLevel ? 'Longueur au sol' : 'Profondeur', () => cm(F().d), dim('d'), { min: 1, max: 2000 });
     num('Hauteur', () => cm(F().h), dim('h'), { min: 0.5, max: 1000 });
-    if (def.fitLevel) inclinaison(F);
-    else if (!def.hole) check('Garder les proportions', () => F().lock, (v) => {
+    if (def.fitLevel) {
+      if (C.opt(F(), def).forme === 'droit') inclinaison(F);
+    } else if (!def.hole) check('Garder les proportions', () => F().lock, (v) => {
       if (v) F().lock = true;
       else delete F().lock;
     });
