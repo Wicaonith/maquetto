@@ -65,9 +65,8 @@ async function essai() {
   await new Promise((r) => service.listen(API, '127.0.0.1', r));
   const env = Object.assign({}, process.env, { ANTHROPIC_BASE_URL: 'http://127.0.0.1:' + API, MAQUETTO_COPIES: path.join(data, 'copies') });
   delete env.ELECTRON_RUN_AS_NODE;
-  // swiftshader : la 3D se dessine sans carte graphique, comme sur les machines de GitHub. Sur leurs Mac Intel, il faut l'imposer
-  const logiciel = process.platform === 'darwin' && process.arch === 'x64' ? ['--use-angle=swiftshader'] : [];
-  const t0 = Date.now(), app = spawn(exe, ['--user-data-dir=' + data, '--remote-debugging-port=' + PORT, '--enable-unsafe-swiftshader', ...logiciel], { env });
+  // swiftshader : la 3D se dessine sans carte graphique, comme sur les machines Windows de GitHub
+  const t0 = Date.now(), app = spawn(exe, ['--user-data-dir=' + data, '--remote-debugging-port=' + PORT, '--enable-unsafe-swiftshader'], { env });
   const fini = new Promise((r) => app.on('exit', r));
   const lire = (p) => fetch('http://127.0.0.1:' + PORT + p).then((r) => r.json()).catch(() => null);
   try {
