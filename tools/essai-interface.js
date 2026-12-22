@@ -188,6 +188,15 @@ const ESSAIS = [
     await touche('ArrowRight', 8);
     egal(await alerte(), '', 'alerte après le déplacement');
   }],
+  ['faire un PDF à l’échelle sans changer la vue', async () => {
+    const vue = () => lire('JSON.stringify([S3D.Editor.view, S3D.Editor.base.canvas.width, S3D.Editor.base.etat.W, S3D.Model.sel])'), avant = await vue();
+    await lire('S3D.U.download = (nom, octets) => { window.telecharge = { nom, octets }; }');
+    await touche('p', CTRL);
+    await clic(await bouton('Créer le PDF'));
+    egal(await lire('telecharge.nom'), 'Mon_appartement_1-50.pdf', 'nom du fichier');
+    egal(await lire('String.fromCharCode(...telecharge.octets.slice(0, 8))'), '%PDF-1.4', 'début du fichier');
+    egal(await vue(), avant, 'vue après le PDF');
+  }],
   ['lister les meubles', async () => {
     await clic(await bouton('Exporter ▾'));
     await clic(await bouton('Liste des meubles…'));

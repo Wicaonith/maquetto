@@ -128,6 +128,11 @@
         UI.save();
         return;
       }
+      if (mod && k === 'p') {
+        e.preventDefault();
+        UI.pdfDialog();
+        return;
+      }
       if (mod && k === 'd') {
         e.preventDefault();
         M.duplicateSel();

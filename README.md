@@ -19,10 +19,12 @@ Le programme n'est pas signé.
 ## Fonctions
 
 - Murs, pièces, portes, fenêtres et baies vitrées, sur plusieurs étages. On tape les cotes au clavier.
+- Mesure d'une distance en deux clics, et alerte quand deux meubles se chevauchent ou entrent dans un mur.
 - Vue 3D de l'extérieur ou visite à pied.
 - Peinture des murs et du plafond, y compris sur une partie de mur (soubassement, bande, diagonale…).
 - Un catalogue de plus de 900 meubles redimensionnables. Armoires, cuisines, canapés, lits et bureaux se composent dans le panneau de droite.
 - Création de meubles sur mesure, à retrouver dans « Mes meubles » et à exporter dans un fichier.
+- Plan à l'échelle en PDF (A4 ou A3), images, et liste des meubles par pièce à imprimer ou à ouvrir dans un tableur.
 - En option, création d'un meuble à partir d'une photo, ou d'un plan à partir d'une image, avec Claude. Il faut sa propre clé API.
 
 Les modèles inspirés d'IKEA, Conforama, BUT, Leroy Merlin, Castorama et Decathlon sont simplifiés et leurs dimensions approximatives.

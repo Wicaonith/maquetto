@@ -1,6 +1,7 @@
 /* Éditeur de plan 2D (canvas) : état commun, cadrage, choix de l'outil. Le reste est dans :
    editor2d-aimant.js (aimantation, objet sous le curseur), editor2d-dessin.js (le plan), editor2d-reperes.js (sélection et outil en cours),
-   editor2d-mesure.js (distances), editor2d-outils.js (murs, pièces, ouvertures, échelle, cotes), editor2d-souris.js (souris et clavier). */
+   editor2d-mesure.js (distances), editor2d-outils.js (murs, pièces, ouvertures, échelle, cotes), editor2d-souris.js (souris et clavier),
+   editor2d-impression.js (PDF à l'échelle). */
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, M = S3D.Model;
@@ -23,7 +24,7 @@
     ghost: null, // ouverture prête à poser : { wall, pos, w, kind, swing }
     mesureDe: null, mesures: [], // outil Mesurer : premier point cliqué, et mesures faites : [a, b]
     calib: null, // points cliqués sur l'image à décalquer : { pts }
-    export: false, // vrai pendant l'export d'une image : seul le plan est dessiné
+    export: false, // pendant un export, seul le plan est dessiné : true pour une image, 'feuille' pour le PDF (sans grille, avec les cotes)
     dimHits: [], dimInput: null, // cotes affichées, et champ de saisie ouvert sur l'une d'elles
   };
   let dpr = 1, raf = 0;
@@ -70,6 +71,24 @@
     ctx.fillRect(0, 0, etat.W, etat.H);
     return true;
   };
+
+  // dessine dans le canvas à la taille d'une feuille, en rend l'image JPEG, puis remet le canvas et la vue comme avant
+  function surFeuille(W, H, densite, vue, dessiner) {
+    const avant = Object.assign({}, view);
+    Object.assign(etat, { W, H });
+    Object.assign(view, vue);
+    dpr = densite;
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    try {
+      effacer('#ffffff');
+      dessiner();
+      return { data: canvas.toDataURL('image/jpeg', 0.92), px: canvas.width, py: canvas.height };
+    } finally {
+      Object.assign(view, avant);
+      resize();
+    }
+  }
 
   // ------------------------------------------------------------------ cadrage
   function contentBox() {
@@ -152,5 +171,5 @@
   };
 
   // ce que partagent les fichiers editor2d-*.js ; chacun y ajoute ses fonctions
-  E.base = { OPEN_TOOLS, canvas, ctx, etat, view, mouse, keys, toS, toW, effacer, cancelTool };
+  E.base = { OPEN_TOOLS, canvas, ctx, etat, view, mouse, keys, toS, toW, effacer, surFeuille, cancelTool };
 })();

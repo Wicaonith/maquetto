@@ -1,7 +1,7 @@
-/* Interface, menu « Exporter » : images et liste des meubles */
+/* Interface, menu « Exporter » : images, plan à l'échelle et liste des meubles */
 (function () {
   'use strict';
-  const S3D = window.S3D, U = S3D.U, M = S3D.Model, E = S3D.Editor, V = S3D.View3D, I = S3D.Inventaire, UI = S3D.UI, el = U.el;
+  const S3D = window.S3D, U = S3D.U, M = S3D.Model, E = S3D.Editor, V = S3D.View3D, I = S3D.Inventaire, P = S3D.Impression, UI = S3D.UI, el = U.el;
   const { $, nomFichier } = UI.base;
 
   // ------------------------------------------------------------------ liste des meubles
@@ -35,9 +35,36 @@
     ]);
   };
 
+  // ------------------------------------------------------------------ plan à l'échelle
+  UI.pdfDialog = function () {
+    const tous = E.aImprimer(), affiche = tous.filter((n) => n.i === M.state.cur);
+    if (!tous.length) return UI.toast('Le plan est vide');
+    const liste = (options) => el('select', null, options.map(([v, t]) => el('option', { value: v }, t)));
+    const ligne = (libelle, champ) => el('div', { class: 'row' }, el('span', { class: 'lab' }, libelle), el('div', { class: 'ctl' }, champ));
+    const niveau = liste([...(affiche.length ? [['affiche', M.level.name]] : []), ...(tous.length > 1 || !affiche.length ? [['tous', 'Tous les niveaux, une page chacun']] : [])]);
+    const format = liste(Object.keys(P.FORMATS).map((f) => [f, f])), echelle = liste([]), note = el('p', { class: 'hint-text' });
+    const choisis = () => (niveau.value === 'tous' ? tous : affiche);
+    // seules les échelles où le plan tient sur la feuille sont proposées
+    const maj = () => {
+      const e = P.echelles(format.value, choisis());
+      echelle.replaceChildren(...e.map((x) => el('option', { value: x }, '1/' + x + ' (1 m = ' + U.fmt(100 / x, Number.isInteger(100 / x) ? 0 : 1) + ' cm)')));
+      note.textContent = e.length ? 'À l’impression, choisissez « Taille réelle » ou 100 %. La règle en bas de page permet de vérifier.' : 'Le plan est trop grand pour ce format, même à 1/200.';
+    };
+    niveau.onchange = format.onchange = maj;
+    maj();
+    UI.modal('Plan à l’échelle', 'Un PDF avec les cotes, à imprimer.', el('div', null, ligne('Niveau', niveau), ligne('Format', format), ligne('Échelle', echelle), note), [
+      { label: 'Annuler' },
+      { label: 'Créer le PDF', primary: true, action: () => {
+        if (!echelle.value) return false;
+        U.download(nomFichier() + '_1-' + echelle.value + '.pdf', E.toPDF(choisis().map((n) => n.i), format.value, +echelle.value), 'application/pdf');
+      } },
+    ]);
+  };
+
   // ------------------------------------------------------------------ menu : une fonction par bouton (data-export)
   const EXPORTS = {
     '2d': () => U.download(nomFichier() + '_plan.png', E.toPNG()),
+    pdf: UI.pdfDialog,
     '3d': () => {
       if (!V.ok) return;
       if (UI.view === '2d') return UI.toast('Affichez la vue 3D pour l’exporter');

@@ -20,9 +20,10 @@
       <button id="btnOpen" title="Ouvrir un fichier de projet (.json)">Ouvrir</button>
       <button id="btnSave" title="Enregistrer le projet dans un fichier (Ctrl+S)">Enregistrer</button>
       <div class="menu-wrap">
-        <button id="btnExport" title="Images du plan et liste des meubles">Exporter ▾</button>
+        <button id="btnExport" title="Images, plan à l’échelle et liste des meubles">Exporter ▾</button>
         <div id="menuExport" class="menu" hidden>
           <button data-export="2d">Plan 2D (PNG)</button>
+          <button data-export="pdf">Plan à l’échelle (PDF)…</button>
           <button data-export="3d">Vue 3D (PNG)</button>
           <button data-export="liste">Liste des meubles…</button>
         </div>
@@ -146,6 +147,7 @@
   <script src="js/biblio.js"></script>
   <script src="js/chevauchements.js"></script>
   <script src="js/inventaire.js"></script>
+  <script src="js/impression.js"></script>
   <script src="js/plan-image.js"></script>
   <script src="js/editor2d.js"></script>
   <script src="js/editor2d-aimant.js"></script>
@@ -154,6 +156,7 @@
   <script src="js/editor2d-reperes.js"></script>
   <script src="js/editor2d-outils.js"></script>
   <script src="js/editor2d-souris.js"></script>
+  <script src="js/editor2d-impression.js"></script>
   <script src="js/view3d.js"></script>
   <script src="js/meuble-photo.js"></script>
   <script src="js/cle-protegee.js"></script>

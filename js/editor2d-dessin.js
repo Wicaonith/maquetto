@@ -217,7 +217,7 @@
   }
   function drawDims() {
     etat.dimHits = [];
-    if (!M.state.settings.showDims) return;
+    if (!M.state.settings.showDims && etat.export !== 'feuille') return;
     const s = view.scale, d = M.derived;
     const put = (mid, n, dirAng, text, extra) => {
       const p = toS(mid), a = readable(dirAng), cx = p.x + n.x * 13, cy = p.y + n.y * 13;
@@ -254,10 +254,13 @@
   }
 
   const drawPlan = () => {
-    drawBg();
-    drawGrid();
+    const feuille = etat.export === 'feuille';
+    if (!feuille) {
+      drawBg();
+      drawGrid();
+    }
     drawRooms();
-    drawBelow();
+    if (!feuille) drawBelow();
     drawFurniture();
     drawWalls();
     drawOpenings();

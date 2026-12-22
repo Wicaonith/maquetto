@@ -84,6 +84,7 @@
     add(k('Suppr'), 'Supprimer la sélection.');
     add('Flèches', 'Décaler le meuble d’un pas de grille.');
     add('Liste des meubles', 'Dans « Exporter ». Par pièce, avec les dimensions et les quantités, à copier, à imprimer ou à ouvrir dans un tableur.');
+    add([k('Ctrl'), ' ', k('P')], 'Plan à l’échelle, en PDF, avec les cotes. Aussi dans « Exporter ».');
     h('Naviguer');
     add('Molette', 'Zoomer. Pour déplacer le plan, glissez dans le vide, avec le clic droit ou avec Espace.');
     add('Vue 3D', 'Glisser pour tourner, clic droit pour décaler, molette pour zoomer. Un meuble se déplace une fois sélectionné. Double-clic sur un sol pour visiter la pièce.');
