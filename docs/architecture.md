@@ -81,6 +81,7 @@ Un fichier de plan est du JSON, et le même texte sert dans IndexedDB. Le nom `s
 | `reglages.js`, `formes-*.js`, `gammes.js` | Dessins 3D des meubles et leurs réglages |
 | `cat-*.js`, `filtres.js` | Listes de modèles, recherche |
 | `selection.js` | Sélection de meubles, groupes, copier-coller |
+| `groupes.js` | « Mes groupes » |
 | `plans.js`, `magasin.js` | « Mes plans » et leur enregistrement |
 | `assemblage.js`, `biblio.js` | Meubles faits de pièces simples, « Mes meubles » |
 | `chevauchements.js`, `inventaire.js`, `impression.js` | Alertes, liste des meubles, PDF |

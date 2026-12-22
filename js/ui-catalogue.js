@@ -163,7 +163,7 @@
     inp.click();
   };
   let customSig = '';
-  const furnSig = () => JSON.stringify([M.state.custom, S3D.Lib.list()]);
+  const furnSig = () => JSON.stringify([M.state.custom, S3D.Lib.list(), S3D.Groupes.list()]);
   // rubriques repliées : choix gardé d'une session à l'autre ; sans choix, les enseignes démarrent repliées
   const folds = lireObjet('simu3d.rubriques');
   const foldOf = (cat) => (folds[cat.id] != null ? !!folds[cat.id] : !!cat.fold);
@@ -195,9 +195,11 @@
     thumbWatch.disconnect();
     thumbWait.clear();
     customSig = furnSig();
-    for (const cat of C.cats) {
-      const items = tous.filter((d) => d.cat === cat.id && S3D.Filtres.convient(d, filtre));
-      if (!items.length && (q || cat.id !== 'perso')) continue;
+    const groupes = { id: 'groupes', name: 'Mes groupes' };
+    for (const cat of [C.cats[0], groupes, ...C.cats.slice(1)]) {
+      // un groupe n'a ni pièce ni enseigne : seule la recherche par mots le trouve
+      const items = cat === groupes ? (filtre.piece || filtre.enseigne ? [] : UI.cartesGroupes(filtre.mots)) : tous.filter((d) => d.cat === cat.id && S3D.Filtres.convient(d, filtre));
+      if (!items.length && (q || (cat.id !== 'perso' && cat !== groupes))) continue;
       // rubrique repliable : un clic sur son titre la plie ou la déplie
       const shut = q ? plies.has(cat.id) : foldOf(cat), title = el('button', { class: 'cat-title', type: 'button', 'aria-expanded': String(!shut) }, (shut ? '▸ ' : '▾ ') + cat.name, el('span', { class: 'cat-count' }, String(items.length)));
       title.onclick = () => {
@@ -216,6 +218,11 @@
       if (cat.id === 'perso' && !q) grid.append(el('div', { class: 'cat-tools' },
         el('button', { type: 'button', class: 'mini', title: 'Enregistrer mes meubles dans un fichier', onclick: () => UI.exportFurniture() }, 'Exporter…'),
         el('button', { type: 'button', class: 'mini', title: 'Ajouter les meubles d’un fichier', onclick: () => UI.importFurniture() }, 'Importer…')));
+      if (cat === groupes) {
+        grid.append(...(items.length ? items : [el('div', { class: 'cat-empty' }, 'Aucun groupe pour l’instant. Sélectionnez plusieurs meubles avec Maj + clic : le bouton pour les ranger ici est à droite.')]));
+        root.append(el('div', { class: 'cat' }, title, grid));
+        continue;
+      }
       if (!items.length) grid.append(el('div', { class: 'cat-empty' }, 'Aucun meuble pour l’instant. Utilisez « ＋ Créer », ou « Importer… » si vous avez un fichier.'));
       for (const d of items) grid.append(card(d));
       root.append(el('div', { class: 'cat' }, title, grid));

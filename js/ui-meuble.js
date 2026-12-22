@@ -104,6 +104,7 @@
     if (!groupe) actions(btn('Grouper', () => M.grouper()));
     if (liste.some((f) => f.groupe)) actions(btn(groupe ? 'Défaire le groupe' : 'Défaire les groupes', () => M.degrouper()));
     note(groupe ? 'Un clic sur l’un de ces meubles les prend tous. Un double-clic en prend un seul.' : 'Groupés, ils se sélectionnent et se déplacent ensemble.');
+    actions(btn('Ranger dans « Mes groupes »', () => UI.rangerGroupe()));
     aligner();
     sect('Orientation');
     tourner();

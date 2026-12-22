@@ -144,7 +144,7 @@
     return d.bicolore && !d.bicolore(C.opt(f, d)) ? l.slice(0, 1) : l;
   };
   // modèles sur mesure : ceux de la bibliothèque personnelle et ceux du plan en cours (js/biblio.js)
-  const customOf = (id) => (S3D.Model.state.custom || []).find((c) => c.id === id) || (S3D.Lib && S3D.Lib.get(id)) || null;
+  const customOf = (id) => (S3D.Model.state.custom || []).find((c) => c.id === id) || (S3D.Lib && S3D.Lib.get(id)) || (S3D.Groupes && S3D.Groupes.modele(id)) || null;
   C.customs = () => Array.from(new Set((S3D.Model.state.custom || []).concat(S3D.Lib ? S3D.Lib.list() : []).map((c) => c.id))).map((id) => C.get(id)).filter(Boolean);
   C.customModel = customOf;
   C.get = function (type) {

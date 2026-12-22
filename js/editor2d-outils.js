@@ -4,6 +4,12 @@
   const S3D = window.S3D, U = S3D.U, M = S3D.Model, E = S3D.Editor, { canvas, etat, mouse, keys, snapPoint } = E.base;
 
   E.place = function (type, p) {
+    const g = S3D.Groupes.get(type);
+    if (g) {
+      M.poserEnsemble(g, p, true);
+      if (E.tool !== 'select') E.setTool('select');
+      return;
+    }
     const f = M.addFurniture(type, p.x, p.y);
     if (!f) return;
     const s = M.snapFurniture(f, p.x, p.y, { tol: 0.12 });

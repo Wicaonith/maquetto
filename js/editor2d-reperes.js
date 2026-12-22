@@ -170,11 +170,12 @@
     if (w > 70 && h > 40) tag(U.fmtArea(ww * hh), x + w / 2, y + h / 2, { bold: true, color: ACCENT, size: 13 });
   }
   function drawDropGhost(g) {
-    const def = C.get(g.type);
-    if (!def) return;
+    const def = C.get(g.type), groupe = S3D.Groupes.get(g.type);
+    if (!def && !groupe) return;
     ctx.save();
     ctx.globalAlpha = 0.6;
-    drawFurn({ type: g.type, x: g.x, y: g.y, rot: 0, w: def.w, d: def.d, h: def.h, color: def.c1 }, def);
+    if (groupe) for (const f of groupe.meubles) drawFurn(Object.assign({}, f, { x: f.x + g.x, y: f.y + g.y }), C.get(f.type));
+    else drawFurn({ type: g.type, x: g.x, y: g.y, rot: 0, w: def.w, d: def.d, h: def.h, color: def.c1 }, def);
     ctx.restore();
   }
   function drawCalib(calib) {

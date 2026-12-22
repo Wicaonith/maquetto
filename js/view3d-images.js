@@ -19,6 +19,18 @@
     return url;
   };
 
+  // plusieurs meubles à leur place, dans un seul objet
+  V.ensemble = function (meubles) {
+    const g = new T.Group();
+    for (const f of meubles) {
+      const m = C.build(f);
+      m.position.set(f.x, f.elev || 0, f.y);
+      m.rotation.y = -U.rad(f.rot || 0);
+      g.add(m);
+    }
+    return g;
+  };
+
   // vignettes du catalogue, rendues avec le moteur principal puis recopiées
   V.thumbs = function (items, S) {
     const out = {}, pr = etat.renderer.getPixelRatio();
@@ -42,7 +54,7 @@
     etat.renderer.setScissorTest(true);
     const box = new T.Box3(), ctr = new T.Vector3(), ext = new T.Vector3(), dir = new T.Vector3(0.85, 0.72, 1.25).normalize();
     for (const it of items) {
-      const g = C.build(it.f, it.def);
+      const g = it.construire ? it.construire() : C.build(it.f, it.def);
       let meshes = 0;
       g.traverse((m) => {
         if (m.isMesh) meshes++;

@@ -26,6 +26,7 @@ Le programme n'est pas signé : Windows et macOS demandent une confirmation au p
 - Peinture des murs et du plafond, y compris sur une partie de mur (soubassement, bande, diagonale…).
 - Un catalogue de plus de 900 meubles redimensionnables. Armoires, cuisines, canapés, lits et bureaux se composent dans le panneau de droite.
 - Sélection de plusieurs meubles pour les aligner, les répartir, les grouper ou les copier d'un plan à l'autre.
+- « Mes groupes », pour reposer d'un clic une table et ses chaises.
 - Autant de plans qu'on veut dans « Mes plans », enregistrés tout seuls. On peut dupliquer un plan pour comparer deux aménagements.
 - Création de meubles sur mesure, à retrouver dans « Mes meubles » et à exporter dans un fichier.
 - Plan à l'échelle en PDF (A4 ou A3), images, et liste des meubles par pièce à imprimer ou à ouvrir dans un tableur.

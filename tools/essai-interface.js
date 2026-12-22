@@ -263,6 +263,27 @@ const ESSAIS = [
     await touche('Delete');
     egal(await x(), [], 'meubles après Suppr');
   }],
+  ['aligner des meubles, les ranger dans « Mes groupes » et les reposer', async () => {
+    await lire(`(() => { const M = S3D.Model; M.load(M.blank()); const l = [[1, 1], [2, 1.3], [4, 1.1]].map(([x, y]) => M.addFurniture('pouf', x, y)); M.commit(); M.selectFurn(l.map((f) => f.id)); })()`);
+    await clic(await bouton('En haut'));
+    await clic(await bouton('Répartir en largeur'));
+    egal(await lire('S3D.Model.furniture.map((f) => [f.x, f.y])'), [[1, 1], [2.5, 1], [4, 1]], 'places');
+    await clic(await bouton('Ranger dans « Mes groupes »'));
+    await touche('a', CTRL);
+    await taper('TROIS');
+    await touche('Enter');
+    const carte = () => centre(`[...document.querySelectorAll('.card')].find((c) => c.textContent.includes('TROIS'))`);
+    const p = await carte();
+    if (!p) throw new Error('le groupe n’est pas dans le catalogue');
+    await clic(p);
+    egal(await lire('[S3D.Model.furniture.length, S3D.Model.estGroupe(S3D.Model.selFurn())]'), [6, true], 'meubles posés, et groupés');
+    // la recherche le trouve, un filtre par pièce non
+    await lire('(() => { const c = document.getElementById("catSearch"); c.value = "trois"; c.dispatchEvent(new Event("input")); })()');
+    egal(!!(await carte()), true, 'groupe trouvé par son nom');
+    await lire('document.getElementById("catEffacer").click()');
+    await lire('S3D.Groupes.retirer(S3D.Groupes.list()[0].id); S3D.UI.renderCatalog()');
+    egal(await carte(), null, 'groupe retiré');
+  }],
   ['garder plusieurs plans, et les retrouver après un redémarrage', async () => {
     const pret = async () => {
       for (const t0 = Date.now(); !(await lire('!!(window.S3D && S3D.UI && S3D.UI.plansPrets)')); await sleep(100)) if (Date.now() - t0 > 20000) throw new Error('« Mes plans » ne démarre pas');

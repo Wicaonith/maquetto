@@ -23,6 +23,7 @@
       id: /^u_[a-z0-9_]{1,40}$/i.test(c.id || '') ? c.id : 'u_' + U.uid(),
     }, opt && { opt }, cells && { cells }, pieces && { pieces });
   };
+  Lib.verifier = clean;
   const sig = (c) => JSON.stringify([c.name, c.base, c.w, c.d, c.h, c.elev || 0, c.color, c.color2, c.pieces, c.opt, c.cells]);
 
   function read() {
