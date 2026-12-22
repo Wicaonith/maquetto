@@ -111,7 +111,7 @@
     add('Mes plans', 'Vos plans sont gardés dans Maquetto et s’enregistrent tout seuls. « Nouveau » et « Ouvrir un fichier… » en ajoutent un, sans toucher aux autres.');
     add('Fichiers', 'Pour changer d’ordinateur ou garder une copie ailleurs : « Tout copier dans un fichier », dans « Mes plans », prend aussi « Mes meubles » et « Mes groupes ». « Ouvrir un fichier… » les reprend.');
     add('Exporter', 'Images, plan à l’échelle en PDF avec les cotes, liste des meubles par pièce, et copie du plan dans un fichier.');
-    UI.modal('Aide et raccourcis', null, el('div', null, raccourcis, el('div', { class: 'help-grid' }, rows), UI.piedAide()));
+    UI.modal('Aide et raccourcis', null, el('div', null, raccourcis, el('div', { class: 'help-grid' }, rows), UI.piedAide()), [{ label: 'Revoir la visite guidée', action: () => setTimeout(UI.visiteGuidee) }, { label: 'Fermer', primary: true }]);
     document.querySelector('.dialog').classList.add('large');
   };
 

@@ -103,6 +103,24 @@ function egal(vu, voulu, quoi) {
 
 // ---- les essais, joués à la suite sur le même plan
 const ESSAIS = [
+  ['la visite guidée du premier lancement', async () => {
+    const titre = () => lire(`!document.getElementById('accueil').hidden && document.querySelector('.bulle h2').textContent`);
+    egal(await titre(), 'Bienvenue dans Maquetto', 'première bulle');
+    const outil = await lire('S3D.Editor.tool');
+    await touche('m');
+    egal(await lire('S3D.Editor.tool'), outil, 'une touche ne change rien derrière');
+    await clic(await bouton('Commencer'));
+    const dehors = [];
+    for (let i = 2; i <= 6; i++) {
+      // la bulle tient dans la page et montre une zone visible, sans la couvrir
+      dehors.push(await lire(`(() => { const b = document.querySelector('.bulle').getBoundingClientRect(), t = document.querySelector('.trou').style, x = parseFloat(t.left), y = parseFloat(t.top), w = parseFloat(t.width), h = parseFloat(t.height); return b.left < 0 || b.top < 0 || b.right > innerWidth || b.bottom > innerHeight || w < 20 || (b.left < x + w && b.right > x && b.top < y + h && b.bottom > y); })()`));
+      if (i < 6) await clic(await bouton('Suivant'));
+    }
+    egal(dehors, [false, false, false, false, false], 'bulles mal placées');
+    egal(await titre(), 'Vos plans', 'dernière bulle');
+    await clic(await bouton('Garder l’exemple'));
+    egal([await titre(), await lire('S3D.UI.accueillir() === "1"'), await titre()], [false, true, false], 'fermée, et pas montrée deux fois');
+  }],
   ['l’appartement d’exemple n’a aucun meuble qui se chevauche', async () => {
     egal(await lire('[...S3D.Chevauchements.chercher()].map(([id, c]) => [S3D.Model.furnById(id).type, c])'), [], 'meubles signalés');
   }],
@@ -223,6 +241,11 @@ const ESSAIS = [
   ['ouvrir l’aide avec « ? »', async () => {
     await touche('?');
     egal(await lire(`document.querySelectorAll('.help-keys kbd').length > 15 && document.querySelector('.dialog h2').textContent`), 'Aide et raccourcis', 'fenêtre ouverte');
+    await clic(await bouton('Revoir la visite guidée'));
+    egal(await lire(`!document.getElementById('accueil').hidden && !S3D.UI.modalOpen()`), true, 'visite guidée ouverte');
+    await touche('Escape');
+    egal(await lire(`document.getElementById('accueil').hidden && !document.getElementById('app').inert`), true, 'page rendue après Échap');
+    await touche('?');
     await touche('Escape');
     egal(await lire('S3D.UI.modalOpen()'), false, 'fenêtre après Échap');
   }],

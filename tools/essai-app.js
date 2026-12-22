@@ -41,6 +41,7 @@ const dansLaPage = async () => {
   for (let i = 0; i < 50 && !(S.Sauvegarde.etat && S.Sauvegarde.etat.ok); i++) await new Promise((ok) => setTimeout(ok, 200));
   verifie(S.Plans.disponible() && S.Plans.enregistre(), 'le plan n’est pas enregistré');
   verifie(S.Sauvegarde.etat && S.Sauvegarde.etat.ok, 'la copie automatique ne s’écrit pas');
+  verifie(!document.getElementById('accueil').hidden, 'la visite guidée ne s’ouvre pas au premier lancement');
   verifie(/^\d+\.\d+\.\d+$/.test(window.S3D_APP.version), 'version inconnue');
   r.modeles = modeles.length;
   return r;

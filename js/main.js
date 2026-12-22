@@ -112,6 +112,7 @@
       M.emit('enregistre');
       UI.demarrerCopies();
       UI.demarrerMaj();
+      if (!repris && S3D.Plans.liste().length < 2) UI.accueillir();
     });
 
     window.addEventListener('keydown', (e) => {

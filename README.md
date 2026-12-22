@@ -25,7 +25,8 @@ Le programme n'est pas signé : Windows et macOS demandent une confirmation au p
 - Mesure d'une distance en deux clics, et alerte quand deux meubles se chevauchent ou entrent dans un mur.
 - Prises, interrupteurs, lampes et tableau électrique, avec leur symbole sur le plan.
 - Notes sur le plan, avec une flèche au besoin.
-- Vue 3D de l'extérieur ou visite à pied.
+- Vue 3D de l'extérieur ou visite à pied. Les murs arrêtent et les escaliers se montent.
+- Visite guidée au premier lancement, à revoir depuis l'aide.
 - Peinture des murs et du plafond, y compris sur une partie de mur (soubassement, bande, diagonale…).
 - Un catalogue de plus de 900 meubles redimensionnables. Armoires, cuisines, canapés, lits et bureaux se composent dans le panneau de droite.
 - Sélection de plusieurs meubles pour les aligner, les répartir, les grouper ou les copier d'un plan à l'autre.

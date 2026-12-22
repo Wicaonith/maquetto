@@ -16,7 +16,7 @@
     </div>
     <input id="projName" class="proj-name" spellcheck="false" title="Nom du projet" aria-label="Nom du projet">
     <button id="garde" class="garde" type="button"></button>
-    <div class="tb-group">
+    <div class="tb-group" id="mesPlans">
       <button id="btnPlans" title="Vos plans, gardés dans Maquetto (Ctrl+O)">Mes plans</button>
       <button id="btnNew" title="Commencer un autre plan">Nouveau</button>
       <div class="menu-wrap">
@@ -49,7 +49,7 @@
         <h3>Construire</h3>
         <div id="tools" class="tools"></div>
       </section>
-      <section class="panel grow">
+      <section class="panel grow" id="meubles">
         <h3>Meubles <button id="btnNewFurn" class="mini" title="Créer un meuble à vos mesures">＋ Créer</button> <button id="btnPhotoFurn" class="mini" title="Créer un meuble à partir d’une photo">＋ Photo</button></h3>
         <input id="catSearch" type="search" placeholder="Rechercher un meuble…" aria-label="Rechercher un meuble">
         <div class="cat-filters">
@@ -109,6 +109,7 @@
 
   <div id="maj" class="bandeau" role="status" hidden></div>
   <div id="modal" class="modal" hidden></div>
+  <div id="accueil" class="accueil" hidden></div>
   <div id="toast" class="toast" hidden></div>
   <input type="file" id="fileOpen" accept=".json,application/json" hidden>
   <input type="file" id="fileBg" accept="image/*" hidden>
@@ -188,6 +189,7 @@
   <script src="js/ui-plans.js"></script>
   <script src="js/ui-copies.js"></script>
   <script src="js/ui-maj.js"></script>
+  <script src="js/ui-accueil.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/main.js"></script>
 </body>

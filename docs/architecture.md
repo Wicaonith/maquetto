@@ -96,7 +96,7 @@ Un fichier de plan est du JSON, et le même texte sert dans IndexedDB. Le nom `s
 | `visite.js` | Visite à pied : murs, escaliers, étages |
 | `editor2d*.js` | Plan 2D. État commun dans `E.base.etat` |
 | `view3d*.js` | Vue 3D. État commun dans `V.base.etat` |
-| `ui*.js` | Panneaux, fenêtres, menus |
+| `ui*.js` | Panneaux, fenêtres, menus. La visite guidée est dans `ui-accueil.js` |
 | `meuble-photo.js`, `plan-image.js` | Demande envoyée à Claude, lecture d'un plan |
 | `main.js` | Démarrage, appartement d'exemple, raccourcis clavier |
 

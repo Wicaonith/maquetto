@@ -293,6 +293,18 @@ button.mini { white-space: nowrap; }
 .pied .option { color: var(--ink); }
 .pied .option input { accent-color: var(--accent); vertical-align: -2px; }
 .pied .bad { color: #b3261e; }
+.accueil { position: fixed; inset: 0; z-index: 110; overflow: hidden; }
+.accueil[hidden] { display: none; }
+.accueil .trou { position: absolute; border-radius: 10px; box-shadow: 0 0 0 200vmax rgba(30, 35, 45, .55); transition: left .2s, top .2s, width .2s, height .2s; }
+.accueil .bulle {
+  position: absolute; width: min(400px, calc(100vw - 28px)); padding: 16px 18px;
+  background: var(--panel); border-radius: 12px; box-shadow: 0 20px 60px rgba(20, 25, 35, .3);
+}
+.accueil h2 { margin: 0 0 6px; font-size: 16px; }
+.accueil p { margin: 0 0 14px; }
+.accueil .actions { align-items: center; }
+.accueil .actions button { flex: 0 0 auto; padding: 6px 12px; }
+.accueil .compte { margin-right: auto; color: var(--muted); font-size: 12px; }
 .toast {
   position: fixed; left: 50%; bottom: 44px; transform: translateX(-50%); z-index: 120;
   padding: 8px 16px; border-radius: 20px; background: rgba(30, 35, 45, .9); color: #fff; box-shadow: 0 6px 20px rgba(20, 25, 35, .25);
