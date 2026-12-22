@@ -12,6 +12,7 @@
     { id: 'window', name: 'Fenêtre', tip: 'Poser une fenêtre sur un mur', icon: '<rect x="4" y="5" width="16" height="14" rx="1"/><path d="M12 5v14M4 12h16"/>' },
     { id: 'bay', name: 'Baie vitrée', tip: 'Poser une baie vitrée / porte-fenêtre', icon: '<rect x="3" y="4" width="18" height="16" rx="1"/><path d="M9 4v16M15 4v16"/>' },
     { id: 'passage', name: 'Passage', tip: 'Ouverture libre, sans porte', icon: '<path d="M4 20V6a2 2 0 012-2h12a2 2 0 012 2v14M9 20v-9h6v9"/>' },
+    { id: 'measure', name: 'Mesurer', tip: 'Mesurer une distance entre deux points (D)', icon: '<path d="M3 15.5 15.5 3 21 8.5 8.5 21zM7 11.5l2 2M10 8.5l3 3M13 5.5l2 2"/>' },
   ];
 
   // ------------------------------------------------------------------ niveaux
@@ -73,6 +74,7 @@
     add('Longueur tapée', 'Celle de l’axe du mur, ou la cote intérieure de mur à mur. Le choix se fait à droite, dans « Nouveaux murs », quand rien n’est sélectionné.');
     add('Double-clic', 'Sur une cote du plan, pour taper votre mesure. Sur un mur, pour y ajouter un nœud. Sur un nœud entre deux murs alignés, pour le retirer.');
     add('Longueur d’un mur', 'Sélectionnez le mur et changez « Côté… », la mesure intérieure de mur à mur. Les murs voisins suivent.');
+    add(k('D'), 'Outil Mesurer. Cliquez deux points : coins et bords des murs et des meubles attirent le curseur. Échap efface les mesures.');
     add(k('Alt'), 'À maintenir pour couper l’aimantation.');
     h('Meubler');
     add('Clic / glisser', 'Poser un meuble du catalogue. Il se colle aux murs proches.');

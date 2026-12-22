@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, M = S3D.Model, C = S3D.Catalog, E = S3D.Editor;
-  const { ACCENT, OPEN_TOOLS, canvas, ctx, etat, view, mouse, toS, effacer, furnHandles, polyPath, tag, readable, segments, drawFurn, drawOpening, drawPlan } = E.base;
+  const { ACCENT, OPEN_TOOLS, canvas, ctx, etat, view, mouse, toS, effacer, furnHandles, polyPath, tag, readable, segments, drawFurn, drawOpening, drawPlan, drawMesures } = E.base;
   const PAPER = '#fbfaf7', CLAIR = 'rgba(14,143,126,0.45)', ETIQUETTE = { bg: ACCENT, color: '#fff' };
 
   function handle(p, round) {
@@ -173,6 +173,7 @@
     if (E.tool === 'room' && mouse.inside) drawRoomTool();
     if (ghost && OPEN_TOOLS[E.tool]) drawOpening({ pos: ghost.pos, w: ghost.w, kind: ghost.kind, hinge: 'a', swing: ghost.swing }, ghost.wall, false, true);
     if (dropGhost) drawDropGhost(dropGhost);
+    if (E.tool === 'measure') drawMesures();
     if (E.tool === 'calib' && calib) drawCalib(calib);
   }
 

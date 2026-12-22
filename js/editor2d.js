@@ -1,6 +1,6 @@
 /* Éditeur de plan 2D (canvas) : état commun, cadrage, choix de l'outil. Le reste est dans :
    editor2d-aimant.js (aimantation, objet sous le curseur), editor2d-dessin.js (le plan), editor2d-reperes.js (sélection et outil en cours),
-   editor2d-outils.js (murs, pièces, ouvertures, échelle, cotes), editor2d-souris.js (souris et clavier). */
+   editor2d-mesure.js (distances), editor2d-outils.js (murs, pièces, ouvertures, échelle, cotes), editor2d-souris.js (souris et clavier). */
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, M = S3D.Model;
@@ -21,6 +21,7 @@
     draft: null, typed: '', // mur en cours : { from }, et longueur tapée au clavier
     roomDraft: null, // pièce en cours : { a, b, click }
     ghost: null, // ouverture prête à poser : { wall, pos, w, kind, swing }
+    mesureDe: null, mesures: [], // outil Mesurer : premier point cliqué, et mesures faites : [a, b]
     calib: null, // points cliqués sur l'image à décalquer : { pts }
     dimHits: [], dimInput: null, // cotes affichées, et champ de saisie ouvert sur l'une d'elles
   };
@@ -118,6 +119,8 @@
     etat.roomDraft = null;
     etat.ghost = null;
     etat.calib = null;
+    etat.mesureDe = null;
+    etat.mesures = [];
     etat.typed = '';
     etat.snapInfo = null;
   }
@@ -138,6 +141,8 @@
         return 'Glissez pour tracer la pièce (dimensions intérieures)';
       case 'door': case 'window': case 'bay': case 'passage':
         return 'Cliquez un mur pour la poser. Échap pour quitter.';
+      case 'measure':
+        return etat.mesureDe ? 'Cliquez le second point. Alt coupe l’aimantation.' : etat.mesures.length ? 'Cliquez pour une autre mesure. Échap pour effacer.' : 'Cliquez deux points pour mesurer leur distance';
       case 'calib':
         return 'Cliquez deux points de l’image dont vous connaissez la distance';
       default:

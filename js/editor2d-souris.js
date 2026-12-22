@@ -3,7 +3,7 @@
   'use strict';
   const S3D = window.S3D, U = S3D.U, M = S3D.Model, E = S3D.Editor;
   const { OPEN_TOOLS, canvas, etat, view, mouse, keys, toS, toW, cancelTool, snapPoint, snapRoomCorner, hitTest, furnHandles } = E.base;
-  const { wallSnap, wallClick, wallKey, endDraft, finishRoom, updateGhost, openingClick, calibClick, closeDimInput, editDim } = E.base;
+  const { wallSnap, wallClick, wallKey, endDraft, finishRoom, updateGhost, openingClick, calibClick, closeDimInput, editDim, mesureBouge, mesureClic } = E.base;
 
   E.base.ecouter = function () {
     canvas.addEventListener('pointerdown', onDown);
@@ -63,6 +63,7 @@
         etat.roomDraft = { a: c, b: c, sx: mouse.sx, sy: mouse.sy, click: false };
       }
     } else if (OPEN_TOOLS[E.tool]) openingClick();
+    else if (E.tool === 'measure') mesureClic(p);
     else if (E.tool === 'calib') calibClick(p);
     E.requestDraw();
   }
@@ -192,6 +193,7 @@
       if (etat.roomDraft) etat.roomDraft.b = snapRoomCorner(p);
       else etat.snapInfo = snapRoomCorner(p);
     } else if (OPEN_TOOLS[E.tool]) updateGhost(p);
+    else if (E.tool === 'measure') mesureBouge(p);
     else if (E.tool === 'calib') etat.snapInfo = { x: p.x, y: p.y };
     M.emit('cursor', p);
     E.requestDraw();
@@ -270,7 +272,7 @@
     }
     if (E.tool === 'wall' && etat.draft && wallKey(k)) return true;
     if (k === 'Escape') {
-      if (etat.draft || etat.roomDraft || (etat.calib && etat.calib.pts.length)) {
+      if (etat.draft || etat.roomDraft || etat.mesureDe || etat.mesures.length || (etat.calib && etat.calib.pts.length)) {
         if (etat.draft) endDraft();
         cancelTool();
         if (E.tool === 'calib') E.setTool('select');
@@ -296,7 +298,7 @@
       return true;
     }
     if (!e.ctrlKey && !e.metaKey) {
-      const t = { v: 'select', m: 'wall', p: 'room' }[k.toLowerCase()];
+      const t = { v: 'select', m: 'wall', p: 'room', d: 'measure' }[k.toLowerCase()];
       if (t) {
         E.setTool(t);
         return true;

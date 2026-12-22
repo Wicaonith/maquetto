@@ -146,6 +146,18 @@ const ESSAIS = [
     egal(await lire('S3D.Model.walls.length'), 3, 'murs après le bouton « Retirer le nœud »');
     egal(await cotes(), [2.9, 3.5, 2.9], 'cotes après le retrait du nœud');
   }],
+  ['mesurer d’un mur à l’autre, puis effacer', async () => {
+    await clic(await centre(`document.querySelector('[data-tool="measure"]')`));
+    // un peu à côté des deux faces : l'outil s'y colle, et la mesure se met d'équerre
+    await clic(await ecran({ x: 1.13, y: 2.5 }));
+    await clic(await ecran({ x: 4.56, y: 2.55 }));
+    const faites = () => lire('S3D.Editor.base.etat.mesures.map(([a, b]) => Math.round(Math.hypot(a.x - b.x, a.y - b.y) * 1000) / 1000)');
+    egal(await faites(), [3.5], 'distance entre les deux murs');
+    await touche('Escape');
+    egal(await faites(), [], 'mesures après Échap');
+    await touche('Escape');
+    egal(await lire('S3D.Editor.tool'), 'select', 'outil après Échap');
+  }],
   ['régler un mur dans le panneau', async () => {
     const g = await lire(`(() => { const w = S3D.Model.walls[0]; return { x: (w.a.x + w.b.x) / 2, y: (w.a.y + w.b.y) / 2 }; })()`);
     await clic(await ecran(g));
