@@ -376,7 +376,7 @@
       const d = C.get(f.type);
       if (!d || !d.hole) continue;
       const r = rooms.find((x) => M.inRoom(f, x));
-      if (r) r.area = Math.max(0, r.area - f.w * f.d);
+      if (r) r.area = Math.max(0, r.area - Math.abs(U.area(d.contourPlan(f))));
     }
     const wallRooms = new Map();
     for (const r of rooms) for (const e of r.edges) {

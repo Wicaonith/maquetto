@@ -110,9 +110,13 @@ test('des murs plus épais que la pièce ne donnent pas de surface négative', (
 
 test('une trémie d’escalier n’est pas du plancher', () => {
   rectangle(4, 3);
-  M.addFurniture('tremie', 2, 1.5, { w: 1, d: 2 });
+  const t = M.addFurniture('tremie', 2, 1.5, { w: 1, d: 2 });
   M.commit();
   presque(pieces()[0].area, 10.64 - 2);
+  // en L, seul le L est retiré
+  t.opt = { forme: 'L', larg: 0.4 };
+  M.commit();
+  presque(pieces()[0].area, 10.64 - (0.4 * 2 + 0.6 * 0.4));
 });
 
 test('un balcon ne compte pas dans la surface totale', () => {
