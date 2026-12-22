@@ -112,6 +112,11 @@
       }
       if (U.isTyping(e)) return;
       const mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
+      if (k === '?') {
+        e.preventDefault();
+        UI.helpDialog();
+        return;
+      }
       if (mod && k === 'z') {
         e.preventDefault();
         if (e.shiftKey) M.redo();

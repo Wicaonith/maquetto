@@ -197,6 +197,12 @@ const ESSAIS = [
     egal(await lire('String.fromCharCode(...telecharge.octets.slice(0, 8))'), '%PDF-1.4', 'début du fichier');
     egal(await vue(), avant, 'vue après le PDF');
   }],
+  ['ouvrir l’aide avec « ? »', async () => {
+    await touche('?');
+    egal(await lire(`document.querySelectorAll('.help-keys kbd').length > 15 && document.querySelector('.dialog h2').textContent`), 'Aide et raccourcis', 'fenêtre ouverte');
+    await touche('Escape');
+    egal(await lire('S3D.UI.modalOpen()'), false, 'fenêtre après Échap');
+  }],
   ['lister les meubles', async () => {
     await clic(await bouton('Exporter ▾'));
     await clic(await bouton('Liste des meubles…'));

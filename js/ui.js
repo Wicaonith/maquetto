@@ -64,33 +64,42 @@
     $('btnRedo').disabled = !M.canRedo();
   }
 
-  function helpDialog() {
-    const k = (s) => el('kbd', null, s), rows = [];
-    const add = (keys, txt) => rows.push(el('div', null, keys), el('div', null, txt));
+  // raccourcis : touches (« + » entre celles qu'on tient ensemble), action
+  const CTRL = /Mac/.test(navigator.platform) ? 'Cmd' : 'Ctrl';
+  const RACCOURCIS = [
+    ['V', 'Sélection'], ['M', 'Mur'], ['P', 'Pièce'], ['D', 'Mesurer'],
+    ['R', 'Tourner le meuble de 90°'], ['Maj+R', 'Tourner dans l’autre sens'],
+    ['Flèches', 'Décaler le meuble d’un pas de grille'], ['Maj+Flèches', 'Le décaler de dix pas'],
+    [CTRL + '+D', 'Dupliquer'], ['Suppr', 'Supprimer'],
+    [CTRL + '+Z', 'Annuler'], [CTRL + '+Y', 'Rétablir'],
+    [CTRL + '+S', 'Enregistrer dans un fichier'], [CTRL + '+P', 'Plan à l’échelle, en PDF'],
+    ['Alt', 'Couper l’aimantation (maintenir)'], ['Espace', 'Déplacer le plan (maintenir)'],
+    ['Échap', 'Annuler ou quitter l’outil'], ['?', 'Ouvrir cette aide'],
+  ];
+  UI.helpDialog = function () {
+    const touches = (t) => el('span', { class: 'touches' }, t.split('+').flatMap((x, i) => (i ? [' + ', el('kbd', null, x)] : [el('kbd', null, x)])));
+    const raccourcis = el('div', { class: 'help-keys' }, RACCOURCIS.map(([t, quoi]) => el('div', null, touches(t), el('span', null, quoi)))), rows = [];
+    const add = (quoi, txt) => rows.push(el('div', null, quoi), el('div', null, txt));
     const h = (t) => rows.push(el('h4', null, t));
     h('Dessiner le logement');
-    add(k('M'), 'Outil Mur. Cliquez point par point, ou tapez une longueur (350 pour 350 cm, 3,5 pour 3,5 m) puis Entrée.');
-    add(k('P'), 'Outil Pièce. Glissez un rectangle ; ses dimensions sont prises à l’intérieur des murs.');
+    add('Mur', 'Cliquez point par point, ou tapez une longueur (350 pour 350 cm, 3,5 pour 3,5 m) puis Entrée.');
     add('Longueur tapée', 'Celle de l’axe du mur, ou la cote intérieure de mur à mur. Le choix se fait à droite, dans « Nouveaux murs », quand rien n’est sélectionné.');
+    add('Pièce', 'Glissez un rectangle ; ses dimensions sont prises à l’intérieur des murs.');
     add('Double-clic', 'Sur une cote du plan, pour taper votre mesure. Sur un mur, pour y ajouter un nœud. Sur un nœud entre deux murs alignés, pour le retirer.');
     add('Longueur d’un mur', 'Sélectionnez le mur et changez « Côté… », la mesure intérieure de mur à mur. Les murs voisins suivent.');
-    add(k('D'), 'Outil Mesurer. Cliquez deux points : coins et bords des murs et des meubles attirent le curseur. Échap efface les mesures.');
-    add(k('Alt'), 'À maintenir pour couper l’aimantation.');
+    add('Mesurer', 'Cliquez deux points : coins et bords des murs et des meubles attirent le curseur. Échap efface les mesures.');
     h('Meubler');
-    add('Clic / glisser', 'Poser un meuble du catalogue. Il se colle aux murs proches.');
-    add(k('R'), 'Tourner le meuble de 90° (Maj+R dans l’autre sens). Ses poignées servent à le redimensionner et à le pivoter.');
+    add('Clic / glisser', 'Poser un meuble du catalogue. Il se colle aux murs proches. Ses poignées servent à le redimensionner et à le pivoter.');
     add('Contour orange', 'Le meuble en chevauche un autre ou entre dans un mur. Son panneau dit lequel. Cette alerte se coupe à droite, dans « Grille et aimantation ».');
-    add([k('Ctrl'), ' ', k('D')], 'Dupliquer la sélection.');
-    add(k('Suppr'), 'Supprimer la sélection.');
-    add('Flèches', 'Décaler le meuble d’un pas de grille.');
-    add('Liste des meubles', 'Dans « Exporter ». Par pièce, avec les dimensions et les quantités, à copier, à imprimer ou à ouvrir dans un tableur.');
-    add([k('Ctrl'), ' ', k('P')], 'Plan à l’échelle, en PDF, avec les cotes. Aussi dans « Exporter ».');
     h('Naviguer');
-    add('Molette', 'Zoomer. Pour déplacer le plan, glissez dans le vide, avec le clic droit ou avec Espace.');
-    add('Vue 3D', 'Glisser pour tourner, clic droit pour décaler, molette pour zoomer. Un meuble se déplace une fois sélectionné. Double-clic sur un sol pour visiter la pièce.');
-    add([k('Ctrl'), ' ', k('Z'), ' / ', k('Ctrl'), ' ', k('Y')], 'Annuler / rétablir. Votre plan est gardé automatiquement sur cet ordinateur. « Enregistrer » en fait un fichier.');
-    UI.modal('Aide et raccourcis', null, el('div', { class: 'help-grid' }, rows));
-  }
+    add('Molette', 'Zoomer. Pour déplacer le plan, glissez dans le vide ou avec le clic droit.');
+    add('Vue 3D', 'Glisser pour tourner, clic droit pour décaler, molette pour zoomer. Un meuble se déplace une fois sélectionné.');
+    add('Visite', 'Double-clic sur un sol en 3D pour visiter la pièce. Flèches ou ZQSD pour avancer, Échap pour sortir.');
+    h('Garder et partager');
+    add('Enregistrer', 'Votre plan est gardé automatiquement sur cet ordinateur. « Enregistrer » en fait un fichier.');
+    add('Exporter', 'Images, plan à l’échelle en PDF avec les cotes, et liste des meubles par pièce à copier, à imprimer ou à ouvrir dans un tableur.');
+    UI.modal('Aide et raccourcis', null, el('div', null, raccourcis, el('div', { class: 'help-grid' }, rows)));
+  };
   UI.save = function () {
     U.download(nomFichier() + '.maquetto.json', M.exportJSON(), 'application/json');
     UI.toast('Projet enregistré dans vos téléchargements');
@@ -124,7 +133,7 @@
         } },
         { label: 'Plan vide', primary: true, action: () => M.load(Object.assign(M.blank(), { custom: JSON.parse(JSON.stringify(M.state.custom || [])) })) },
       ]);
-    $('btnHelp').onclick = helpDialog;
+    $('btnHelp').onclick = UI.helpDialog;
     UI.brancherExports();
   }
 

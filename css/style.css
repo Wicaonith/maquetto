@@ -268,6 +268,9 @@ button.mini { white-space: nowrap; }
   display: inline-block; padding: 1px 6px; border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 5px;
   background: #faf9f6; font: 11.5px var(--font); white-space: nowrap;
 }
+.help-keys { display: grid; grid-template-columns: 1fr 1fr; gap: 7px 18px; margin: 12px 0 4px; }
+.help-keys > div { display: grid; grid-template-columns: 104px 1fr; gap: 8px; align-items: baseline; }
+.help-keys .touches { white-space: nowrap; color: var(--muted); }
 .help-grid h4 { grid-column: 1 / -1; margin: 10px 0 0; font-size: 11px; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
 .toast {
   position: fixed; left: 50%; bottom: 44px; transform: translateX(-50%); z-index: 120;
