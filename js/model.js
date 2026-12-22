@@ -927,6 +927,51 @@
     if (pr.t * L < 0.05 || (1 - pr.t) * L < 0.05) return null;
     return couper(M.level, w, { x: U.r3(pr.pt.x), y: U.r3(pr.pt.y) });
   };
+  // retourne un mur bout pour bout ; ses faces, ses ouvertures et leurs gonds restent où ils sont
+  function retourner(w) {
+    const L = M.wallLen(w);
+    [w.a, w.b, w.colorL, w.colorR, w.zonesL, w.zonesR] = [w.b, w.a, w.colorR, w.colorL, w.zonesR, w.zonesL];
+    if (!w.zonesL) delete w.zonesL;
+    if (!w.zonesR) delete w.zonesR;
+    for (const o of M.openings) if (o.wall === w.id) {
+      o.pos = U.r3(L - o.pos);
+      o.hinge = o.hinge === 'b' ? 'a' : 'b';
+      o.swing = -(o.swing || 1);
+    }
+  }
+  /**
+   * Les deux murs qu'on peut recoller en ce nœud : seuls à s'y toucher, alignés de part et d'autre, de même épaisseur et hauteur.
+   * @returns {?Object[]} null sinon
+   */
+  M.joinable = function (p) {
+    const k = U.key(p), deux = M.walls.filter((w) => U.key(w.a) === k || U.key(w.b) === k);
+    if (deux.length !== 2 || M.walls.some((w) => !deux.includes(w) && U.projSeg(p, w.a, w.b).d < 0.002)) return null;
+    const [w1, w2] = deux, loin = (w) => (U.key(w.a) === k ? w.b : w.a);
+    const alignes = Math.abs(U.cross(M.wallDir(w1), M.wallDir(w2))) < 0.002 && U.dot(U.sub(loin(w1), p), U.sub(loin(w2), p)) < 0;
+    return alignes && Math.abs(w1.t - w2.t) < 0.001 && Math.abs(w1.h - w2.h) < 0.001 ? deux : null;
+  };
+  /**
+   * Retire un nœud : recolle les deux murs alignés qui s'y touchent. Le premier garde ses couleurs, il reprend les ouvertures du second.
+   * @returns {?Object} le mur qui reste
+   */
+  M.joinAt = function (p) {
+    const deux = M.joinable(p);
+    if (!deux) return null;
+    const k = U.key(p);
+    let [w1, w2] = deux;
+    if (U.key(w1.b) !== k && U.key(w2.b) === k) [w1, w2] = [w2, w1];
+    if (U.key(w1.b) !== k) retourner(w1);
+    if (U.key(w2.a) !== k) retourner(w2);
+    const L1 = M.wallLen(w1);
+    for (const o of M.openings) if (o.wall === w2.id) {
+      o.wall = w1.id;
+      o.pos = U.r3(o.pos + L1);
+    }
+    w1.b = w2.b;
+    M.level.walls.splice(M.level.walls.indexOf(w2), 1);
+    if (M.sel && M.sel.id === w2.id) M.sel = { kind: 'wall', id: w1.id };
+    return w1;
+  };
   // le pan de mur qu'on voit : le côté de pièce, prolongé au-dessus des murs bas (murets) qui butent dessus
   function wallPan(wallId, side, i) {
     const run = M.wallRun(wallId, side, i);

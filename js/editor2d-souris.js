@@ -225,8 +225,14 @@
       return Math.abs(l.x) <= h.w / 2 + 3 && Math.abs(l.y) <= h.h / 2 + 3;
     });
     const mur = !hit && M.nearestWall(mouse.w, 0.5);
+    // un nœud entre deux murs alignés : le double-clic le retire
+    const noeud = !hit && M.walls.flatMap((w) => [w.a, w.b]).find((q) => U.dist(q, mouse.w) <= 8 / view.scale && M.joinable(q));
     if (hit) editDim(hit);
-    else if (mur && Math.abs(U.cross(U.sub(mouse.w, mur.a), M.wallDir(mur))) <= mur.t / 2 + 4 / view.scale && M.splitWall(mur, mouse.w)) {
+    else if (noeud) {
+      M.joinAt(noeud);
+      M.commit();
+      E.requestDraw();
+    } else if (mur && Math.abs(U.cross(U.sub(mouse.w, mur.a), M.wallDir(mur))) <= mur.t / 2 + 4 / view.scale && M.splitWall(mur, mouse.w)) {
       // double-clic sur un mur : un nœud à cet endroit, qu'on peut ensuite glisser
       M.commit();
       E.requestDraw();

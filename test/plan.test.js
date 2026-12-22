@@ -551,3 +551,60 @@ test('un nœud coupe le mur en deux, la cote reste celle de tout le fond', () =>
   presque(M.faceRun(f.id, 'R').len, 3.8);
   presque(M.faceRun(n.id, 'L').len, 3.8);
 });
+
+test('retirer un nœud recolle les deux murs, ouvertures comprises', () => {
+  const { f } = enU();
+  const n = M.splitWall(f, { x: 2, y: 3 }), o = M.addOpening(n, 'door', 1, { hinge: 'a', swing: 1 });
+  M.commit();
+  M.sel = { kind: 'wall', id: n.id };
+  assert.equal(M.joinAt({ x: 2, y: 3 }), f);
+  M.commit();
+  assert.equal(M.walls.length, 3);
+  assert.deepEqual([f.a, f.b], [{ x: 0, y: 3 }, { x: 4, y: 3 }]);
+  assert.deepEqual([o.wall, o.pos], [f.id, 3]);
+  assert.deepEqual(M.sel, { kind: 'wall', id: f.id });
+  presque(M.faceRun(f.id, 'R').len, 3.8);
+});
+
+test('retirer un nœud entre deux murs tracés dans des sens opposés', () => {
+  const mur = (a, b, o) => M.addWall({ x: a[0], y: a[1] }, { x: b[0], y: b[1] }, Object.assign({ t: 0.2 }, o));
+  // les deux partent du nœud
+  const g = mur([2, 0], [0, 0], { colorL: '#111111', colorR: '#222222', zonesL: [{ f: 'bas', c: '#333333', h: 1 }] }), d = mur([2, 0], [5, 0]);
+  const o = M.addOpening(g, 'door', 0.5, { hinge: 'a', swing: 1 });
+  M.commit();
+  const w = M.joinAt({ x: 2, y: 0 });
+  M.commit();
+  assert.equal(w, g);
+  assert.deepEqual([w.a, w.b], [{ x: 0, y: 0 }, { x: 5, y: 0 }]);
+  assert.deepEqual([w.colorL, w.colorR, w.zonesL, w.zonesR], ['#222222', '#111111', undefined, [{ f: 'bas', c: '#333333', h: 1 }]]);
+  assert.deepEqual([o.pos, o.hinge, o.swing], [1.5, 'b', -1]);
+  // les deux arrivent au nœud
+  const h = mur([0, 4], [2, 4]), k = mur([5, 4], [2, 4]), p = M.addOpening(k, 'window', 1);
+  M.commit();
+  M.joinAt({ x: 2, y: 4 });
+  M.commit();
+  assert.deepEqual([h.a, h.b, M.walls.includes(k)], [{ x: 0, y: 4 }, { x: 5, y: 4 }, false]);
+  assert.deepEqual([p.wall, p.pos, p.hinge, p.swing], [h.id, 4, 'b', -1]);
+  // le second porte le bout « b » au nœud : il passe devant
+  const q = mur([2, 8], [5, 8]), r = mur([0, 8], [2, 8]);
+  M.commit();
+  assert.equal(M.joinAt({ x: 2, y: 8 }), r);
+  assert.equal(M.walls.includes(q), false);
+});
+
+test('un nœud ne se retire qu’entre deux murs alignés et pareils', () => {
+  const mur = (a, b, o) => M.addWall({ x: a[0], y: a[1] }, { x: b[0], y: b[1] }, Object.assign({ t: 0.2 }, o));
+  mur([0, 0], [2, 0]);
+  mur([2, 0], [2, 2]); // en équerre
+  mur([0, 4], [2, 4]);
+  mur([2, 4], [4, 4], { t: 0.1 }); // plus fin
+  mur([0, 6], [2, 6]);
+  mur([2, 6], [4, 6], { h: 1 }); // plus bas
+  mur([0, 8], [2, 8]);
+  mur([2, 8], [4, 8]);
+  mur([2, 8], [2, 9]); // trois murs
+  mur([6, 0], [9, 0]);
+  mur([7, 0], [7, 1]); // un bout seul sur un mur : en T
+  M.commit();
+  for (const p of [[2, 0], [2, 4], [2, 6], [2, 8], [7, 0], [0, 0]]) assert.equal(M.joinAt({ x: p[0], y: p[1] }), null, p.join());
+});

@@ -201,11 +201,19 @@
       zonesPanel(id, side);
     }
     note('Vous pouvez aussi cliquer la face à peindre en 3D. Gauche et droite sont vues de face.');
-    actions(btn('Ajouter un nœud au milieu', () => {
+    const recollable = (w) => (w.a ? [w.a, w.b].filter((q) => M.joinable(q)) : []), noeuds = recollable(W()).length;
+    refreshers.push(() => {
+      if (recollable(W()).length !== noeuds) setTimeout(rebuild, 0);
+    });
+    actions(...[btn('Ajouter un nœud au milieu', () => {
       const w = W();
       if (w.a && M.splitWall(w, U.mid(w.a, w.b))) M.commit();
-    }), btn('Supprimer le mur', () => M.removeSel(), 'danger'));
-    note('Un double-clic sur un mur y ajoute un nœud. Glissez-le ensuite pour faire un décrochement.');
+    }), noeuds ? btn('Retirer le nœud', () => {
+      // les voisins alignés se recollent ; la sélection passe au mur qui reste
+      for (const q of recollable(W())) M.joinAt(q);
+      M.commit();
+    }) : null, btn('Supprimer le mur', () => M.removeSel(), 'danger')].filter(Boolean));
+    note('Un double-clic sur un mur y ajoute un nœud. Glissez-le ensuite pour faire un décrochement. Un double-clic sur le nœud le retire.');
   }
 
   // parties d'une face peintes d'une autre couleur (moitié, soubassement, bande…)
