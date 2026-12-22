@@ -28,6 +28,18 @@ test('les meubles sont rangés par pièce, les mêmes sur une seule ligne', () =
   assert.equal(I.nombre(l), 6);
 });
 
+test('l’électricité se compte à part, par hauteur, sur les niveaux demandés', () => {
+  for (const [t, o] of [['elec_inter'], ['elec_prise'], ['elec_prise'], ['elec_prise', { elev: 1.06 }], ['elec_prise', { name: 'Prise du four' }], ['pouf'], ['disparu']]) M.addFurniture(t === 'disparu' ? 'pouf' : t, 1, 1, o);
+  M.furniture[6].type = 'disparu';
+  M.addLevel('empty');
+  M.addFurniture('elec_prise', 1, 1);
+  M.commit();
+  const vu = (n) => I.electricite(n).map((l) => [l.nom, l.hauteur, l.n]);
+  assert.deepEqual(vu([0]), [['Prise simple', 30, 2], ['Prise du four', 30, 1], ['Prise simple', 110, 1], ['Interrupteur', 110, 1]]);
+  assert.deepEqual(vu([0, 1])[0], ['Prise simple', 30, 3]);
+  assert.equal(I.nombre(I.lister()), 1, 'les prises ne sont pas des meubles');
+});
+
 test('un meuble sur mesure fait d’un bloc compte, un étage sans meuble est sauté', () => {
   Lib.put({ id: 'u_bloc', name: 'Coffre', base: 'box', w: 1, d: 1, h: 1, color: '#ffffff' });
   M.addLevel('empty');

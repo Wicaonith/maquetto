@@ -1,7 +1,7 @@
 /* Éditeur 2D : aimantation du curseur et recherche de l'objet qu'il touche */
 (function () {
   'use strict';
-  const S3D = window.S3D, U = S3D.U, M = S3D.Model, C = S3D.Catalog, E = S3D.Editor, { view, keys, toS } = E.base;
+  const S3D = window.S3D, U = S3D.U, M = S3D.Model, C = S3D.Catalog, E = S3D.Editor, { view, keys, toS, visible } = E.base;
 
   function belowNodes() {
     const i = M.state.cur;
@@ -109,6 +109,10 @@
   const sortedFurniture = () => M.furniture.slice().sort((a, b) => a.elev + a.h - (b.elev + b.h));
   function hitTest(p) {
     const tol = 6 / view.scale, joints = M.derived.joints;
+    if (visible('elec')) for (const f of M.furniture.slice().reverse()) {
+      const d = C.get(f.type);
+      if (d && d.elec && U.dist(p, centreSymbole(f)) <= C.rayonElec(1 / view.scale) * 1.3) return { kind: 'furniture', id: f.id };
+    }
     for (const o of M.openings) {
       const w = M.wallById(o.wall), j = w && joints.get(w.id);
       if (!j) continue;
@@ -121,6 +125,7 @@
     }
     const fs = sortedFurniture().reverse();
     for (const f of fs) {
+      if ((C.get(f.type) || {}).elec) continue;
       const l = U.rot(U.sub(p, f), -U.rad(f.rot)), fd = C.get(f.type);
       if (fd && fd.edgeHit && Math.abs(l.x) < f.w / 2 - tol && Math.abs(l.y) < f.d / 2 - tol) continue; // sous-pente : on l'attrape par son bord, pour laisser cliquer ce qui est dessous
       if (fd && fd.creux && fd.creux(f, l.x, l.y, fd)) continue;
@@ -131,7 +136,10 @@
     if (r) return { kind: 'room', x: r.label.x, y: r.label.y };
     return null;
   }
+  /** Milieu, dans le plan, du symbole d'une prise, d'un interrupteur… */
+  const centreSymbole = (f) => U.add(f, U.rot(C.centreElec(f, 1 / view.scale), U.rad(f.rot || 0)));
   function furnHandles(f) {
+    if ((C.get(f.type) || {}).elec) return []; // trop petit pour des poignées
     const r = U.rad(f.rot), out = [];
     const loc = (lx, ly) => toS(U.add(f, U.rot({ x: lx, y: ly }, r)));
     for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) out.push({ type: 'resize', sx, sy, p: loc((sx * f.w) / 2, (sy * f.d) / 2) });
@@ -140,5 +148,5 @@
     return out;
   }
 
-  Object.assign(E.base, { snapPoint, snapRoomCorner, surGrille, sortedFurniture, hitTest, furnHandles });
+  Object.assign(E.base, { snapPoint, snapRoomCorner, surGrille, sortedFurniture, hitTest, furnHandles, centreSymbole });
 })();

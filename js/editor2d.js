@@ -25,6 +25,7 @@
     mesureDe: null, mesures: [], // outil Mesurer : premier point cliqué, et mesures faites : [a, b]
     calib: null, // points cliqués sur l'image à décalquer : { pts }
     export: false, // pendant un export, seul le plan est dessiné : true pour une image, 'feuille' pour le PDF (sans grille, avec les cotes), 'vignette' pour un aperçu
+    montrer: null, // pour une feuille : ce qui se voit ({ meubles, elec })
     dimHits: [], dimInput: null, // cotes affichées, et champ de saisie ouvert sur l'une d'elles
   };
   let dpr = 1, raf = 0;
@@ -183,6 +184,10 @@
     }
   };
 
+  const REGLAGES = { elec: 'showElec' };
+  /** Ce qui se voit sur le plan : 'meubles' ou 'elec'. */
+  const visible = (quoi) => (etat.montrer ? etat.montrer[quoi] : !REGLAGES[quoi] || M.state.settings[REGLAGES[quoi]]);
+
   // ce que partagent les fichiers editor2d-*.js ; chacun y ajoute ses fonctions
-  E.base = { OPEN_TOOLS, canvas, ctx, etat, view, mouse, keys, toS, toW, effacer, surFeuille, cancelTool };
+  E.base = { OPEN_TOOLS, canvas, ctx, etat, view, mouse, keys, toS, toW, effacer, surFeuille, visible, cancelTool };
 })();

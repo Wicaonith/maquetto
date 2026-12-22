@@ -264,6 +264,25 @@ const ESSAIS = [
     await touche('Delete');
     egal(await x(), [], 'meubles après Suppr');
   }],
+  ['poser une prise au mur, la choisir par son symbole, la masquer', async () => {
+    await lire('(() => { const M = S3D.Model; M.load(M.blank()); [[0, 0, 4, 0], [4, 0, 4, 3], [4, 3, 0, 3], [0, 3, 0, 0]].forEach(([a, b, c, d]) => M.addWall({ x: a, y: b }, { x: c, y: d }, { t: 0.2 })); M.commit(); Object.assign(S3D.Editor.view, { scale: 80, ox: 150, oy: 120 }); const s = document.getElementById("catSearch"); s.value = "prise simple"; s.dispatchEvent(new Event("input")); })()');
+    await clic(await centre(`document.querySelector('.card')`));
+    await clic(await centre(`document.querySelector('.card')`));
+    const f = await lire('S3D.Model.furniture.map((f) => [f.type, Math.round(f.elev * 100 + f.h * 50)])');
+    egal(f, [['elec_prise', 30], ['elec_prise', 30]], 'prises posées, et leur hauteur');
+    egal(await lire('(() => { const [a, b] = S3D.Model.furniture; return Math.hypot(a.x - b.x, a.y - b.y) > 0.2; })()'), true, 'prises côte à côte');
+    await touche('Escape');
+    // un clic sur le symbole, devant le mur, prend la prise
+    const s = await lire('S3D.Editor.base.centreSymbole(S3D.Model.furniture[0])');
+    await clic(await ecran(s));
+    egal(await lire('S3D.Model.sel && S3D.Model.sel.id === S3D.Model.furniture[0].id'), true, 'prise choisie');
+    await remplir('Hauteur du milieu', '110');
+    egal(await lire('Math.round((S3D.Model.furniture[0].elev + S3D.Model.furniture[0].h / 2) * 100)'), 110, 'hauteur');
+    await lire('S3D.Model.state.settings.showElec = false; S3D.Model.select(null); S3D.Model.commit()');
+    await clic(await ecran(s));
+    egal(await lire('(S3D.Model.sel || {}).kind === "furniture"'), false, 'prise masquée');
+    await lire('document.getElementById("catEffacer").click()');
+  }],
   ['aligner des meubles, les ranger dans « Mes groupes » et les reposer', async () => {
     await lire(`(() => { const M = S3D.Model; M.load(M.blank()); const l = [[1, 1], [2, 1.3], [4, 1.1]].map(([x, y]) => M.addFurniture('pouf', x, y)); M.commit(); M.selectFurn(l.map((f) => f.id)); })()`);
     await clic(await bouton('En haut'));

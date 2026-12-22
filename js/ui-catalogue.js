@@ -10,9 +10,10 @@
   const asFurn = (d) => ({ type: d.id, x: 0, y: 0, rot: 0, w: d.w, d: d.d, h: d.h, color: d.c1, color2: d.c2 });
   function icon2d(d) {
     const S = 96, cv = el('canvas', { width: S, height: S }), ctx = cv.getContext('2d'), f = asFurn(d);
-    const k = (S - 20) / Math.max(f.w, f.d);
+    const k = d.elec ? S * 3 : (S - 20) / Math.max(f.w, f.d);
     ctx.translate(S / 2, S / 2);
     ctx.scale(k, k);
+    if (d.elec) ctx.translate(0, -C.centreElec(f, 1 / k).y);
     C.draw2d(ctx, f, 1 / k, d);
     return cv.toDataURL();
   }
@@ -49,13 +50,24 @@
       return;
     }
     img.src = icon2d(d);
+    if (d.elec) return; // son symbole parle mieux qu'une petite plaque blanche
     thumbWait.set(img, { img, d, k });
     thumbWatch.observe(img);
+  }
+  // contre le mur le plus proche de c, à côté de ce qui y est déjà accroché
+  function placeAuMur(def, c) {
+    const w = M.nearestWall(c, 6);
+    if (!w) return c;
+    const L = M.wallLen(w), d = M.wallDir(w), n = U.perp(d), cote = U.dot(U.sub(c, w.a), n) >= 0 ? 1 : -1, s0 = U.clamp(U.dot(U.sub(c, w.a), d), 0, L), pas = Math.max(0.3, def.w + 0.05);
+    const at = (s) => U.add(w.a, U.add(U.mul(d, s), U.mul(n, cote * (w.t / 2 + def.d / 2))));
+    const libre = (p) => !M.furniture.some((f) => (C.get(f.type) || {}).wall && U.dist(f, p) < (f.w + def.w) / 2 + 0.05);
+    for (let i = 0; i * pas <= L; i++) for (const s of [s0 + i * pas, s0 - i * pas]) if (s > def.w / 2 + 0.1 && s < L - def.w / 2 - 0.1 && libre(at(s))) return at(s);
+    return at(s0);
   }
   // emplacement libre le plus proche du centre de la vue : dans une pièce, sans chevaucher un autre meuble
   function freeSpot(def) {
     const c = E.centerWorld();
-    if (def && def.wall) return c;
+    if (def && def.wall) return placeAuMur(def, c);
     const w = (def && def.w) || 0.6, d = (def && def.d) || 0.6, flat = !!(def && def.flat);
     const boxes = flat ? [] : M.furniture.filter((f) => !(C.get(f.type) || {}).flat && (f.elev || 0) < 1.2).map((f) => U.bbox(M.furnCorners(f)));
     const rooms = M.derived.rooms;

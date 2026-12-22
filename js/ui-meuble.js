@@ -36,6 +36,13 @@
   }
 
   function dimensions(F, def) {
+    if (def.elec) {
+      sect('Pose');
+      num('Hauteur du milieu', () => cm((F().elev || 0) + F().h / 2), (v) => {
+        F().elev = U.r3(Math.max(0, v / 100 - F().h / 2));
+      }, { min: 0, max: 1000 });
+      return note('Du sol au milieu de la plaque. Sur le plan, le symbole est plus grand que nature.');
+    }
     sect('Dimensions');
     // proportions verrouillées : modifier une cote met les deux autres à la même échelle ; sinon le meuble s'étire
     const dim = (key) => (v) => {

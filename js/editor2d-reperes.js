@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, M = S3D.Model, C = S3D.Catalog, E = S3D.Editor;
-  const { ACCENT, OPEN_TOOLS, canvas, ctx, etat, view, mouse, toS, effacer, furnHandles, polyPath, tag, readable, segments, drawFurn, drawOpening, drawPlan, drawMesures } = E.base;
+  const { ACCENT, OPEN_TOOLS, canvas, ctx, etat, view, mouse, toS, effacer, furnHandles, polyPath, tag, readable, segments, drawFurn, drawOpening, drawPlan, drawMesures, centreSymbole } = E.base;
   const PAPER = '#fbfaf7', CLAIR = 'rgba(14,143,126,0.45)', ORANGE = '#e07b1a', ETIQUETTE = { bg: ACCENT, color: '#fff' };
 
   function handle(p, round) {
@@ -15,11 +15,17 @@
     ctx.fill();
     ctx.stroke();
   }
+  const elec = (m) => !!(C.get(m.type) || {}).elec;
   const contourMeuble = (m) => {
     ctx.beginPath();
-    polyPath(M.furnCorners(m));
+    if (elec(m)) {
+      const p = toS(centreSymbole(m));
+      ctx.arc(p.x, p.y, C.rayonElec(1 / view.scale) * view.scale * 1.6, 0, Math.PI * 2);
+    } else polyPath(M.furnCorners(m));
     ctx.stroke();
   };
+  // une prise se décrit par sa hauteur, un meuble par sa taille
+  const taille = (m) => ((C.get(m.type) || {}).plafond ? 'au plafond' : elec(m) ? 'à ' + U.fmt(U.cm(m.elev + m.h / 2), 0) + ' cm du sol' : U.cm(m.w) + ' × ' + U.cm(m.d) + ' × ' + U.cm(m.h) + ' cm');
 
   // meubles qui se chevauchent ou entrent dans un mur ; attend la fin d'un glisser
   function drawChevauchements() {
@@ -42,7 +48,7 @@
     ctx.lineWidth = 1.5;
     contourMeuble(m);
     const def = C.get(m.type);
-    tag((m.name || (def && def.name) || 'Meuble') + ' · ' + U.cm(m.w) + ' × ' + U.cm(m.d) + ' cm', mouse.sx, mouse.sy - 22, { bg: 'rgba(40,46,56,0.9)', color: '#fff' });
+    tag((m.name || (def && def.name) || 'Meuble') + ' · ' + (elec(m) ? taille(m) : U.cm(m.w) + ' × ' + U.cm(m.d) + ' cm'), mouse.sx, mouse.sy - 22, { bg: 'rgba(40,46,56,0.9)', color: '#fff' });
   }
   // une fonction par sorte d'objet sélectionné (M.sel.kind)
   const SELECTION = {
@@ -65,7 +71,7 @@
         handle(h.p, h.type === 'rotate');
       }
       const cs = M.furnCorners(m).map(toS), by = Math.max(cs[0].y, cs[1].y, cs[2].y, cs[3].y), cx = (cs[0].x + cs[2].x) / 2;
-      tag(U.cm(m.w) + ' × ' + U.cm(m.d) + ' × ' + U.cm(m.h) + ' cm', cx, by + 18, ETIQUETTE);
+      tag(taille(m), cx, by + (elec(m) ? 46 : 18), ETIQUETTE);
     },
     multi() {
       const liste = M.selFurn();

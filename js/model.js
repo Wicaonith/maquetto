@@ -24,7 +24,7 @@
   M.DEFAULT_ROOM = { name: '', floor: 'parquet', floorColor: '#c49a6c', floorRot: false };
 
   const newLevel = (name, height) => ({ id: U.uid(), name, height, walls: [], openings: [], furniture: [], rooms: [] });
-  const defSettings = () => ({ wallHeight: 2.5, wallThickness: 0.15, wallLength: 'axe', wallColor: '#f4f1ea', slab: 0.2, grid: 0.05, snap: true, showDims: true, showClash: true });
+  const defSettings = () => ({ wallHeight: 2.5, wallThickness: 0.15, wallLength: 'axe', wallColor: '#f4f1ea', slab: 0.2, grid: 0.05, snap: true, showDims: true, showClash: true, showElec: true });
   M.blank = () => ({ app: 'simu3d', version: 1, name: 'Mon appartement', settings: defSettings(), levels: [newLevel('Rez-de-chaussée', 2.5)], cur: 0, custom: [] });
 
   M.state = M.blank();
@@ -630,6 +630,8 @@
     const lv = M.level, old = lv.height;
     lv.height = h;
     for (const w of lv.walls) if (Math.abs(w.h - old) < 0.001) w.h = h;
+    // ce qui est fixé au plafond le suit
+    for (const f of lv.furniture) if ((S3D.Catalog.get(f.type) || {}).plafond && Math.abs(f.elev + f.h - old) < 0.01) f.elev = U.r3(h - f.h);
   };
 
   // ------------------------------------------------------------------
@@ -817,7 +819,7 @@
     if (!def) return null;
     // un modèle de la bibliothèque est copié dans le plan : son fichier reste complet
     if (def.custom && !M.state.custom.some((c) => c.id === type)) M.state.custom.push(Object.assign({}, S3D.Catalog.customModel(type)));
-    const f = Object.assign({ id: U.uid(), type, x: U.r3(x), y: U.r3(y), rot: 0, w: def.w, d: def.d, h: def.h, elev: def.elev || 0, color: def.c1, color2: def.c2 }, opts || {});
+    const f = Object.assign({ id: U.uid(), type, x: U.r3(x), y: U.r3(y), rot: 0, w: def.w, d: def.d, h: def.h, elev: def.plafond ? U.r3(M.level.height - def.h) : def.elev || 0, color: def.c1, color2: def.c2 }, opts || {});
     if (def.fitLevel && !(opts && opts.h)) f.h = U.r3(M.level.height + M.state.settings.slab);
     M.furniture.push(f);
     return f;

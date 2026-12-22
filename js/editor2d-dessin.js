@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, M = S3D.Model, C = S3D.Catalog, X = S3D.Tex, E = S3D.Editor;
-  const { ctx, etat, view, toS, toW, sortedFurniture } = E.base;
+  const { ctx, etat, view, toS, toW, visible, sortedFurniture } = E.base;
   const ACCENT = '#0e8f7e', WALL = '#3c4452', WALL_HOVER = '#5a6578', INK = '#5a6270';
 
   function polyPath(poly) {
@@ -132,12 +132,28 @@
   function drawFurniture() {
     for (const f of sortedFurniture()) {
       const def = C.get(f.type);
+      if (def && (def.elec || (!def.arch && !visible('meubles')))) continue;
       ctx.save();
       if (f.elev > 1.2) ctx.globalAlpha = 0.7;
       drawFurn(f, def);
       ctx.restore();
     }
   }
+  // par-dessus les murs et les meubles, sinon une prise derrière un canapé ne se verrait pas
+  let symboles = []; // milieux des symboles à l'écran : les cotes et les noms de pièce s'en écartent
+  function drawElec() {
+    symboles = [];
+    if (!visible('elec')) return;
+    for (const f of M.furniture) {
+      const def = C.get(f.type);
+      if (!def || !def.elec) continue;
+      drawFurn(f, def);
+      symboles.push(toS(E.base.centreSymbole(f)));
+    }
+  }
+  const gene = (x, y, w, h) => symboles.some((s) => Math.abs(s.x - x) < w && Math.abs(s.y - y) < h);
+  // première place sans symbole parmi des décalages, le long de u ; à défaut, la place d'origine
+  const ecarter = (p, u, pas, w, h) => [0, pas, -pas, 2 * pas, -2 * pas].map((k) => U.add(p, U.mul(u, k))).find((q) => !gene(q.x, q.y, w, h)) || p;
   function drawWalls() {
     const joints = M.derived.joints, sel = M.sel;
     ctx.fillStyle = WALL;
@@ -220,7 +236,7 @@
     if (!M.state.settings.showDims && etat.export !== 'feuille') return;
     const s = view.scale, d = M.derived;
     const put = (mid, n, dirAng, text, extra) => {
-      const p = toS(mid), a = readable(dirAng), cx = p.x + n.x * 13, cy = p.y + n.y * 13;
+      const m = toS(mid), a = readable(dirAng), p = ecarter({ x: m.x + n.x * 13, y: m.y + n.y * 13 }, { x: Math.cos(a), y: Math.sin(a) }, 30, 24, 24), cx = p.x, cy = p.y;
       const box = tag(text, cx, cy, { angle: a, size: 10.5 });
       etat.dimHits.push(Object.assign({ cx, cy, w: box.w, h: box.h, angle: a }, extra));
     };
@@ -245,7 +261,7 @@
     for (const r of M.derived.rooms) {
       const b = U.bbox(r.inner);
       if (b.w * view.scale < 54 || b.h * view.scale < 34) continue;
-      const st = M.roomStyle(r), p = toS(r.label);
+      const st = M.roomStyle(r), p = ecarter(toS(r.label), { x: 0, y: 1 }, 32, 48, 26);
       if (st.name) {
         tag(st.name, p.x, p.y - 8, { bold: true, size: 12.5, color: '#2c333d' });
         tag(U.fmtArea(r.area), p.x, p.y + 9, { size: 11 });
@@ -265,6 +281,7 @@
     drawWalls();
     drawOpenings();
     if (vignette) return;
+    drawElec();
     drawDims();
     drawRoomLabels();
   };

@@ -50,13 +50,22 @@
       echelle.replaceChildren(...e.map((x) => el('option', { value: x }, '1/' + x + ' (1 m = ' + U.fmt(100 / x, Number.isInteger(100 / x) ? 0 : 1) + ' cm)')));
       note.textContent = e.length ? 'À l’impression, choisissez « Taille réelle » ou 100 %. La règle en bas de page permet de vérifier.' : 'Le plan est trop grand pour ce format, même à 1/200.';
     };
+    // n'imprimer que ce qui sert : un électricien se passe des meubles
+    const montrer = {}, a = (f) => M.state.levels.some(f), type = (f) => S3D.Catalog.get(f.type) || {};
+    const cases = [['meubles', 'Meubles', a((lv) => lv.furniture.some((f) => !type(f).elec && !type(f).arch))], ['elec', 'Électricité', a((lv) => lv.furniture.some((f) => type(f).elec))]]
+      .filter(([, , existe]) => existe).map(([k, texte]) => {
+        montrer[k] = true;
+        return UI.caseACocher(texte, true, (oui) => {
+          montrer[k] = oui;
+        });
+      });
     niveau.onchange = format.onchange = maj;
     maj();
-    UI.modal('Plan à l’échelle', 'Un PDF avec les cotes, à imprimer.', el('div', null, ligne('Niveau', niveau), ligne('Format', format), ligne('Échelle', echelle), note), [
+    UI.modal('Plan à l’échelle', 'Un PDF avec les cotes, à imprimer.', el('div', null, ligne('Niveau', niveau), ligne('Format', format), ligne('Échelle', echelle), cases.length ? ligne('Montrer', cases) : null, note), [
       { label: 'Annuler' },
       { label: 'Créer le PDF', primary: true, action: () => {
         if (!echelle.value) return false;
-        U.download(nomFichier() + '_1-' + echelle.value + '.pdf', E.toPDF(choisis().map((n) => n.i), format.value, +echelle.value), 'application/pdf');
+        U.download(nomFichier() + '_1-' + echelle.value + '.pdf', E.toPDF(choisis().map((n) => n.i), format.value, +echelle.value, montrer), 'application/pdf');
       } },
     ]);
   };

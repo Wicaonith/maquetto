@@ -96,7 +96,8 @@
     add('Clic / glisser', 'Poser un meuble du catalogue. Il se colle aux murs proches. Ses poignées servent à le redimensionner et à le pivoter.');
     add('Plusieurs meubles', 'Maj + clic les ajoute un par un. Maj + glisser dans le vide trace un cadre. Ils se déplacent, tournent et se copient ensemble. Le panneau de droite les aligne et les répartit.');
     add('Groupe', 'Un clic prend tout le groupe, un double-clic un seul de ses meubles. Rangé dans « Mes groupes », il se repose d’un clic dans tous vos plans.');
-    add('Contour orange', 'Le meuble en chevauche un autre ou entre dans un mur. Son panneau dit lequel. Cette alerte se coupe à droite, dans « Grille et aimantation ».');
+    add('Contour orange', 'Le meuble en chevauche un autre ou entre dans un mur. Son panneau dit lequel. Cette alerte se coupe à droite, dans « Affichage du plan ».');
+    add('Électricité', 'Une rubrique du catalogue. Prises et interrupteurs se collent au mur, à leur hauteur habituelle. Ils se masquent dans « Affichage du plan ».');
     h('Naviguer');
     add('Molette', 'Zoomer. Pour déplacer le plan, glissez dans le vide ou avec le clic droit.');
     add('Vue 3D', 'Glisser pour tourner, clic droit pour décaler, molette pour zoomer. Un meuble se déplace une fois sélectionné.');

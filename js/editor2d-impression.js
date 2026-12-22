@@ -1,13 +1,13 @@
 /* Éditeur 2D : dessine le plan à l'échelle sur une feuille, avec son bas de page, et en fait un PDF */
 (function () {
   'use strict';
-  const S3D = window.S3D, U = S3D.U, M = S3D.Model, E = S3D.Editor, P = S3D.Impression;
+  const S3D = window.S3D, U = S3D.U, M = S3D.Model, E = S3D.Editor, C = S3D.Catalog, P = S3D.Impression;
   const { ctx, etat, segments, drawPlan, surFeuille } = E.base;
   const PX = 96 / 25.4, DPI = 220, ENCRE = '#2c333d'; // PX : pixels par mm de feuille
 
   // cadre d'un niveau : murs avec leur épaisseur, et meubles
   function cadre(i) {
-    const pts = [...M.derivedOf(i).joints.values()].flatMap((j) => j.poly).concat(M.state.levels[i].furniture.flatMap((f) => M.furnCorners(f)));
+    const lv = M.state.levels[i], pts = [...M.derivedOf(i).joints.values()].flatMap((j) => j.poly).concat(lv.furniture.flatMap((f) => M.furnCorners(f)));
     return pts.length ? U.bbox(pts) : null;
   }
   /** Niveaux qui ont quelque chose à imprimer : { i, w, h } en mètres. */
@@ -30,18 +30,18 @@
     }
   };
 
+  const ecrit = (s, x, y, taille, align, gras) => {
+    ctx.font = (gras ? '600 ' : '') + taille + 'px system-ui, "Segoe UI", sans-serif';
+    ctx.textAlign = align;
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = ENCRE;
+    ctx.fillText(s, x, y);
+  };
   function piedDePage(f, echelle) {
     const g = P.MARGE * PX, d = (f.w - P.MARGE) * PX, bas = (f.h - P.MARGE) * PX, haut = bas - P.PIED * PX;
     ctx.strokeStyle = ENCRE;
     ctx.lineWidth = 1;
     segments([g, haut, d, haut]);
-    const ecrit = (s, x, y, taille, align, gras) => {
-      ctx.font = (gras ? '600 ' : '') + taille + 'px system-ui, "Segoe UI", sans-serif';
-      ctx.textAlign = align;
-      ctx.textBaseline = 'middle';
-      ctx.fillStyle = ENCRE;
-      ctx.fillText(s, x, y);
-    };
     const l1 = haut + 6 * PX, l2 = haut + 13 * PX, milieu = (g + d) / 2;
     ecrit(M.state.name, g, l1, 15, 'left', true);
     ecrit(M.level.name + ' · ' + U.fmtArea(M.totalArea()) + ' · ' + new Date().toLocaleDateString('fr-FR'), g, l2, 11, 'left');
@@ -62,21 +62,54 @@
       drawPlan();
       piedDePage(f, echelle);
     });
-    return { jpeg: Uint8Array.from(atob(url.data.split(',')[1]), (c) => c.charCodeAt(0)), px: url.px, py: url.py, w: f.w, h: f.h };
+    return enPage(url, f);
+  }
+  const enPage = (img, f) => ({ jpeg: Uint8Array.from(atob(img.data.split(',')[1]), (c) => c.charCodeAt(0)), px: img.px, py: img.py, w: f.w, h: f.h });
+  // légende et quantités de l'électricité, en A4 debout
+  function pagesElec(niveaux) {
+    const PAR_PAGE = 24, LIGNE = 9.5 * PX, f = { w: 210, h: 297 }, m = 18 * PX, d = f.w * PX - m, lignes = S3D.Inventaire.electricite(niveaux), pages = [];
+    const col = { symbole: m + 6 * PX, nom: m + 18 * PX, hauteur: d - 26 * PX, n: d };
+    for (let i = 0; i < lignes.length; i += PAR_PAGE) pages.push(enPage(surFeuille(f.w * PX, f.h * PX, DPI / 96, {}, () => {
+      ecrit('Électricité', m, m, 18, 'left', true);
+      ecrit(M.state.name + (niveaux.length > 1 ? '' : ' · ' + M.state.levels[niveaux[0]].name) + ' · ' + new Date().toLocaleDateString('fr-FR'), m, m + 7 * PX, 11, 'left');
+      let y = m + 18 * PX;
+      for (const [s, x, align] of [['Symbole', m, 'left'], ['Hauteur du sol', col.hauteur, 'right'], ['Quantité', col.n, 'right']]) ecrit(s, x, y, 10, align, true);
+      for (const l of lignes.slice(i, i + PAR_PAGE)) {
+        ctx.strokeStyle = '#d9d6cf';
+        ctx.lineWidth = 0.8;
+        segments([m, y + LIGNE / 2, d, y + LIGNE / 2]);
+        y += LIGNE;
+        const def = C.get(l.type), g = { type: l.type, w: def.w, d: def.d, h: def.h, rot: 0, color: def.c1 }, k = 100;
+        ctx.save();
+        ctx.translate(col.symbole, y);
+        ctx.scale(k, k);
+        ctx.translate(0, -C.centreElec(g, 1 / k).y);
+        C.draw2d(ctx, g, 1 / k, def);
+        ctx.restore();
+        ecrit(l.nom, col.nom, y, 12, 'left');
+        ecrit(def.plafond ? 'Plafond' : l.hauteur + ' cm', col.hauteur, y, 12, 'right');
+        ecrit(String(l.n), col.n, y, 12, 'right', true);
+      }
+    }), f));
+    return pages;
   }
   /**
-   * Le plan à l'échelle, une page par niveau. Tout se dessine dans le canvas du plan, remis en état avant de rendre la main.
+   * Le plan à l'échelle, une page par niveau, puis les quantités de l'électricité s'il y en a. Tout se dessine dans le canvas du plan, remis en état avant de rendre la main.
    * @param {number[]} niveaux @param {string} format 'A4' ou 'A3' @param {number} echelle 50 pour 1/50
+   * @param {{meubles: boolean, elec: boolean}} [montrer] tout par défaut
    * @returns {Uint8Array} fichier PDF
    */
-  E.toPDF = function (niveaux, format, echelle) {
+  E.toPDF = function (niveaux, format, echelle, montrer) {
     const cur = M.state.cur, sel = M.sel, hover = etat.hover;
     M.sel = etat.hover = null;
+    etat.montrer = Object.assign({ meubles: true, elec: true }, montrer);
     etat.export = 'feuille';
     try {
-      return P.pdf(niveaux.map((i) => page(i, format, echelle)));
+      const pages = niveaux.map((i) => page(i, format, echelle));
+      return P.pdf(etat.montrer.elec ? pages.concat(pagesElec(niveaux)) : pages);
     } finally {
       M.state.cur = cur;
+      etat.montrer = null;
       M.sel = sel;
       etat.hover = hover;
       etat.export = false;

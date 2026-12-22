@@ -83,6 +83,7 @@ Un fichier de plan est du JSON, et le même texte sert dans IndexedDB. Le nom `s
 | `catalog.js`, `symboles.js`, `textures.js` | Déclaration des meubles, symboles du plan, sols |
 | `reglages.js`, `formes-*.js`, `gammes.js` | Dessins 3D des meubles et leurs réglages |
 | `cat-*.js`, `filtres.js` | Listes de modèles, recherche |
+| `cat-elec.js` | Rubrique Électricité et ses symboles |
 | `selection.js` | Sélection de meubles, groupes, copier-coller |
 | `groupes.js` | « Mes groupes » |
 | `plans.js`, `magasin.js` | « Mes plans » et leur enregistrement |
@@ -121,6 +122,8 @@ def('banc_simple', 'Banc simple', 'salon', 1.2, 0.35, 0.45, {
 - `sym` est le symbole sur le plan, pris dans `symboles.js`.
 - L'identifiant est écrit dans les plans : **ne jamais le changer**. Dans les gammes, il vient du nom du modèle, qui ne se change donc pas non plus.
 - Un modèle dont on ne veut plus passe dans `cat-retires.js` : il disparaît du catalogue, et les plans qui l'utilisent restent entiers.
+- `wall: true` : l'objet se tourne dos au mur. `plafond: true` : il se pose au plafond et le suit. `elec: true` : il se dessine par-dessus les
+  murs, se choisit par son symbole, et ne compte ni comme meuble ni comme chevauchement.
 - `test/catalogue.test.js` vérifie tout seul que chaque modèle se construit et tient dans ses dimensions.
 
 ## Ajouter un réglage à un meuble

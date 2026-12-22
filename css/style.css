@@ -209,6 +209,7 @@ input[type="number"], input[type="text"], input[type="search"], select {
 .num-wrap { display: flex; align-items: center; gap: 5px; }
 .num-wrap input { width: 76px; text-align: right; font-variant-numeric: tabular-nums; }
 .unit { color: var(--muted); font-size: 12px; }
+.row .option { margin-right: 10px; }
 .row input[type="text"], .row select { flex: 1; width: 100%; }
 .row input[type="range"] { flex: 1; accent-color: var(--accent); }
 .row input[type="checkbox"] { accent-color: var(--accent); width: 15px; height: 15px; }

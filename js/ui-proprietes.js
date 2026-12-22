@@ -53,13 +53,12 @@
     check('Aimantation', () => st().snap, (v) => {
       st().snap = v;
     });
-    check('Afficher les cotes', () => st().showDims, (v) => {
-      st().showDims = v;
-    });
-    check('Signaler les chevauchements', () => st().showClash, (v) => {
-      st().showClash = v;
-    });
     note('Alt coupe l’aimantation pendant un déplacement.');
+
+    sect('Affichage du plan');
+    for (const [texte, k] of [['Cotes', 'showDims'], ['Électricité', 'showElec'], ['Chevauchements', 'showClash']]) check(texte, () => st()[k], (v) => {
+      st()[k] = v;
+    });
 
     sect('Plan à décalquer');
     const bg = M.bg;
