@@ -186,7 +186,7 @@
     ];
     const r = reglable(params, ancien, dessiner);
     return Object.assign(r, {
-      sym: 'escalier', plan: (q, f) => plan(q, f),
+      sym: 'escalier', plan: (q, f) => plan(q, f), ouverture: (q, f) => ouverture(q, f, plan(q, f)),
       // dans le creux d'un L, le jour d'un U ou les coins d'un colimaçon, il n'y a rien : un clic passe au travers
       creux: (f, x, y, d) => {
         const q = C.opt(f, d);
@@ -195,7 +195,92 @@
     });
   }
 
+  // ---------------------------------------------------------------- trémie et garde-corps
+  const FORMES_TREMIE = [['rect', 'Rectangle'], ['L', 'En L'], ['rond', 'Ronde']];
+  const local = (pts) => pts.map(([x, y]) => ({ x, y }));
+  /** Bord du trou, dans le repère du meuble. */
+  function contourTremie(q, f) {
+    const w = f.w / 2, d = f.d / 2;
+    if (q.forme === 'rond') return Array.from({ length: 32 }, (_, i) => [Math.sin((i * Math.PI) / 16) * Math.min(w, d), Math.cos((i * Math.PI) / 16) * Math.min(w, d)]);
+    if (q.forme !== 'L') return [[-w, -d], [w, -d], [w, d], [-w, d]];
+    const e = Math.min(q.larg, f.w, f.d), s = q.sens === 'gauche' ? -1 : 1;
+    return [[-w, d], [-w, -d], [w, -d], [w, -d + e], [-w + e, -d + e], [-w + e, d]].map(([x, z]) => [s * x, z]);
+  }
+  // point du meuble → point du plan
+  const versPlan = (f) => ([x, z]) => {
+    const r = U.rad(f.rot || 0), c = Math.cos(r), s = Math.sin(r);
+    return { x: f.x + x * c - z * s, y: f.y + x * s + z * c };
+  };
+  /** Trémie (trou au sol) : rectangle, en L ou ronde. Une trémie sans réglage reste un rectangle. */
+  function tremie() {
+    const choix = listeDeChoix({}), enL = (q) => q.forme === 'L';
+    return {
+      sym: 'tremieForme',
+      params: [choix('forme', 'Forme', FORMES_TREMIE, 'rect'), choix('sens', 'Tourne', SENS, 'droite', { si: enL }), { k: 'larg', label: 'Largeur du retour', min: 20, max: 300, def: LARGEUR, si: enL }],
+      contour: (f) => contourTremie(C.opt(f), f),
+      contourPlan: (f) => contourTremie(C.opt(f), f).map(versPlan(f)),
+      creux: (f, x, y) => !U.inPoly({ x, y }, local(contourTremie(C.opt(f), f))),
+    };
+  }
+
+  /**
+   * Trou à faire à l'étage au-dessus d'un escalier, et garde-corps à poser autour, sauf du côté où l'on arrive.
+   * @returns {{opt: Object, gardes: number[][][], poses: Object[]}} réglages de la trémie ; bords à fermer [[x, z], [x, z]] dans le repère du meuble ;
+   *   garde-corps prêts à poser sur le plan (x, y, rot, w)
+   */
+  function ouverture(q, f, p) {
+    const opt = q.forme === 'L' ? { forme: 'L', sens: q.sens, larg: U.r3(largeur(q, f)) } : { forme: q.forme === 'colimacon' ? 'rond' : 'rect' };
+    const bord = contourTremie(opt, f), fin = p.marches[p.marches.length - 1], pres = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-6;
+    // on sort par l'arrière de la dernière marche : son bord d'une volée droite, son arc sur un colimaçon
+    const coupes = fin.volee ? [fin.poly[2], fin.poly[3]] : [];
+    const croix = (a, b) => a[0] * b[1] - a[1] * b[0], A = fin.poly[1], B = fin.poly[fin.poly.length - 1];
+    const sortie = q.forme === 'colimacon'
+      ? (m) => Math.sign(croix(A, m)) === Math.sign(croix(A, B)) && Math.sign(croix(m, B)) === Math.sign(croix(A, B))
+      : (m) => fin.volee && Math.abs(Math.hypot(m[0] - coupes[0][0], m[1] - coupes[0][1]) + Math.hypot(m[0] - coupes[1][0], m[1] - coupes[1][1]) - Math.hypot(coupes[1][0] - coupes[0][0], coupes[1][1] - coupes[0][1])) < 1e-6;
+    const gardes = [];
+    bord.forEach((a, i) => {
+      const b = bord[(i + 1) % bord.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]), at = (t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+      const ts = [0, 1];
+      for (const c of coupes) {
+        const t = ((c[0] - a[0]) * (b[0] - a[0]) + (c[1] - a[1]) * (b[1] - a[1])) / (l * l || 1);
+        if (t > 0 && t < 1 && pres(at(t), c)) ts.push(t);
+      }
+      ts.sort((x, y) => x - y);
+      for (let j = 1; j < ts.length; j++) {
+        const pa = at(ts[j - 1]), pb = at(ts[j]);
+        if ((ts[j] - ts[j - 1]) * l > 0.05 && !sortie(at((ts[j - 1] + ts[j]) / 2))) gardes.push([pa, pb]);
+      }
+    });
+    return { opt, gardes, poses: gardeCorps(f, gardes, bord) };
+  }
+  /**
+   * Garde-corps à poser autour d'une trémie, prêts pour le plan : posés sur le bord, côté plancher.
+   * @param {Object} f l'escalier ; @param {number[][][]} gardes bords à fermer, dans son repère
+   * @param {number[][]} bord contour du trou, dans son repère
+   */
+  function gardeCorps(f, gardes, bord) {
+    const plan = versPlan(f), ep = C.get('railing').d;
+    return gardes.map(([a, b]) => {
+      const l = Math.hypot(b[0] - a[0], b[1] - a[1]), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      let n = [(b[1] - a[1]) / l, -(b[0] - a[0]) / l];
+      if (U.inPoly({ x: m[0] + n[0] * 0.01, y: m[1] + n[1] * 0.01 }, local(bord))) n = [-n[0], -n[1]];
+      const c = plan([m[0] + (n[0] * ep) / 2, m[1] + (n[1] * ep) / 2]), pa = plan(a), pb = plan(b);
+      return { x: U.r3(c.x), y: U.r3(c.y), rot: U.r3(U.deg(Math.atan2(pb.y - pa.y, pb.x - pa.x))), w: U.r3(l) };
+    });
+  }
+
   // ---------------------------------------------------------------- plan
+  SYM.tremieForme = (ctx, f, px, d) => {
+    const q = C.opt(f, d);
+    if (q.forme === 'rect') return SYM.tremie(ctx, f, px, d);
+    ctx.save();
+    ctx.setLineDash([6 * px, 4 * px]);
+    ctx.beginPath();
+    contourTremie(q, f).forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+    ctx.closePath();
+    ctx.stroke();
+    ctx.restore();
+  };
   SYM.escalier = (ctx, f, px, d) => {
     const q = C.opt(f, d);
     if (d.intact(q)) return SYM.stairs(ctx, f, px, d);
@@ -220,5 +305,5 @@
     ctx.stroke();
   };
 
-  C.atelier.escalier = escalier;
+  Object.assign(C.atelier, { escalier, tremie });
 })();

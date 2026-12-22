@@ -14,7 +14,7 @@
     if (def.params) reglages(F, def);
     if (def.grid) cases(F, def);
     sect('Actions');
-    if (def.fitLevel) tremie(F);
+    if (def.fitLevel) tremie(F, def);
     actions(btn('Dupliquer', () => M.duplicateSel()), btn('Supprimer', () => M.removeSel(), 'danger'));
     if (!def.hole) actions(btn('Enregistrer dans « Mes meubles »', () => UI.furnitureDialog({ from: F() })));
   };
@@ -193,14 +193,16 @@
     actions(btn('Vider toutes les cases', () => poser(new Array(gc * gr).fill(''))));
   }
 
-  function tremie(F) {
-    note('L’escalier monte jusqu’à l’étage, dalle comprise. La trémie ouvre le plancher au-dessus.');
+  // la trémie prend la forme de l'escalier ; des garde-corps la ferment, sauf du côté où l'on arrive
+  function tremie(F, def) {
+    note('L’escalier monte jusqu’à l’étage, dalle comprise. La trémie ouvre le plancher au-dessus, avec un garde-corps autour.');
     actions(btn('Créer la trémie à l’étage', () => {
-      const x = F(), up = M.state.levels[M.state.cur + 1];
+      const x = F(), up = M.state.levels[M.state.cur + 1], o = def.ouverture ? def.ouverture(C.opt(x, def), x) : null, rampe = C.get('railing');
       if (!up) return UI.toast('Ajoutez d’abord un étage (bouton « ＋ Étage » en haut du plan)');
-      up.furniture.push({ id: U.uid(), type: 'tremie', x: x.x, y: x.y, rot: x.rot, w: x.w, d: x.d, h: 0.01, elev: 0, color: '#888888' });
+      up.furniture.push(Object.assign({ id: U.uid(), type: 'tremie', x: x.x, y: x.y, rot: x.rot, w: x.w, d: x.d, h: 0.01, elev: 0, color: '#888888' }, o && { opt: o.opt }));
+      for (const g of o ? o.poses : []) up.furniture.push(Object.assign({ id: U.uid(), type: 'railing', d: rampe.d, h: rampe.h, elev: 0, color: rampe.c1 }, g));
       M.commit();
-      UI.toast('Trémie créée sur « ' + up.name + ' »');
+      UI.toast((o && o.poses.length ? 'Trémie et garde-corps créés' : 'Trémie créée') + ' sur « ' + up.name + ' »');
     }));
   }
 })();

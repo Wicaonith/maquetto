@@ -98,3 +98,60 @@ test('les limons s’arrêtent au sol, même sous un escalier raide', () => {
     assert.ok(b.min.y > -0.001 && b.min.z > -d / 2 - 0.02, id + ' ' + d);
   }
 });
+
+// ------------------------------------------------------------------ trémie et garde-corps
+const ouverture = (f) => C.get(f.type).ouverture(C.opt(f), f);
+const milieu = ([a, b]) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+
+test('la trémie d’un escalier droit est fermée sauf du côté où l’on arrive', () => {
+  const o = ouverture(meuble('stairs'));
+  assert.deepEqual(o.opt, { forme: 'rect' });
+  assert.equal(o.gardes.length, 3);
+  assert.ok(o.gardes.every((g) => milieu(g)[1] > -1.5 + 1e-6), 'rien sur le bord du fond');
+});
+
+test('la trémie d’un L suit sa forme et s’ouvre au bout de la deuxième volée', () => {
+  for (const sens of ['droite', 'gauche']) {
+    const f = meuble('stairsL', { forme: 'L', sens }), o = ouverture(f), x = sens === 'droite' ? 1.22 : -1.22;
+    assert.deepEqual(o.opt, { forme: 'L', sens, larg: 0.9 });
+    assert.equal(o.gardes.length, 5, sens);
+    assert.ok(!o.gardes.some((g) => Math.abs(milieu(g)[0] - x) < 1e-6), sens);
+  }
+});
+
+test('la trémie d’un U laisse passer au bout de la deuxième volée seulement', () => {
+  const f = meuble('stairsU'), o = ouverture(f), devant = o.gardes.filter((g) => Math.abs(milieu(g)[1] - 1.22) < 1e-6);
+  assert.equal(o.gardes.length, 4);
+  assert.equal(devant.length, 1);
+  assert.ok(Math.abs(Math.abs(devant[0][1][0] - devant[0][0][0]) - (1.9 - 0.9)) < 1e-6);
+  // dernière marche dans le virage : on ne sait pas par où sortir, tout est fermé
+  assert.equal(ouverture({ ...f, opt: { forme: 'U', avant: 40 } }).gardes.length, 4);
+});
+
+test('la trémie d’un colimaçon est ronde, ouverte au-dessus de la dernière marche', () => {
+  const o = ouverture(meuble('stairsSpiral'));
+  assert.deepEqual(o.opt, { forme: 'rond' });
+  assert.ok(o.gardes.length >= 28 && o.gardes.length < 32, o.gardes.length + ' bords');
+});
+
+test('les garde-corps se posent autour du trou, côté plancher', () => {
+  const t = C.get('tremie');
+  for (const [type, opt] of [['stairs'], ['stairsL', { forme: 'L', sens: 'gauche' }], ['stairsU'], ['stairsSpiral']]) {
+    const f = meuble(type, opt, { x: 1, y: 2, rot: 30 }), o = ouverture(f), trou = t.contourPlan({ ...f, type: 'tremie', opt: o.opt });
+    assert.equal(o.poses.length, o.gardes.length);
+    for (const p of o.poses) {
+      assert.ok(!require('./outils.js').U.inPoly(p, trou), type);
+      assert.ok(p.w > 0.05 && Number.isFinite(p.rot), type);
+    }
+  }
+});
+
+test('une trémie se règle : rectangle, en L ou ronde', () => {
+  const t = C.get('tremie'), f = { ...meuble('tremie'), x: 0, y: 0, rot: 0 };
+  assert.deepEqual(t.contourPlan(f), M.furnCorners(f));
+  assert.equal(t.contour({ ...f, opt: { forme: 'rond' } }).length, 32);
+  const l = { ...f, w: 2, d: 2, opt: { forme: 'L', larg: 0.5 } };
+  assert.equal(t.creux(l, 0.5, 0.5), true);
+  assert.equal(t.creux(l, -0.8, 0.5), false);
+  for (const opt of [undefined, { forme: 'L', sens: 'gauche' }, { forme: 'rond' }]) dessinable({ ...meuble('tremie'), opt });
+});

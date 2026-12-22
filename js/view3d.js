@@ -537,7 +537,7 @@
       L.furn.delete(id);
     }
 
-    const tremies = (l) => (l ? l.furniture.filter((f) => (C.get(f.type) || {}).hole).map((f) => M.furnCorners(f)) : []);
+    const tremies = (l) => (l ? l.furniture.filter((f) => (C.get(f.type) || {}).hole).map((f) => (C.get(f.type).contourPlan ? C.get(f.type).contourPlan(f) : M.furnCorners(f))) : []);
     const hF = tremies(lv), hC = tremies(st.levels[i + 1]);
     const sig = JSON.stringify([d.rooms.map((r) => {
       const s = M.roomStyle(r);
