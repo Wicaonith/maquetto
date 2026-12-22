@@ -197,6 +197,23 @@ const ESSAIS = [
     egal(await lire('String.fromCharCode(...telecharge.octets.slice(0, 8))'), '%PDF-1.4', 'début du fichier');
     egal(await vue(), avant, 'vue après le PDF');
   }],
+  ['sélectionner en 3D, puis visiter à pied', async () => {
+    await lire('S3D.sample()');
+    await clic(await bouton('Vue 3D'));
+    await sleep(500);
+    const r = await lire(`(() => { const b = S3D.View3D.base.etat.dom.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; })()`);
+    await clic(r);
+    egal(await lire('!!S3D.Model.sel'), true, 'quelque chose est sélectionné au milieu de la vue');
+    await clic(await centre(`document.querySelector('#modeSeg [data-mode="walk"]')`));
+    const z = () => lire('S3D.View3D.base.etat.camera.position.toArray().map((v) => Math.round(v * 100))'), avant = await z();
+    await cdp.envoyer('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'ArrowUp', code: 'ArrowUp', windowsVirtualKeyCode: 38 });
+    await sleep(400);
+    await cdp.envoyer('Input.dispatchKeyEvent', { type: 'keyUp', key: 'ArrowUp', code: 'ArrowUp', windowsVirtualKeyCode: 38 });
+    const apres = await z();
+    egal([apres[1], Math.hypot(apres[0] - avant[0], apres[2] - avant[2]) > 5], [avant[1], true], 'hauteur des yeux, et avancée');
+    await touche('Escape');
+    egal(await lire('S3D.View3D.mode'), 'orbit', 'vue après Échap');
+  }],
   ['ouvrir l’aide avec « ? »', async () => {
     await touche('?');
     egal(await lire(`document.querySelectorAll('.help-keys kbd').length > 15 && document.querySelector('.dialog h2').textContent`), 'Aide et raccourcis', 'fenêtre ouverte');
