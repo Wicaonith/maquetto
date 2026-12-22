@@ -31,7 +31,9 @@ poser('Image', class {
 });
 
 vm.runInThisContext(fs.readFileSync(path.join(racine, 'vendor/three.bundle.js'), 'utf8'), { filename: 'three.bundle.js' });
-for (const f of ['util', 'model', 'peinture', 'textures', 'catalog', 'symboles', 'reglages', 'formes-base', 'formes-photos', 'formes-reglables', 'formes-casiers', 'formes-canape', 'formes-bain', 'formes-lit', 'formes-commode', 'formes-bureau', 'formes-escalier', 'cat-base', 'cat-retires', 'gammes', 'formes-pax', 'cat-ikea', 'formes-enseignes', 'formes-cuisine', 'cat-enseignes', 'cat-bricolage', 'cat-sport', 'cat-sejour', 'cat-maison', 'cat-deco', 'filtres', 'assemblage', 'biblio', 'chevauchements', 'inventaire', 'impression', 'plan-image']) require('../js/' + f + '.js');
+// les mêmes scripts que la page, dans le même ordre, jusqu'à l'éditeur : la suite a besoin d'un vrai navigateur
+const scripts = [...fs.readFileSync(path.join(racine, 'index.html'), 'utf8').matchAll(/<script src="(js\/[^"]+)"/g)].map((m) => m[1]);
+for (const f of scripts.slice(0, scripts.indexOf('js/editor2d.js'))) require('../' + f);
 const S3D = globalThis.S3D, U = S3D.U, M = S3D.Model;
 
 // un plan vide, sans historique ni bibliothèque
