@@ -69,7 +69,8 @@
   const RACCOURCIS = [
     ['V', 'Sélection'], ['M', 'Mur'], ['P', 'Pièce'], ['D', 'Mesurer'],
     ['R', 'Tourner le meuble de 90°'], ['Maj+R', 'Tourner dans l’autre sens'],
-    ['Maj+clic', 'Ajouter un meuble à la sélection'], [CTRL + '+A', 'Tout sélectionner'],
+    ['Maj+clic', 'Ajouter un meuble à la sélection'], ['Maj+glisser', 'Sélectionner dans un cadre'],
+    [CTRL + '+A', 'Tout sélectionner'], [CTRL + '+X', 'Couper'],
     [CTRL + '+C', 'Copier'], [CTRL + '+V', 'Coller à la souris'],
     [CTRL + '+G', 'Grouper'], [CTRL + '+Maj+G', 'Défaire le groupe'],
     ['Flèches', 'Décaler le meuble d’un pas de grille'], ['Maj+Flèches', 'Le décaler de dix pas'],
@@ -104,6 +105,7 @@
     add('Enregistrer', 'Votre plan est gardé automatiquement sur cet ordinateur. « Enregistrer » en fait un fichier.');
     add('Exporter', 'Images, plan à l’échelle en PDF avec les cotes, et liste des meubles par pièce à copier, à imprimer ou à ouvrir dans un tableur.');
     UI.modal('Aide et raccourcis', null, el('div', null, raccourcis, el('div', { class: 'help-grid' }, rows)));
+    document.querySelector('.dialog').classList.add('large');
   };
   UI.save = function () {
     U.download(nomFichier() + '.maquetto.json', M.exportJSON(), 'application/json');
