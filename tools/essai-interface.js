@@ -79,6 +79,7 @@ async function taper(texte) {
 const CTRL = process.platform === 'darwin' ? 4 : 2;
 
 // ---- repères dans la page
+const PRET = '!!(window.S3D && S3D.UI && S3D.UI.plansPrets)'; // tous les scripts sont chargés et « Mes plans » a répondu
 const PLAN = 'E = S3D.Editor, r = E.base.canvas.getBoundingClientRect()';
 const ecran = (p) => lire(`(() => { const ${PLAN}, s = E.base.toS(${JSON.stringify(p)}); return { x: r.left + s.x, y: r.top + s.y }; })()`);
 const centre = (js) => lire(`(() => { const e = ${js}; if (!e) return null; e.scrollIntoView({ block: 'center' }); const b = e.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; })()`);
@@ -300,7 +301,7 @@ const ESSAIS = [
   }],
   ['garder plusieurs plans, et les retrouver après un redémarrage', async () => {
     const pret = async () => {
-      for (const t0 = Date.now(); !(await lire('!!(window.S3D && S3D.UI && S3D.UI.plansPrets)')); await sleep(100)) if (Date.now() - t0 > 20000) throw new Error('« Mes plans » ne démarre pas');
+      for (const t0 = Date.now(); !(await lire(PRET)); await sleep(100)) if (Date.now() - t0 > 20000) throw new Error('« Mes plans » ne démarre pas');
     };
     const noms = () => lire('[...document.querySelectorAll(".plan > input")].map((i) => i.value).sort()');
     const attendre = async (expr, quoi) => {
@@ -382,7 +383,7 @@ async function essai() {
     cdp = await connecter(cible.webSocketDebuggerUrl);
     await cdp.envoyer('Runtime.enable');
     await cdp.envoyer('Emulation.setDeviceMetricsOverride', { width: 1400, height: 900, deviceScaleFactor: 1, mobile: false });
-    for (const t0 = Date.now(); !(await lire('!!(window.S3D && S3D.Model.walls)')); await sleep(200)) if (Date.now() - t0 > 30000) throw new Error('Maquetto ne démarre pas');
+    for (const t0 = Date.now(); !(await lire(PRET)); await sleep(200)) if (Date.now() - t0 > 30000) throw new Error('Maquetto ne démarre pas');
     let rates = 0;
     for (const [nom, f] of ESSAIS) {
       try {
