@@ -20,6 +20,7 @@
     window: { name: 'Fenêtre', w: 1.2, h: 1.25, sill: 0.9 },
     bay: { name: 'Baie vitrée', w: 1.8, h: 2.15, sill: 0 },
   };
+  M.CARREZ = 1.8; // hauteur de plafond à partir de laquelle le sol compte dans la surface loi Carrez
   M.DEFAULT_CEIL = '#f6f5f2';
   M.DEFAULT_ROOM = { name: '', floor: 'parquet', floorColor: '#c49a6c', floorRot: false };
 
@@ -364,6 +365,25 @@
     };
   }
 
+  /**
+   * Surfaces des pièces. `area` : le plancher entre les murs, sans les trémies.
+   * `carrez` : la même sans les marches ni ce qui a moins de 1,80 m de plafond.
+   */
+  function mesurer(lv, rooms) {
+    const C = S3D.Catalog, trous = [], bas = [];
+    for (const f of C ? lv.furniture : []) {
+      const d = C.get(f.type);
+      if (!d) continue;
+      if (d.hole) trous.push(...U.triangles(d.contourPlan(f)));
+      else if (d.bas) bas.push(...d.bas(f, M.CARREZ).map((p) => p.map((q) => U.add(f, U.rot(q, U.rad(f.rot || 0))))));
+    }
+    const reste = (r, moins) => Math.max(0, U.aireSans(r.inner, moins) - r.holes.reduce((s, h) => s + U.aireSans(h.inner, moins), 0));
+    for (const r of rooms) {
+      if (trous.length) r.area = reste(r, trous);
+      r.carrez = r.ceil < M.CARREZ ? 0 : bas.length ? reste(r, trous.concat(bas)) : r.area;
+    }
+  }
+
   function computeLevel(lv, shrink) {
     const joints = computeJoints(lv.walls);
     clampOpenings(lv, joints, shrink);
@@ -372,14 +392,7 @@
       const r = rooms.find((x) => !x.seed && M.inRoom(seed, x));
       if (r) r.seed = seed;
     }
-    // une trémie n'est pas du plancher : sa surface est retirée de la pièce où elle se trouve
-    const C = S3D.Catalog;
-    if (C) for (const f of lv.furniture) {
-      const d = C.get(f.type);
-      if (!d || !d.hole) continue;
-      const r = rooms.find((x) => M.inRoom(f, x));
-      if (r) r.area = Math.max(0, r.area - Math.abs(U.area(d.contourPlan(f))));
-    }
+    mesurer(lv, rooms);
     const wallRooms = new Map();
     for (const r of rooms) for (const e of r.edges) {
       if (!wallRooms.has(e.wall)) wallRooms.set(e.wall, {});
@@ -652,7 +665,9 @@
   M.wallSideRoom = (wallId, side) => (M.derived.wallRooms.get(wallId) || {})[side] || null;
   // pièce « hors surface » (balcon, terrasse, gaine) : pas de plafond, pas comptée dans les totaux
   M.isExt = (r) => !!(r && r.seed && r.seed.ext);
-  M.totalArea = (i) => M.derivedOf(i == null ? M.state.cur : i).rooms.reduce((s, r) => s + (M.isExt(r) ? 0 : r.area), 0);
+  const somme = (k, i) => M.derivedOf(i == null ? M.state.cur : i).rooms.reduce((s, r) => s + (M.isExt(r) ? 0 : r[k]), 0);
+  M.totalArea = (i) => somme('area', i);
+  M.totalCarrez = (i) => somme('carrez', i);
 
   M.nearestWall = function (p, maxD) {
     let best = null, bd = maxD;

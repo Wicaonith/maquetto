@@ -1,10 +1,19 @@
 /* Modèles de base : meubles sans marque et formes simples */
 (function () {
   'use strict';
-  const S3D = window.S3D, C = S3D.Catalog;
+  const S3D = window.S3D, U = S3D.U, C = S3D.Catalog;
   const { def, B, WOOD, DARK, LIBELLES, casier, CASIERS, canape, escalier, tremie, meubleVasque, lit, commode, bureauRegle } = C.atelier;
   const cabinet = (p) => (g, o) => B.cabinet(g, o, p), SUR_PIEDS = { legs: 0.12, handle: false, colW: 0.55 }, BUFFET = { legs: 0.14, colW: 0.53, handleAt: 'top' };
 
+  const PENTE = {
+    // bande de sol, côté mur bas, où il reste moins de `haut`
+    bas: (f, haut) => {
+      const l = U.clamp((haut - f.elev) / f.h, 0, 1) * f.d, x = f.w / 2, y = f.d / 2;
+      return l > 0 ? [[{ x: -x, y: -y }, { x, y: -y }, { x, y: l - y }, { x: -x, y: l - y }]] : [];
+    },
+    // hauteur sous la pente au point q
+    dessous: (f, q) => f.elev + f.h * U.clamp(q.y / f.d + 0.5, 0, 1),
+  };
   def('m_espalier', 'Espalier K-Sport : traction, dips et banc', 'sport', 1.0, 1.265, 2.2, { c1: '#1b1c1e', c2: '#d3151c', labels: ['Acier', 'Coussins'], sym: 'espalier', build: (g, o) => B.espalier(g, o, { bench: true }) });
   def('m_espalier0', 'Espalier K-Sport sans le banc', 'sport', 1.0, 0.72, 2.2, { c1: '#1b1c1e', c2: '#d3151c', labels: ['Acier', 'Coussins'], sym: 'espalier', build: (g, o) => B.espalier(g, o) });
 
@@ -75,6 +84,6 @@
   def('stairsSpiral', 'Escalier en colimaçon', 'structure', 1.6, 1.6, 2.7, Object.assign({ c1: '#3b3e42', c2: '#2a2b2e' }, marches, escalier({ forme: 'colimacon', ajoure: true })));
   def('tremie', 'Trémie (trou au sol)', 'structure', 0.9, 3.0, 0.01, Object.assign({ c1: '#888888', labels: [], hole: true, flat: true, arch: true, build: B.none }, tremie()));
   def('railing', 'Garde-corps', 'structure', 1.5, 0.05, 1.0, { c1: '#3b3e42', sym: 'wall', arch: true, build: B.railing });
-  def('rampant', 'Sous-pente (rampant)', 'structure', 3.0, 1.72, 1.3, { c1: '#f6f5f2', labels: ['Peinture'], elev: 1.2, sym: 'rampant', outline: true, edgeHit: true, arch: true, build: B.rampant });
+  def('rampant', 'Sous-pente (rampant)', 'structure', 3.0, 1.72, 1.3, Object.assign({ c1: '#f6f5f2', labels: ['Peinture'], elev: 1.2, sym: 'rampant', outline: true, edgeHit: true, arch: true, build: B.rampant }, PENTE));
   def('velux', 'Fenêtre de toit', 'structure', 0.78, 0.78, 0.59, { c1: '#a9c9df', c2: '#c8935a', labels: ['Vitrage', 'Cadre'], elev: 1.43, sym: 'velux', outline: true, arch: true, build: B.velux });
 })();

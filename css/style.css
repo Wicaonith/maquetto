@@ -234,7 +234,8 @@ input[type="number"], input[type="text"], input[type="search"], select {
 .chip.on { border-color: var(--accent); background: var(--accent-soft); font-weight: 600; }
 .sum { width: 100%; border-collapse: collapse; font-size: 12.5px; }
 .sum td { padding: 3px 0; border-bottom: 1px solid var(--line); }
-.sum td:last-child { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sum th { padding: 3px 0; color: var(--muted); font-size: 11px; font-weight: 600; text-align: right; }
+.sum td:not(:first-child) { padding-left: 8px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .sum tr.tot td { border-bottom: 0; font-weight: 700; padding-top: 6px; }
 .sum tr.lv td { color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; padding-top: 8px; }
 

@@ -53,9 +53,12 @@
   function updateStatus() {
     $('hint').textContent = V.ok && V.mode === 'walk' && S3D.activePane === '3d' ? 'Flèches ou ZQSD pour avancer, glisser pour regarder, Échap pour sortir' : E.hint();
     const n = M.state.levels.length, a = M.totalArea();
-    let all = 0;
-    for (let i = 0; i < n; i++) all += M.totalArea(i);
-    $('areaTotal').textContent = n > 1 ? M.level.name + ' : ' + U.fmtArea(a) + ' · total ' + U.fmtArea(all) : 'Surface : ' + U.fmtArea(a);
+    let all = 0, carrez = 0;
+    for (let i = 0; i < n; i++) {
+      all += M.totalArea(i);
+      carrez += M.totalCarrez(i);
+    }
+    $('areaTotal').textContent = (n > 1 ? M.level.name + ' : ' + U.fmtArea(a) + ' · total ' : 'Surface : ') + U.fmtArea(all) + ' · loi Carrez ' + U.fmtArea(carrez);
   }
   function updateTools() {
     for (const b of $('tools').children) b.classList.toggle('on', b.dataset.tool === E.tool);

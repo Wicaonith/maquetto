@@ -187,6 +187,11 @@
     const r = reglable(params, ancien, dessiner);
     return Object.assign(r, {
       sym: 'escalier', plan: (q, f) => plan(q, f), ouverture: (q, f) => ouverture(q, f, plan(q, f)), poserTremie,
+      // marches sous lesquelles il reste moins de `haut` : le sol n'y est pas libre
+      bas: (f, haut) => {
+        const p = plan(C.opt(f), f);
+        return p.marches.filter((m) => (f.elev || 0) + m.y - f.h / p.n < haut).map((m) => local(m.poly));
+      },
       // dans le creux d'un L, le jour d'un U ou les coins d'un colimaçon, il n'y a rien : un clic passe au travers
       creux: (f, x, y, d) => {
         const q = C.opt(f, d);

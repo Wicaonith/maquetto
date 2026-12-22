@@ -127,6 +127,8 @@ def('banc_simple', 'Banc simple', 'salon', 1.2, 0.35, 0.45, {
 - Un modèle dont on ne veut plus passe dans `cat-retires.js` : il disparaît du catalogue, et les plans qui l'utilisent restent entiers.
 - `wall: true` : l'objet se tourne dos au mur. `plafond: true` : il se pose au plafond et le suit. `elec: true` : il se dessine par-dessus les
   murs, se choisit par son symbole, et ne compte ni comme meuble ni comme chevauchement.
+- `bas(f, haut)` : parties du sol, dans le repère du meuble, où il reste moins de `haut` sous lui. Elles ne comptent pas dans la surface loi
+  Carrez. Les escaliers et la sous-pente l'ont. `dessous(f, q)` est la hauteur sous une pente, pour s'y baisser pendant la visite.
 - `test/catalogue.test.js` vérifie tout seul que chaque modèle se construit et tient dans ses dimensions.
 
 ## Ajouter un réglage à un meuble

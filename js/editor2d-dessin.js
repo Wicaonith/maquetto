@@ -261,11 +261,11 @@
     for (const r of M.derived.rooms) {
       const b = U.bbox(r.inner);
       if (b.w * view.scale < 54 || b.h * view.scale < 34) continue;
-      const st = M.roomStyle(r), p = ecarter(toS(r.label), { x: 0, y: 1 }, 32, 48, 26);
-      if (st.name) {
-        tag(st.name, p.x, p.y - 8, { bold: true, size: 12.5, color: '#2c333d' });
-        tag(U.fmtArea(r.area), p.x, p.y + 9, { size: 11 });
-      } else tag(U.fmtArea(r.area), p.x, p.y, { size: 11 });
+      const st = M.roomStyle(r), p = ecarter(toS(r.label), { x: 0, y: 1 }, 32, 48, 26), y = st.name ? p.y + 9 : p.y;
+      if (st.name) tag(st.name, p.x, p.y - 8, { bold: true, size: 12.5, color: '#2c333d' });
+      tag(U.fmtArea(r.area), p.x, y, { size: 11 });
+      // seulement si elle change quelque chose, et si la pièce est assez haute pour une ligne de plus
+      if (!M.isExt(r) && r.area - r.carrez > 0.05 && b.w * view.scale > 90 && b.h * view.scale > 64) tag('Carrez ' + U.fmtArea(r.carrez), p.x, y + 16, { size: 10 });
     }
   }
 

@@ -66,6 +66,43 @@
     }
     return s / 2;
   };
+  // moitié d'un polygone située à gauche de la droite a → b
+  const moitie = (poly, a, b) => {
+    const cote = (p) => U.cross(U.sub(b, a), U.sub(p, a)), out = [];
+    poly.forEach((p, i) => {
+      const q = poly[(i + 1) % poly.length], s = cote(p), t = cote(q);
+      if (s >= 0) out.push(p);
+      if ((s > 0 && t < 0) || (s < 0 && t > 0)) out.push(U.add(p, U.mul(U.sub(q, p), s / (s - t))));
+    });
+    return out;
+  };
+  /**
+   * Surface d'un polygone une fois retirés des polygones convexes. Ceux-ci peuvent se recouvrir ou dépasser.
+   * @param {{x: number, y: number}[]} poly @param {{x: number, y: number}[][]} convexes
+   */
+  U.aireSans = (poly, convexes) => {
+    let reste = [poly];
+    for (const c of convexes) {
+      const P = U.area(c) < 0 ? c.slice().reverse() : c, suite = [];
+      for (const r of reste) {
+        let dedans = r;
+        for (let i = 0; i < P.length && dedans.length; i++) {
+          const a = P[i], b = P[(i + 1) % P.length];
+          if (U.dist(a, b) < 1e-9) continue;
+          suite.push(moitie(dedans, b, a));
+          dedans = moitie(dedans, a, b);
+        }
+      }
+      reste = suite.filter((r) => r.length > 2);
+    }
+    return Math.abs(reste.reduce((s, r) => s + U.area(r), 0));
+  };
+  /** Triangles d'un polygone qui a au plus un coin rentrant (rectangle, rond, L). */
+  U.triangles = (poly) => {
+    const n = poly.length, s = Math.sign(U.area(poly)), at = (i) => poly[(i + n) % n];
+    const k = Math.max(0, poly.findIndex((p, i) => U.cross(U.sub(p, at(i - 1)), U.sub(at(i + 1), p)) * s < -1e-9));
+    return Array.from({ length: n - 2 }, (_, i) => [poly[k], at(k + i + 1), at(k + i + 2)]);
+  };
   U.inPoly = (p, poly) => {
     let inside = false;
     for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {

@@ -21,6 +21,7 @@ Le programme n'est pas signé : Windows et macOS demandent une confirmation au p
 ## Fonctions
 
 - Murs, pièces, portes, fenêtres et baies vitrées, sur plusieurs étages. On tape les cotes au clavier, d'axe en axe ou de mur à mur.
+- Surface totale et surface loi Carrez de chaque pièce. La seconde laisse de côté les marches et ce qui a moins de 1,80 m de plafond.
 - Mesure d'une distance en deux clics, et alerte quand deux meubles se chevauchent ou entrent dans un mur.
 - Prises, interrupteurs, lampes et tableau électrique, avec leur symbole sur le plan.
 - Notes sur le plan, avec une flèche au besoin.
@@ -37,7 +38,8 @@ Le programme n'est pas signé : Windows et macOS demandent une confirmation au p
 - En option, création d'un meuble à partir d'une photo, ou d'un plan à partir d'une image, avec Claude. Il faut sa propre clé API.
 
 Les modèles inspirés d'IKEA, Conforama, BUT, Leroy Merlin, Castorama et Decathlon sont simplifiés et leurs dimensions approximatives.
-Vérifiez-les avant d'acheter. Les symboles électriques sont ceux qu'on voit d'habitude, et Maquetto ne vérifie aucune norme. Maquetto n'est lié à aucune de ces marques.
+Vérifiez-les avant d'acheter. La surface loi Carrez est une estimation : pour une vente,
+faites mesurer. Les symboles électriques sont ceux qu'on voit d'habitude, et Maquetto ne vérifie aucune norme. Maquetto n'est lié à aucune de ces marques.
 
 ## Données
 

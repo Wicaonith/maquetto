@@ -119,29 +119,33 @@
     note('Agrandit ou réduit tout le plan, tous niveaux compris.');
     actions(btn('Ajuster l’échelle…', scaleDialog));
 
-    sect('Surfaces habitables');
+    sect('Surfaces');
     const box = el('div');
     ajoute(box);
     const sync = () => {
       box.textContent = '';
-      const t = el('table', { class: 'sum' });
-      let total = 0;
+      const t = el('table', { class: 'sum' }, el('tr', null, el('th'), el('th', null, 'Totale'), el('th', null, 'Loi Carrez')));
+      let total = 0, carrez = 0;
       const multi = M.state.levels.length > 1;
       M.state.levels.forEach((lv, i) => {
         const rooms = M.derivedOf(i).rooms;
-        if (multi) t.append(el('tr', { class: 'lv' }, el('td', { colspan: 2 }, lv.name)));
-        if (!rooms.length) t.append(el('tr', null, el('td', { colspan: 2, style: { color: 'var(--muted)' } }, 'Aucune pièce fermée')));
+        if (multi) t.append(el('tr', { class: 'lv' }, el('td', { colspan: 3 }, lv.name)));
+        if (!rooms.length) t.append(el('tr', null, el('td', { colspan: 3, style: { color: 'var(--muted)' } }, 'Aucune pièce fermée')));
         for (const r of rooms) {
           const ext = M.isExt(r);
-          if (!ext) total += r.area;
-          t.append(el('tr', ext ? { style: { color: 'var(--muted)' } } : null, el('td', null, ((r.seed && r.seed.name) || 'Pièce sans nom') + (ext ? ' (hors total)' : '')), el('td', null, U.fmtArea(r.area))));
+          if (!ext) {
+            total += r.area;
+            carrez += r.carrez;
+          }
+          t.append(el('tr', ext ? { style: { color: 'var(--muted)' } } : null, el('td', null, ((r.seed && r.seed.name) || 'Pièce sans nom') + (ext ? ' (hors total)' : '')), el('td', null, U.fmtArea(r.area)), el('td', null, ext ? '' : U.fmtArea(r.carrez))));
         }
       });
-      t.append(el('tr', { class: 'tot' }, el('td', null, 'Total'), el('td', null, U.fmtArea(total))));
+      t.append(el('tr', { class: 'tot' }, el('td', null, 'Total'), el('td', null, U.fmtArea(total)), el('td', null, U.fmtArea(carrez))));
       box.append(t);
     };
     sync();
     refreshers.push(sync);
+    note('Loi Carrez : le sol sous moins de 1,80 m de plafond et les marches ne comptent pas. C’est une estimation. Pour une vente, faites mesurer.');
     note('Cliquez une pièce pour changer son nom, son sol ou ses murs.');
   }
 
@@ -365,23 +369,24 @@
       return r ? M.ensureSeed(r) : {};
     };
     const r0 = R();
-    head(S().name || 'Pièce', 'Surface intérieure : ' + U.fmtArea(r0.area));
+    const surfaces = (r) => 'Surface : ' + U.fmtArea(r.area) + (M.isExt(r) ? '' : ' · loi Carrez : ' + U.fmtArea(r.carrez));
+    head(S().name || 'Pièce', surfaces(r0));
     const areaP = $('props').querySelector('.p-head p');
     refreshers.push(() => {
       const r = R();
-      if (r && areaP) areaP.textContent = 'Surface intérieure : ' + U.fmtArea(r.area);
+      if (r && areaP) areaP.textContent = surfaces(r);
     });
     const nameInp = text('Nom', () => S().name, (v) => {
       seed().name = v;
     }, { list: ROOM_NAMES, placeholder: 'Séjour, Chambre…', after: rebuild });
     UI._focusName = () => nameInp.focus();
 
-    check('Hors surface habitable', () => S().ext, (v) => {
+    check('Ne pas compter la surface', () => S().ext, (v) => {
       const s = seed();
       if (v) s.ext = true;
       else delete s.ext;
     });
-    note('Pour un balcon, une terrasse ou une gaine. La pièce n’a pas de plafond et ne compte pas dans le total.');
+    note('Pour un balcon, une terrasse ou une gaine. La pièce n’a pas de plafond et ne compte pas dans les totaux.');
 
     sect('Sol');
     const chips = el('div', { class: 'chips' });

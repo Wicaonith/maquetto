@@ -119,6 +119,76 @@ test('une trémie d’escalier n’est pas du plancher', () => {
   presque(pieces()[0].area, 10.64 - (0.4 * 2 + 0.6 * 0.4));
 });
 
+test('une trémie qui dépasse de la pièce n’en retire que la partie dedans', () => {
+  rectangle(4, 3);
+  M.addFurniture('tremie', 0.6, 1.5, { w: 1.4, d: 1 }); // de x = -0,1 à 1,3 ; la pièce commence à 0,1
+  M.addFurniture('tremie', 1.1, 1.5, { w: 1, d: 1 }); // recouvre la première : de 0,6 à 1,6
+  M.commit();
+  presque(pieces()[0].area, 10.64 - 1.5);
+});
+
+// ------------------------------------------------------------------ loi Carrez
+test('loi Carrez : pas de sol compté sous 1,80 m de pente', () => {
+  rectangle(4.2, 4.2);
+  // mur bas de 1,20 m, puis 1,30 m de montée sur 1,72 m : 1,80 m atteint à 0,7938 m du mur
+  const f = M.addFurniture('rampant', 2.1, 0.1 + 0.86, { w: 4 });
+  M.commit();
+  const [r] = pieces();
+  presque(r.area, 16);
+  presque(r.carrez, 16 - 4 * ((0.6 / 1.3) * 1.72));
+  // la même pente contre le mur d'en face, tournée ; elle dépasse dans le mur sans rien changer
+  Object.assign(f, { y: 4.1 - 0.86, rot: 180, w: 5 });
+  M.commit();
+  presque(pieces()[0].carrez, 16 - 4 * ((0.6 / 1.3) * 1.72));
+  // toute la pente sous 1,80 m, puis toute au-dessus
+  Object.assign(f, { w: 4, elev: 0.3 });
+  M.commit();
+  presque(pieces()[0].carrez, 16 - 4 * 1.72);
+  f.elev = 1.8;
+  M.commit();
+  presque(pieces()[0].carrez, 16);
+});
+
+test('loi Carrez : les marches se déduisent, pas le sol dégagé sous le haut de l’escalier', () => {
+  rectangle(4.2, 5.2);
+  M.addFurniture('stairs', 2, 2.6, { w: 1, d: 3, h: 2.7, opt: { marches: 15 } });
+  M.commit();
+  // 15 marches de 18 cm : le dessous des 10 premières est à moins de 1,80 m, soit 10 × 20 cm
+  presque(pieces()[0].area, 20);
+  presque(pieces()[0].carrez, 18);
+});
+
+test('loi Carrez : une trémie et une pente qui se recouvrent ne se retirent qu’une fois', () => {
+  rectangle(4.2, 4.2);
+  M.addFurniture('rampant', 2.1, 1.1, { w: 4, d: 2, h: 1.2, elev: 1.2 }); // 1,80 m atteint à 1 m du mur
+  M.addFurniture('tremie', 2.1, 1.1, { w: 1, d: 2 });
+  M.commit();
+  presque(pieces()[0].area, 14);
+  presque(pieces()[0].carrez, 16 - 4 - 1);
+});
+
+test('loi Carrez : une gaine sous la pente ne se retire qu’une fois', () => {
+  rectangle(6, 6);
+  rectangle(1, 1, 2.5, 0.5); // emprise de 1,2 m, de y = 0,4 à 1,6
+  M.addFurniture('rampant', 3, 1.1, { w: 5.8, d: 2, h: 1.2, elev: 1.2 }); // 1,80 m atteint à y = 1,1
+  M.commit();
+  const r = M.roomAt({ x: 1, y: 4 });
+  presque(r.area, 5.8 * 5.8 - 1.44);
+  presque(r.carrez, 5.8 * 4.8 - 1.2 * 0.5);
+});
+
+test('loi Carrez : rien sous un plafond trop bas, ni sur un balcon', () => {
+  rectangle(4, 3, 0, 0, { h: 1.7 });
+  rectangle(4, 3, 10, 0);
+  rectangle(4, 3, 20, 0);
+  M.commit();
+  M.ensureSeed(M.roomAt({ x: 22, y: 1 })).ext = true;
+  M.commit();
+  presque(M.totalArea(), 2 * 10.64);
+  presque(M.totalCarrez(), 10.64);
+  presque(M.totalCarrez(0), 10.64);
+});
+
 test('un balcon ne compte pas dans la surface totale', () => {
   rectangle(4, 3);
   M.addWall({ x: 2, y: 0 }, { x: 2, y: 3 }, { t: 0.2 });

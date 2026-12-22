@@ -44,7 +44,7 @@
     segments([g, haut, d, haut]);
     const l1 = haut + 6 * PX, l2 = haut + 13 * PX, milieu = (g + d) / 2;
     ecrit(M.state.name, g, l1, 15, 'left', true);
-    ecrit(M.level.name + ' · ' + U.fmtArea(M.totalArea()) + ' · ' + new Date().toLocaleDateString('fr-FR'), g, l2, 11, 'left');
+    ecrit(M.level.name + ' · ' + U.fmtArea(M.totalArea()) + ' (loi Carrez : ' + U.fmtArea(M.totalCarrez()) + ') · ' + new Date().toLocaleDateString('fr-FR'), g, l2, 11, 'left');
     ecrit('Échelle 1/' + echelle, d, l1, 15, 'right', true);
     ecrit('Imprimer à 100 %, sans ajuster à la page', d, l2, 11, 'right');
     // règle : un nombre rond de mètres, d'environ 5 cm sur la feuille

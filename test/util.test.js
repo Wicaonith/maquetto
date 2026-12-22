@@ -76,6 +76,23 @@ test('le nom d’une pièce se place dans la pièce, même en L ou autour d’un
   assert.equal(U.inPoly(p, carre) && !U.inPoly(p, trou), true);
 });
 
+test('surface d’un polygone une fois d’autres retirés', () => {
+  const p = (x0, y0, x1, y1) => [{ x: x0, y: y0 }, { x: x1, y: y0 }, { x: x1, y: y1 }, { x: x0, y: y1 }];
+  const pres = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, a + ' au lieu de ' + b);
+  pres(U.aireSans(p(0, 0, 2, 2), []), 4);
+  pres(U.aireSans(p(0, 0, 2, 2), [p(5, 5, 6, 6)]), 4);
+  pres(U.aireSans(p(0, 0, 2, 2), [p(1, 1, 3, 3)]), 3);
+  pres(U.aireSans(p(0, 0, 2, 2), [p(1, 1, 3, 3).reverse(), p(0, 1, 2, 3)]), 2);
+  pres(U.aireSans(p(0, 0, 2, 2), [p(-1, -1, 3, 3)]), 0);
+  // en L (7 m²), coupé par une bande qui traverse les deux branches
+  pres(U.aireSans(enL, [p(-1, 0, 9, 0.5)]), 7 - U.aireSans(enL, [p(-1, 0.5, 9, 9)]));
+  for (const forme of [carre, enL, [...enL].reverse()]) {
+    const t = U.triangles(forme);
+    pres(t.reduce((s, x) => s + Math.abs(U.area(x)), 0), Math.abs(U.area(forme)));
+    pres(U.aireSans(forme, t), 0);
+  }
+});
+
 test('cotes et surfaces à la française', () => {
   assert.equal(U.fmtM(3.394), '3,39 m');
   assert.equal(U.fmtArea(4), '4,00 m²');
