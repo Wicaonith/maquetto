@@ -1,6 +1,7 @@
-# Le bouton `release` : fabrique Maquetto.exe et la version Mac, les essaie, puis pose le tag vX.Y.Z et publie la Release.
+# Le bouton `release` : fabrique Maquetto.exe, l'essaie, puis pose le tag vX.Y.Z et publie la Release.
+# La version Mac s'y ajoute ensuite : GitHub manque souvent de Mac, et Windows n'a pas à les attendre.
 #
-# Se lance à la main (Actions → release → Run workflow), jamais à un push. Si l'essai échoue, rien n'est publié.
+# Se lance à la main (Actions → release → Run workflow), jamais à un push. Si l'essai de Maquetto.exe échoue, rien n'est publié.
 # Avec « Essai à blanc », tout se fabrique et s'essaie, et rien n'est publié : le fichier se récupère en bas de la page du run.
 #
 # La version de package.json ne se change pas à la main : c'est ce workflow qui l'avance.
@@ -81,11 +82,52 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  publication:
+    needs: fabrication
+    if: ${{ !inputs.essai }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      # Pousser le commit de version et le tag, publier la Release.
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: maquetto
+          path: livraison
+      # Le brouillon d'abord, le tag ensuite : un envoi raté ne laisse ni tag orphelin, ni version sans fichier.
+      - name: Publier
+        run: |
+          test "$(npm version "$NIVEAU" --no-git-tag-version)" = "$VERSION"
+          git config user.name "Maquetto"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json package-lock.json
+          git commit -m "chore(release): $VERSION"
+          gh release create "$VERSION" livraison/dist/Maquetto.exe --draft --target "$BRANCHE" --title "Maquetto ${VERSION#v}" --notes-file livraison/notes.md
+          git tag "$VERSION"
+          if ! git push --atomic origin "HEAD:$BRANCHE" "refs/tags/$VERSION"; then
+            gh release delete "$VERSION" --yes
+            echo "::error::La branche a avancé pendant la fabrication : relancez la release."
+            exit 1
+          fi
+          gh release edit "$VERSION" --draft=false --latest
+        env:
+          VERSION: ${{ needs.fabrication.outputs.version }}
+          BRANCHE: ${{ github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
+
   # La version Mac, pour les puces Apple et Intel. Pas de certificat Apple : signature locale seulement.
   mac:
-    needs: fabrication
+    needs: [fabrication, publication]
+    # À blanc, il n'y a pas de publication à attendre.
+    if: ${{ !cancelled() && needs.fabrication.result == 'success' && (inputs.essai || needs.publication.result == 'success') }}
     # Une puce Apple : les Mac Intel de GitHub ne savent pas dessiner la 3D, l'essai y échoue. Les macos-15 manquent parfois ; si
-    # « The job was not acquired » s'affiche, relancer avec « Re-run failed jobs ». Le zip sert aux deux puces.
+    # « The job was not acquired » s'affiche, relancer avec « Re-run failed jobs » : le zip rejoint la Release déjà
+    # publiée. Il sert aux deux puces.
     runs-on: macos-26
     timeout-minutes: 30
     steps:
@@ -112,44 +154,22 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  publication:
+  ajout-mac:
     needs: [fabrication, mac]
     if: ${{ !inputs.essai }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
-      # Pousser le commit de version et le tag, publier la Release.
+      # Ajouter le zip à la Release.
       contents: write
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 24
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: maquetto
-          path: livraison
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: maquetto-mac
           path: livraison
-      # Le brouillon d'abord, le tag ensuite : un envoi raté ne laisse ni tag orphelin, ni version sans fichier.
-      - name: Publier
-        run: |
-          test "$(npm version "$NIVEAU" --no-git-tag-version)" = "$VERSION"
-          git config user.name "Maquetto"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add package.json package-lock.json
-          git commit -m "chore(release): $VERSION"
-          gh release create "$VERSION" livraison/dist/Maquetto.exe livraison/Maquetto-mac.zip --draft --target "$BRANCHE" --title "Maquetto ${VERSION#v}" --notes-file livraison/notes.md
-          git tag "$VERSION"
-          if ! git push --atomic origin "HEAD:$BRANCHE" "refs/tags/$VERSION"; then
-            gh release delete "$VERSION" --yes
-            echo "::error::La branche a avancé pendant la fabrication : relancez la release."
-            exit 1
-          fi
-          gh release edit "$VERSION" --draft=false --latest
+      - name: Ajouter Maquetto-mac.zip à la Release
+        run: gh release upload "$VERSION" livraison/Maquetto-mac.zip --clobber
         env:
           VERSION: ${{ needs.fabrication.outputs.version }}
-          BRANCHE: ${{ github.ref_name }}
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

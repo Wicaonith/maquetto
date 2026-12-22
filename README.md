@@ -98,8 +98,9 @@ npm run three        # refait vendor/three.bundle.js, après un changement de ve
 ### Publier une version
 
 Sur GitHub, *Actions → release → Run workflow*, puis choisir correctif, mineure ou majeure. Le workflow fabrique
-`Maquetto.exe` et `Maquetto-mac.zip`, les essaie, pose le tag et publie la version. Les notes reprennent les commits `feat`, `fix` et
-`perf`. « Essai à blanc » fait tout sauf publier. Ne pas changer la version de `package.json` à la main.
+`Maquetto.exe`, l'essaie, pose le tag et publie la version. `Maquetto-mac.zip` s'y ajoute dès que GitHub a un Mac libre ; s'il n'en
+trouve pas, cliquer *Re-run failed jobs*. Les notes reprennent les commits `feat`, `fix` et `perf`. « Essai à blanc » fait tout
+sauf publier. Ne pas changer la version de `package.json` à la main.
 
 ### Mettre en ligne
 
