@@ -83,6 +83,7 @@
     add([k('Ctrl'), ' ', k('D')], 'Dupliquer la sélection.');
     add(k('Suppr'), 'Supprimer la sélection.');
     add('Flèches', 'Décaler le meuble d’un pas de grille.');
+    add('Liste des meubles', 'Dans « Exporter ». Par pièce, avec les dimensions et les quantités, à copier, à imprimer ou à ouvrir dans un tableur.');
     h('Naviguer');
     add('Molette', 'Zoomer. Pour déplacer le plan, glissez dans le vide, avec le clic droit ou avec Espace.');
     add('Vue 3D', 'Glisser pour tourner, clic droit pour décaler, molette pour zoomer. Un meuble se déplace une fois sélectionné. Double-clic sur un sol pour visiter la pièce.');
@@ -123,22 +124,7 @@
         { label: 'Plan vide', primary: true, action: () => M.load(Object.assign(M.blank(), { custom: JSON.parse(JSON.stringify(M.state.custom || [])) })) },
       ]);
     $('btnHelp').onclick = helpDialog;
-    $('btnImages').onclick = (e) => {
-      e.stopPropagation();
-      $('menuImages').hidden = !$('menuImages').hidden;
-    };
-    document.addEventListener('click', () => {
-      $('menuImages').hidden = true;
-    });
-    for (const b of $('menuImages').children)
-      b.onclick = () => {
-        const name = nomFichier();
-        if (b.dataset.img === '2d') U.download(name + '_plan.png', E.toPNG());
-        else if (V.ok) {
-          if (UI.view === '2d') return UI.toast('Affichez la vue 3D pour l’exporter');
-          U.download(name + '_3d.png', V.capture());
-        }
-      };
+    UI.brancherExports();
   }
 
   // ouverture d’un projet ou d’un fichier de meubles, image de fond à décalquer

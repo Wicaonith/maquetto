@@ -188,6 +188,14 @@ const ESSAIS = [
     await touche('ArrowRight', 8);
     egal(await alerte(), '', 'alerte après le déplacement');
   }],
+  ['lister les meubles', async () => {
+    await clic(await bouton('Exporter ▾'));
+    await clic(await bouton('Liste des meubles…'));
+    const vu = await lire(`[...document.querySelectorAll('.inventaire tbody tr:not(.piece)')].reduce((n, r) => n + +r.lastChild.textContent, 0)`);
+    egal(vu, await lire('S3D.Model.level.furniture.length'), 'meubles dans la liste');
+    await clic(await bouton('Fermer'));
+    egal(await lire('S3D.UI.modalOpen()'), false, 'fenêtre ouverte');
+  }],
 ];
 
 async function essai() {

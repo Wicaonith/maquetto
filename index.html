@@ -20,10 +20,11 @@
       <button id="btnOpen" title="Ouvrir un fichier de projet (.json)">Ouvrir</button>
       <button id="btnSave" title="Enregistrer le projet dans un fichier (Ctrl+S)">Enregistrer</button>
       <div class="menu-wrap">
-        <button id="btnImages" title="Exporter une image">Images ▾</button>
-        <div id="menuImages" class="menu" hidden>
-          <button data-img="2d">Plan 2D (PNG)</button>
-          <button data-img="3d">Vue 3D (PNG)</button>
+        <button id="btnExport" title="Images du plan et liste des meubles">Exporter ▾</button>
+        <div id="menuExport" class="menu" hidden>
+          <button data-export="2d">Plan 2D (PNG)</button>
+          <button data-export="3d">Vue 3D (PNG)</button>
+          <button data-export="liste">Liste des meubles…</button>
         </div>
       </div>
     </div>
@@ -144,6 +145,7 @@
   <script src="js/assemblage.js"></script>
   <script src="js/biblio.js"></script>
   <script src="js/chevauchements.js"></script>
+  <script src="js/inventaire.js"></script>
   <script src="js/plan-image.js"></script>
   <script src="js/editor2d.js"></script>
   <script src="js/editor2d-aimant.js"></script>
@@ -162,6 +164,7 @@
   <script src="js/ui-catalogue.js"></script>
   <script src="js/ui-atelier.js"></script>
   <script src="js/ui-photo.js"></script>
+  <script src="js/ui-exports.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/main.js"></script>
 </body>
