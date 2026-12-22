@@ -224,8 +224,13 @@
       const l = U.rot({ x: mouse.sx - h.cx, y: mouse.sy - h.cy }, -h.angle);
       return Math.abs(l.x) <= h.w / 2 + 3 && Math.abs(l.y) <= h.h / 2 + 3;
     });
+    const mur = !hit && M.nearestWall(mouse.w, 0.5);
     if (hit) editDim(hit);
-    else if (M.sel && M.sel.kind === 'room') M.emit('focusname');
+    else if (mur && Math.abs(U.cross(U.sub(mouse.w, mur.a), M.wallDir(mur))) <= mur.t / 2 + 4 / view.scale && M.splitWall(mur, mouse.w)) {
+      // double-clic sur un mur : un nœud à cet endroit, qu'on peut ensuite glisser
+      M.commit();
+      E.requestDraw();
+    } else if (M.sel && M.sel.kind === 'room') M.emit('focusname');
   }
 
   // ------------------------------------------------------------------ dépôt depuis le catalogue

@@ -59,6 +59,19 @@
   // ------------------------------------------------------------------
   // Normalisation : fusion des extrémités, découpe aux jonctions en T / X
   // ------------------------------------------------------------------
+  // coupe un mur en deux au point sp de son axe ; la seconde moitié garde les ouvertures qui s'y trouvent
+  function couper(lv, w, sp) {
+    const L1 = U.dist(w.a, sp), nw = JSON.parse(JSON.stringify(w));
+    nw.id = U.uid();
+    nw.a = { x: sp.x, y: sp.y };
+    w.b = { x: sp.x, y: sp.y };
+    lv.walls.splice(lv.walls.indexOf(w) + 1, 0, nw);
+    for (const o of lv.openings) if (o.wall === w.id && o.pos > L1) {
+      o.wall = nw.id;
+      o.pos -= L1;
+    }
+    return nw;
+  }
   function normalizeLevel(lv) {
     const EPS = 0.015, walls = lv.walls;
     for (const w of walls) for (const e of ['a', 'b']) {
@@ -85,18 +98,7 @@
         lv.openings = lv.openings.filter((o) => o.wall !== id);
       }
     };
-    const split = (w, sp) => {
-      const L1 = U.dist(w.a, sp);
-      const nw = JSON.parse(JSON.stringify(w));
-      nw.id = U.uid();
-      nw.a = { x: sp.x, y: sp.y };
-      w.b = { x: sp.x, y: sp.y };
-      walls.splice(walls.indexOf(w) + 1, 0, nw);
-      for (const o of lv.openings) if (o.wall === w.id && o.pos > L1) {
-        o.wall = nw.id;
-        o.pos -= L1;
-      }
-    };
+    const split = (w, sp) => couper(lv, w, sp);
     let guard = 0, again = true;
     while (again && guard++ < 300) {
       again = false;
@@ -915,6 +917,15 @@
       len: U.dot(U.sub(p1, p0), dir), dir, n, p0, p1, wallIds: file.map((x) => x.id),
       kStart: U.key(file[0][bout(file[0], false)]), kEnd: U.key(file[file.length - 1][bout(file[file.length - 1], true)]),
     };
+  };
+  /**
+   * Ajoute un nœud sur un mur : le coupe en deux au point de son axe le plus proche de p.
+   * @returns {?Object} la seconde moitié ; null trop près d'un bout
+   */
+  M.splitWall = function (w, p) {
+    const L = M.wallLen(w), pr = U.projSeg(p, w.a, w.b);
+    if (pr.t * L < 0.05 || (1 - pr.t) * L < 0.05) return null;
+    return couper(M.level, w, { x: U.r3(pr.pt.x), y: U.r3(pr.pt.y) });
   };
   // le pan de mur qu'on voit : le côté de pièce, prolongé au-dessus des murs bas (murets) qui butent dessus
   function wallPan(wallId, side, i) {

@@ -531,3 +531,23 @@ test('changer la cote intérieure d’un U déplace une branche', () => {
   presque(d.a.x, 3.7);
   presque(d.b.x, 3.7);
 });
+
+test('un nœud coupe le mur en deux, la cote reste celle de tout le fond', () => {
+  const { f } = enU();
+  const o = M.addOpening(f, 'door', 3);
+  assert.equal(M.splitWall(f, { x: 0.03, y: 3 }), null);
+  const n = M.splitWall(f, { x: 2, y: 3.4 });
+  M.commit();
+  assert.deepEqual([f.b, n.a, n.b], [{ x: 2, y: 3 }, { x: 2, y: 3 }, { x: 4, y: 3 }]);
+  assert.equal(o.wall, n.id);
+  presque(o.pos, 1);
+  for (const id of [f.id, n.id]) {
+    presque(M.faceRun(id, 'R').len, 3.8);
+    assert.equal(M.faceRun(id, 'R').wallIds.length, 2);
+  }
+  // une moitié retournée compte aussi
+  [n.a, n.b] = [n.b, n.a];
+  M.commit();
+  presque(M.faceRun(f.id, 'R').len, 3.8);
+  presque(M.faceRun(n.id, 'L').len, 3.8);
+});

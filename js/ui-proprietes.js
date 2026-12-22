@@ -201,7 +201,11 @@
       zonesPanel(id, side);
     }
     note('Vous pouvez aussi cliquer la face à peindre en 3D. Gauche et droite sont vues de face.');
-    actions(btn('Supprimer le mur', () => M.removeSel(), 'danger'));
+    actions(btn('Ajouter un nœud au milieu', () => {
+      const w = W();
+      if (w.a && M.splitWall(w, U.mid(w.a, w.b))) M.commit();
+    }), btn('Supprimer le mur', () => M.removeSel(), 'danger'));
+    note('Un double-clic sur un mur y ajoute un nœud. Glissez-le ensuite pour faire un décrochement.');
   }
 
   // parties d'une face peintes d'une autre couleur (moitié, soubassement, bande…)
