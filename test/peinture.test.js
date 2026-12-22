@@ -1,7 +1,7 @@
 // Les parties de mur peintes : la découpe d'une face, et ce qu'elle devient quand le plan change.
 'use strict';
 const { test, beforeEach } = require('node:test'), assert = require('node:assert/strict');
-const { S3D, U, M, neuf, rectangle, presque } = require('./outils.js');
+const { S3D, M, neuf, rectangle, presque } = require('./outils.js');
 const P = S3D.Peinture, BLANC = '#ffffff', BLEU = '#0000ff', ROUGE = '#ff0000';
 
 beforeEach(neuf);

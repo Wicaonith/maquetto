@@ -1,4 +1,5 @@
 // Petit serveur statique local (facultatif) : node tools/serve.js  →  http://localhost:5173
+'use strict';
 const http = require('http'), fs = require('fs'), path = require('path');
 const root = path.resolve(__dirname, '..'), port = process.env.PORT || 5173;
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml' };

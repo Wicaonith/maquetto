@@ -85,7 +85,7 @@
     if (j.stop_reason === 'refusal') throw new Error('Claude a refusé cette photo. Essayez-en une autre.');
     if (j.stop_reason !== 'end_turn') throw new Error('La réponse de Claude est incomplète. Réessayez.');
     const blk = (j.content || []).find((b) => b.type === 'text');
-    let out = null;
+    let out;
     try {
       out = JSON.parse(blk.text);
     } catch (e) {

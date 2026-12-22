@@ -169,7 +169,7 @@
     }
   };
   const ventilateur = (g, o) => {
-    const { w, d, h } = o, m = metal(o.c2), l = w / 2 - 0.08;
+    const { w, h } = o, m = metal(o.c2), l = w / 2 - 0.08;
     cyl(g, 0.06, 0.06, 0.03, 0, h - 0.03, 0, m, 24);
     cyl(g, 0.012, 0.012, h - 0.16, 0, 0.14, 0, m, 10);
     cyl(g, 0.11, 0.12, 0.1, 0, 0.07, 0, m, 32);

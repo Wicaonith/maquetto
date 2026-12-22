@@ -4,7 +4,7 @@
    Les cotes se comptent sur le mur entier vu de face, de coin à coin : un mur coupé en deux par une cloison de l'autre côté reste peint pareil. */
 (function () {
   'use strict';
-  const S3D = window.S3D, U = S3D.U;
+  const S3D = window.S3D;
   const P = (S3D.Peinture = {});
   P.MAX = 12;
   // cotes : [clé, libellé, part du mur proposée au départ, 'l' de sa longueur ou 'h' de sa hauteur]

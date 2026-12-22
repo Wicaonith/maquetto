@@ -6,6 +6,7 @@
   "scripts": {
     "start": "node server.js",
     "app": "electron .",
+    "lint": "eslint .",
     "test": "node --test --experimental-test-coverage --test-coverage-include=js/util.js --test-coverage-include=js/model.js --test-coverage-include=js/peinture.js --test-coverage-include=js/biblio.js --test-coverage-include=js/assemblage.js --test-coverage-include=js/chevauchements.js --test-coverage-include=js/inventaire.js --test-coverage-include=js/impression.js --test-coverage-include=js/plan-image.js --test-coverage-include=js/meuble-photo.js --test-coverage-include=lib/claude-relais.js --test-coverage-lines=100 --test-coverage-functions=100 --test-coverage-branches=97 \"test/*.test.js\"",
     "interface": "node tools/essai-interface.js",
     "portable": "electron-builder --win --publish never",
@@ -16,8 +17,11 @@
     "@anthropic-ai/sdk": "^1.23.0"
   },
   "devDependencies": {
+    "@eslint/js": "10.0.1",
     "electron": "^45.8.2",
-    "electron-builder": "^26.18.0"
+    "electron-builder": "^26.18.0",
+    "eslint": "10.17.0",
+    "globals": "17.15.1"
   },
   "productName": "Maquetto",
   "author": "Maquetto",

@@ -45,6 +45,7 @@ Il faut Node.js 24.
 ```bash
 npm install
 npm run app          # ouvre l'application
+npm run lint         # vérifie le code (ESLint)
 npm test             # tests, avec un seuil de couverture
 npm run interface    # clics et saisies dans Chrome ou Edge sans fenêtre
 npm run portable     # fabrique dist/Maquetto.exe
@@ -52,7 +53,7 @@ npm run essai        # ouvre dist/Maquetto.exe et le vérifie
 npm run mac          # fabrique dist/Maquetto-mac.zip (sur un Mac)
 ```
 
-On peut aussi ouvrir `index.html` dans un navigateur. Sur GitHub, la syntaxe, les tests et l'essai de l'interface tournent à chaque envoi sur master.
+On peut aussi ouvrir `index.html` dans un navigateur. Sur GitHub, ESLint, les tests et l'essai de l'interface tournent à chaque envoi sur master.
 
 | Dossier | Contenu |
 | --- | --- |

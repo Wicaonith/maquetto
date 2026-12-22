@@ -1,4 +1,4 @@
-# Les tests à chaque envoi sur master et à chaque pull request : syntaxe, calculs, puis l'interface dans Chrome sans fenêtre.
+# Les tests à chaque envoi sur master et à chaque pull request : code (ESLint), calculs, puis l'interface dans Chrome sans fenêtre.
 name: tests
 
 on:
@@ -30,8 +30,8 @@ jobs:
       - run: npm ci
         env:
           ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
-      - name: Vérifier la syntaxe
-        run: for f in js/*.js app/*.js lib/*.js tools/*.js test/*.js server.js; do node --check "$f"; done
+      - name: Vérifier le code
+        run: npm run lint
       - name: Tester les calculs
         run: npm test
       - name: Tester l'interface

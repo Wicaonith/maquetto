@@ -569,7 +569,8 @@ test('retirer un nœud recolle les deux murs, ouvertures comprises', () => {
 test('retirer un nœud entre deux murs tracés dans des sens opposés', () => {
   const mur = (a, b, o) => M.addWall({ x: a[0], y: a[1] }, { x: b[0], y: b[1] }, Object.assign({ t: 0.2 }, o));
   // les deux partent du nœud
-  const g = mur([2, 0], [0, 0], { colorL: '#111111', colorR: '#222222', zonesL: [{ f: 'bas', c: '#333333', h: 1 }] }), d = mur([2, 0], [5, 0]);
+  const g = mur([2, 0], [0, 0], { colorL: '#111111', colorR: '#222222', zonesL: [{ f: 'bas', c: '#333333', h: 1 }] });
+  mur([2, 0], [5, 0]);
   const o = M.addOpening(g, 'door', 0.5, { hinge: 'a', swing: 1 });
   M.commit();
   const w = M.joinAt({ x: 2, y: 0 });

@@ -53,8 +53,8 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - name: Vérifier la syntaxe
-        run: for f in js/*.js app/*.js lib/*.js tools/*.js test/*.js server.js; do node --check "$f"; done
+      - name: Vérifier le code
+        run: npm run lint
       - name: Tester les calculs
         run: npm test
       - name: Tester l'interface
