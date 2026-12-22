@@ -1,6 +1,6 @@
 // Essaie l'interface dans un vrai navigateur sans fenêtre (Chrome, Chromium ou Edge) : clics, double-clics et saisies au clavier.
 //   node tools/essai-interface.js
-// CHROME=chemin choisit le navigateur. Sort en erreur au premier essai raté.
+// CHROME=chemin choisit le navigateur. RALENTI=6 ralentit le processeur six fois, pour trouver les essais trop pressés. Sort en erreur au premier essai raté.
 'use strict';
 const fs = require('fs'), os = require('os'), path = require('path'), { spawn, spawnSync } = require('child_process');
 const { pathToFileURL } = require('url');
@@ -208,7 +208,12 @@ const ESSAIS = [
     await clic(await centre(`document.querySelector('#modeSeg [data-mode="walk"]')`));
     const z = () => lire('S3D.View3D.base.etat.camera.position.toArray().map((v) => Math.round(v * 100))'), avant = await z();
     await cdp.envoyer('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'ArrowUp', code: 'ArrowUp', windowsVirtualKeyCode: 38 });
-    await sleep(400);
+    // la touche reste enfoncée jusqu'à ce qu'on ait avancé : une machine lente met du temps à dessiner
+    const loin = async () => {
+      const c = await z();
+      return Math.hypot(c[0] - avant[0], c[2] - avant[2]) > 5;
+    };
+    for (const t0 = Date.now(); !(await loin()) && Date.now() - t0 < 15000; ) await sleep(50);
     await cdp.envoyer('Input.dispatchKeyEvent', { type: 'keyUp', key: 'ArrowUp', code: 'ArrowUp', windowsVirtualKeyCode: 38 });
     const apres = await z();
     egal([apres[1], Math.hypot(apres[0] - avant[0], apres[2] - avant[2]) > 5], [avant[1], true], 'hauteur des yeux, et avancée');
@@ -434,6 +439,7 @@ async function essai() {
     if (!cible) throw new Error('le navigateur n’a pas ouvert la page');
     cdp = await connecter(cible.webSocketDebuggerUrl);
     await cdp.envoyer('Runtime.enable');
+    if (+process.env.RALENTI > 1) await cdp.envoyer('Emulation.setCPUThrottlingRate', { rate: +process.env.RALENTI });
     await cdp.envoyer('Emulation.setDeviceMetricsOverride', { width: 1400, height: 900, deviceScaleFactor: 1, mobile: false });
     for (const t0 = Date.now(); !(await lire(PRET)); await sleep(200)) if (Date.now() - t0 > 30000) throw new Error('Maquetto ne démarre pas');
     let rates = 0;
