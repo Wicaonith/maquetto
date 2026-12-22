@@ -23,6 +23,7 @@
     ghost: null, // ouverture prête à poser : { wall, pos, w, kind, swing }
     mesureDe: null, mesures: [], // outil Mesurer : premier point cliqué, et mesures faites : [a, b]
     calib: null, // points cliqués sur l'image à décalquer : { pts }
+    export: false, // vrai pendant l'export d'une image : seul le plan est dessiné
     dimHits: [], dimInput: null, // cotes affichées, et champ de saisie ouvert sur l'une d'elles
   };
   let dpr = 1, raf = 0;

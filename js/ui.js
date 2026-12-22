@@ -79,6 +79,7 @@
     h('Meubler');
     add('Clic / glisser', 'Poser un meuble du catalogue. Il se colle aux murs proches.');
     add(k('R'), 'Tourner le meuble de 90° (Maj+R dans l’autre sens). Ses poignées servent à le redimensionner et à le pivoter.');
+    add('Contour orange', 'Le meuble en chevauche un autre ou entre dans un mur. Son panneau dit lequel. Cette alerte se coupe à droite, dans « Grille et aimantation ».');
     add([k('Ctrl'), ' ', k('D')], 'Dupliquer la sélection.');
     add(k('Suppr'), 'Supprimer la sélection.');
     add('Flèches', 'Décaler le meuble d’un pas de grille.');

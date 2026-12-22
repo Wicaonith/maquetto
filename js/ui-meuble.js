@@ -8,6 +8,7 @@
   UI.furniturePanel = function (id) {
     const F = () => M.furnById(id) || {}, def = C.get(F().type) || C.get('box'), cat = C.cats.find((c) => c.id === def.cat);
     head(def.name, def.custom ? 'Meuble personnalisé' : cat ? cat.name : '');
+    chevauchements(id);
     dimensions(F, def);
     orientation(F);
     couleurs(F, def);
@@ -18,6 +19,20 @@
     actions(btn('Dupliquer', () => M.duplicateSel()), btn('Supprimer', () => M.removeSel(), 'danger'));
     if (!def.hole) actions(btn('Enregistrer dans « Mes meubles »', () => UI.furnitureDialog({ from: F() })));
   };
+
+  // dit avec quoi le meuble se chevauche ; rien si tout va bien
+  function chevauchements(id) {
+    const p = el('p', { class: 'alerte', role: 'status' }), nom = (x) => '«\u00a0' + (x.name || (C.get(x.type) || {}).name) + '\u00a0»';
+    ajoute(p);
+    const sync = () => {
+      if (S3D.Editor.base.etat.drag) return;
+      const c = M.state.settings.showClash && S3D.Chevauchements.actuels().get(id), avec = c ? [...new Set(c.avec.map((x) => M.furnById(x)).filter(Boolean).map(nom))] : [];
+      p.hidden = !c;
+      p.textContent = c ? [avec.length && 'Chevauche ' + avec.join(', ') + '.', c.mur && 'Entre dans un mur.'].filter(Boolean).join(' ') : '';
+    };
+    sync();
+    refreshers.push(sync);
+  }
 
   function dimensions(F, def) {
     sect('Dimensions');

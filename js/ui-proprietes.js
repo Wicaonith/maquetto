@@ -55,6 +55,9 @@
     check('Afficher les cotes', () => st().showDims, (v) => {
       st().showDims = v;
     });
+    check('Signaler les chevauchements', () => st().showClash, (v) => {
+      st().showClash = v;
+    });
     note('Alt coupe l’aimantation pendant un déplacement.');
 
     sect('Plan à décalquer');

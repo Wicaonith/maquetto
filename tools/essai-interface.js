@@ -102,6 +102,9 @@ function egal(vu, voulu, quoi) {
 
 // ---- les essais, joués à la suite sur le même plan
 const ESSAIS = [
+  ['l’appartement d’exemple n’a aucun meuble qui se chevauche', async () => {
+    egal(await lire('[...S3D.Chevauchements.chercher()].map(([id, c]) => [S3D.Model.furnById(id).type, c])'), [], 'meubles signalés');
+  }],
   ['tracer un U en tapant les cotes intérieures', async () => {
     await clic(await bouton('Plan 2D'));
     await lire(`(() => { const M = S3D.Model; M.load(M.blank()); Object.assign(M.state.settings, { wallThickness: 0.2, wallLength: 'interieur' }); Object.assign(S3D.Editor.view, { scale: 80, ox: 150, oy: 120 }); S3D.Editor.requestDraw(); })()`);
@@ -176,6 +179,14 @@ const ESSAIS = [
     egal(await lire('S3D.Model.sel.kind'), 'furniture', 'sélection');
     await remplir('Largeur', '100');
     egal(await lire('S3D.Model.level.furniture.find((f) => f.id === S3D.Model.sel.id).w'), 1, 'largeur du meuble');
+  }],
+  ['signaler deux meubles qui se chevauchent', async () => {
+    const alerte = () => lire(`(() => { const p = document.querySelector('#props .alerte'); return p.hidden ? '' : p.textContent; })()`);
+    await lire(`(() => { const M = S3D.Model; M.addFurniture('wardrobe', 8, 2); const f = M.addFurniture('fridge', 8.9, 2); M.commit(); M.select({ kind: 'furniture', id: f.id }); })()`);
+    egal(await alerte(), 'Chevauche «\u00a0Armoire\u00a0».', 'alerte du panneau');
+    // l'éloigner avec les flèches du clavier (5 cm par appui, 50 avec Maj)
+    await touche('ArrowRight', 8);
+    egal(await alerte(), '', 'alerte après le déplacement');
   }],
 ];
 

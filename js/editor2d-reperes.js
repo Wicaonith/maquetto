@@ -3,7 +3,7 @@
   'use strict';
   const S3D = window.S3D, U = S3D.U, M = S3D.Model, C = S3D.Catalog, E = S3D.Editor;
   const { ACCENT, OPEN_TOOLS, canvas, ctx, etat, view, mouse, toS, effacer, furnHandles, polyPath, tag, readable, segments, drawFurn, drawOpening, drawPlan, drawMesures } = E.base;
-  const PAPER = '#fbfaf7', CLAIR = 'rgba(14,143,126,0.45)', ETIQUETTE = { bg: ACCENT, color: '#fff' };
+  const PAPER = '#fbfaf7', CLAIR = 'rgba(14,143,126,0.45)', ORANGE = '#e07b1a', ETIQUETTE = { bg: ACCENT, color: '#fff' };
 
   function handle(p, round) {
     ctx.fillStyle = '#fff';
@@ -20,6 +20,17 @@
     polyPath(M.furnCorners(m));
     ctx.stroke();
   };
+
+  // meubles qui se chevauchent ou entrent dans un mur ; attend la fin d'un glisser
+  function drawChevauchements() {
+    if (etat.drag || !M.state.settings.showClash) return;
+    ctx.save();
+    ctx.strokeStyle = ORANGE;
+    ctx.lineWidth = 2;
+    ctx.setLineDash([5, 3]);
+    for (const id of S3D.Chevauchements.actuels().keys()) contourMeuble(M.furnById(id));
+    ctx.restore();
+  }
 
   // ------------------------------------------------------------------ sélection
   function drawHover(sel) {
@@ -181,18 +192,21 @@
   E.draw = function () {
     if (!effacer(PAPER)) return;
     drawPlan();
+    if (!etat.export) drawChevauchements();
     drawHover(M.sel);
     if (M.sel) SELECTION[M.sel.kind](M.sel);
     drawTool();
   };
 
-  // export PNG du plan (sans les poignées de sélection)
+  // export PNG du plan (sans les poignées de sélection ni les chevauchements)
   E.toPNG = function () {
     const sel = M.sel, hv = etat.hover;
     M.sel = null;
     etat.hover = null;
+    etat.export = true;
     E.draw();
     const url = canvas.toDataURL('image/png');
+    etat.export = false;
     M.sel = sel;
     etat.hover = hv;
     E.draw();
