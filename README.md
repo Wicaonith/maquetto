@@ -25,6 +25,8 @@ Le programme n'est pas signé : Windows et macOS demandent une confirmation au p
 - Vue 3D de l'extérieur ou visite à pied.
 - Peinture des murs et du plafond, y compris sur une partie de mur (soubassement, bande, diagonale…).
 - Un catalogue de plus de 900 meubles redimensionnables. Armoires, cuisines, canapés, lits et bureaux se composent dans le panneau de droite.
+- Sélection de plusieurs meubles, groupes, et copier-coller d'un étage ou d'un plan à l'autre.
+- Autant de plans qu'on veut dans « Mes plans », enregistrés tout seuls. On peut dupliquer un plan pour comparer deux aménagements.
 - Création de meubles sur mesure, à retrouver dans « Mes meubles » et à exporter dans un fichier.
 - Plan à l'échelle en PDF (A4 ou A3), images, et liste des meubles par pièce à imprimer ou à ouvrir dans un tableur.
 - En option, création d'un meuble à partir d'une photo, ou d'un plan à partir d'une image, avec Claude. Il faut sa propre clé API.
@@ -35,7 +37,10 @@ Vérifiez-les avant d'acheter. Maquetto n'est lié à aucune de ces marques.
 ## Données
 
 Les plans et les meubles restent sur l'ordinateur, dans `%APPDATA%\Maquetto` (Windows) ou
-`~/Library/Application Support/Maquetto` (Mac). Pour changer d'ordinateur, enregistrez votre plan et exportez « Mes meubles ».
+`~/Library/Application Support/Maquetto` (Mac). Ils ne partent nulle part.
+
+Pour changer d'ordinateur ou garder une copie ailleurs : « Mes plans », puis « Tout copier dans un fichier », et « Exporter » dans
+« Mes meubles ». Les boutons « Ouvrir un fichier… » et « Importer… » les reprennent.
 
 L'import par photo envoie l'image et vos indications à l'API Claude, avec votre clé. Anthropic vous facture chaque analyse. La clé est
 chiffrée par le système (Windows, ou le trousseau du Mac).

@@ -1,4 +1,4 @@
-/* Interface, menu « Exporter » : images, plan à l'échelle et liste des meubles */
+/* Interface, menu « Exporter » : images, plan à l'échelle, liste des meubles et copie du plan */
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, M = S3D.Model, E = S3D.Editor, V = S3D.View3D, I = S3D.Inventaire, P = S3D.Impression, UI = S3D.UI, el = U.el;
@@ -71,6 +71,7 @@
       U.download(nomFichier() + '_3d.png', V.capture());
     },
     liste: UI.listeDialog,
+    fichier: () => UI.saveFile(),
   };
   UI.brancherExports = function () {
     $('btnExport').onclick = (e) => {

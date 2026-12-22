@@ -13,6 +13,23 @@
   /** Niveaux qui ont quelque chose à imprimer : { i, w, h } en mètres. */
   E.aImprimer = () => M.state.levels.map((lv, i) => ({ i, b: cadre(i) })).filter((x) => x.b).map(({ i, b }) => ({ i, w: b.w, h: b.h }));
 
+  /** Petite image du niveau affiché, pour « Mes plans » ; '' s'il est vide. */
+  E.apercu = function (W = 320, H = 200) {
+    const b = cadre(M.state.cur), sel = M.sel, hover = etat.hover;
+    if (!b) return '';
+    const scale = Math.min((W - 16) / b.w, (H - 16) / b.h, 80);
+    M.sel = etat.hover = null;
+    etat.export = 'vignette';
+    try {
+      return surFeuille(W, H, 1, { scale, ox: W / 2 - ((b.x0 + b.x1) / 2) * scale, oy: H / 2 - ((b.y0 + b.y1) / 2) * scale }, drawPlan).data;
+    } finally {
+      M.sel = sel;
+      etat.hover = hover;
+      etat.export = false;
+      E.draw();
+    }
+  };
+
   function piedDePage(f, echelle) {
     const g = P.MARGE * PX, d = (f.w - P.MARGE) * PX, bas = (f.h - P.MARGE) * PX, haut = bas - P.PIED * PX;
     ctx.strokeStyle = ENCRE;

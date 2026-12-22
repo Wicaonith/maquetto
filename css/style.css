@@ -66,6 +66,8 @@ input[type="number"], input[type="text"], input[type="search"], select {
 }
 .proj-name:hover { border-color: var(--line) !important; }
 .proj-name:focus { border-color: var(--line-strong) !important; background: #fff !important; }
+.garde { border: 0; background: transparent; padding: 4px 6px; font-size: 12px; color: var(--muted); white-space: nowrap; }
+.garde.bad { color: #b3261e; font-weight: 700; }
 .tb-group { display: flex; gap: 5px; padding-left: 10px; border-left: 1px solid var(--line); }
 .menu-wrap { position: relative; }
 .menu {
@@ -291,6 +293,19 @@ button.mini { white-space: nowrap; }
 .cell-grid button { padding: 7px 0; min-width: 0; font-size: 10.5px; color: var(--muted); }
 .cell-grid select { min-width: 0; width: 100%; height: auto; padding: 6px 2px; font-size: 10.5px; color: var(--muted); appearance: none; background-image: none; text-align: center; text-align-last: center; text-overflow: ellipsis; }
 .cell-grid button.on, .cell-grid select.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
+
+/* ---------- mes plans ---------- */
+.plans { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+.plan { display: flex; flex-direction: column; gap: 4px; padding: 8px; border: 1px solid var(--line); border-radius: 10px; }
+.plan.on { border-color: var(--accent); background: var(--accent-soft); }
+.plan-image { position: relative; padding: 0; aspect-ratio: 1.6; overflow: hidden; background: #fff; border-color: var(--line); }
+.plan-image img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.plan-image .badge { position: absolute; top: 6px; left: 6px; }
+.plan > input { width: 100%; font-weight: 600; border-color: transparent; background: transparent; }
+.plan > input:hover, .plan > input:focus { border-color: var(--line-strong); background: #fff; }
+.plan p { margin: 0 8px; font-size: 12px; color: var(--muted); }
+.plan-actions { display: flex; gap: 5px; margin-top: 4px; }
+.plan-actions .danger { margin-left: auto; background: transparent; border-color: transparent; color: #b3261e; }
 
 /* ---------- liste des meubles ---------- */
 .inventaire { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }

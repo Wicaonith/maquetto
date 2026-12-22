@@ -101,9 +101,16 @@
       $('pane3d').append(U.el('p', { style: { padding: '60px 24px', color: '#6b7380' } }, 'Ce navigateur ne peut pas afficher la 3D (WebGL). Le plan 2D fonctionne.'));
     }
     UI.init();
-    if (!M.restore()) S3D.sample();
+    const repris = M.restore();
+    if (!repris) S3D.sample();
     S3D.Lib.adopt();
     M.emit('change', { transient: true });
+    // « Mes plans » arrivent juste après ; sans eux, le plan ouvert reste gardé comme avant
+    S3D.Plans.apercu = E.apercu;
+    S3D.ouvrirMagasin().then((m) => S3D.Plans.demarrer(m, repris)).catch((e) => console.warn(e)).finally(() => {
+      UI.plansPrets = true;
+      M.emit('enregistre');
+    });
 
     window.addEventListener('keydown', (e) => {
       if (UI.modalOpen()) {
@@ -131,6 +138,11 @@
       if (mod && k === 's') {
         e.preventDefault();
         UI.save();
+        return;
+      }
+      if (mod && k === 'o') {
+        e.preventDefault();
+        UI.plansDialog();
         return;
       }
       if (mod && k === 'p') {

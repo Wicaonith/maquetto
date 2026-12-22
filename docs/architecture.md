@@ -18,10 +18,12 @@ Pour modifier le code sans tout relire. Les commandes sont dans le [README](../R
 | --- | --- |
 | `M.commit()` | Changement fini : recolle les murs, recalcule les pièces, enregistre, ajoute une étape à l'historique |
 | `M.touch()` | Pendant un glisser : recalcule et redessine, sans enregistrer ni toucher à l'historique |
-| `M.select({ kind, id })` | Change la sélection. `kind` : `wall`, `opening`, `furniture` ou `room` |
+| `M.select({ kind, id })` | Change la sélection. `kind` : `wall`, `opening`, `furniture`, `room`, ou `multi` avec `ids` pour plusieurs meubles |
+
+Pour les meubles, passer plutôt par `M.selFurn()` et `M.selectFurn(ids)` (`selection.js`), qui marchent pour un seul comme pour plusieurs.
 
 Le modèle émet alors un signal (`M.on('change', …)`), et le plan 2D, la vue 3D et les panneaux se mettent à jour. Autres signaux : `select`,
-`level`, `load`, `history`, `tool`, `viewmode`, `cursor`.
+`level`, `load`, `history`, `tool`, `viewmode`, `cursor`, `garde` et `enregistre` (écriture du plan).
 
 `M.derived` contient ce qui se calcule : les jonctions des murs (`joints`) et les pièces (`rooms`). Rien de tout ça n'est enregistré.
 
@@ -33,9 +35,17 @@ Le modèle émet alors un signal (`M.on('change', …)`), et le plan 2D, la vue 
 - Les côtés d'un mur s'appellent `L` et `R`, vus depuis son bout `a` en regardant son bout `b`, sur un repère où `y` monte.
   À l'écran, `L` est donc à droite quand on va de `a` vers `b`. `M.derived.joints.get(id).n` pointe toujours vers `L`.
 
+## Où sont gardés les plans
+
+Chaque `M.commit()` écrit le plan ouvert dans `localStorage`, sur-le-champ. Moins d'une seconde après, `plans.js` l'écrit aussi dans IndexedDB
+(`magasin.js`), avec les autres plans. La première écriture survit à une fermeture brutale, la seconde n'a pas de limite de place : les images à
+décalquer n'entrent pas toujours dans `localStorage`. Au démarrage, la plus récente des deux gagne. `Plans.enregistre()` dit si le plan est à l'abri.
+
+Pour charger un autre plan, passer par `UI.nouveauPlan(fn)` ou `Plans.ouvrir(id)`. Un `M.load` seul remplace le plan ouvert.
+
 ## Le fichier d'un plan
 
-« Enregistrer » écrit un fichier JSON. Le nom `simu3d` est celui des débuts : les plans déjà enregistrés le portent, il ne faut pas le changer.
+Un fichier de plan est du JSON, et le même texte sert dans IndexedDB. Le nom `simu3d` est celui des débuts : les plans déjà enregistrés le portent, il ne faut pas le changer.
 
 ```jsonc
 {
@@ -48,7 +58,7 @@ Le modèle émet alors un signal (`M.on('change', …)`), et le plan 2D, la vue 
       "id": "…", "name": "Rez-de-chaussée", "height": 2.5,
       "walls": [{ "id": "…", "a": { "x": 0, "y": 0 }, "b": { "x": 4, "y": 0 }, "t": 0.15, "h": 2.5, "colorL": "#f4f1ea", "colorR": "#f4f1ea" }],
       "openings": [{ "id": "…", "wall": "…", "kind": "door", "pos": 1.2, "w": 0.87, "h": 2.04, "sill": 0, "hinge": "a", "swing": 1 }],
-      "furniture": [{ "id": "…", "type": "sofa3", "x": 2, "y": 1, "rot": 90, "w": 2.2, "d": 0.95, "h": 0.8, "elev": 0, "color": "#8d969c", "opt": {} }],
+      "furniture": [{ "id": "…", "type": "sofa3", "x": 2, "y": 1, "rot": 90, "w": 2.2, "d": 0.95, "h": 0.8, "elev": 0, "color": "#8d969c", "opt": {}, "groupe": "…" }],
       "rooms": [{ "x": 2, "y": 2, "name": "Séjour", "floor": "parquet", "floorColor": "#c49a6c" }]
     }]
   },
@@ -70,6 +80,8 @@ Le modèle émet alors un signal (`M.on('change', …)`), et le plan 2D, la vue 
 | `catalog.js`, `symboles.js`, `textures.js` | Déclaration des meubles, symboles du plan, sols |
 | `reglages.js`, `formes-*.js`, `gammes.js` | Dessins 3D des meubles et leurs réglages |
 | `cat-*.js`, `filtres.js` | Listes de modèles, recherche |
+| `selection.js` | Sélection de meubles, groupes, copier-coller |
+| `plans.js`, `magasin.js` | « Mes plans » et leur enregistrement |
 | `assemblage.js`, `biblio.js` | Meubles faits de pièces simples, « Mes meubles » |
 | `chevauchements.js`, `inventaire.js`, `impression.js` | Alertes, liste des meubles, PDF |
 | `editor2d*.js` | Plan 2D. État commun dans `E.base.etat` |

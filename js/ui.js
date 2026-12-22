@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, M = S3D.Model, E = S3D.Editor, V = S3D.View3D, UI = S3D.UI, el = U.el;
-  const { $, lire, garder, lireObjet, nomFichier } = UI.base;
+  const { $, lire, garder, lireObjet } = UI.base;
 
   const TOOLS = [
     { id: 'select', name: 'Sélection', tip: 'Sélectionner et déplacer (V)', icon: '<path d="M6 3l5.5 15 2.2-6.3L20 9.5z"/>' },
@@ -76,7 +76,7 @@
     ['Flèches', 'Décaler le meuble d’un pas de grille'], ['Maj+Flèches', 'Le décaler de dix pas'],
     [CTRL + '+D', 'Dupliquer'], ['Suppr', 'Supprimer'],
     [CTRL + '+Z', 'Annuler'], [CTRL + '+Y', 'Rétablir'],
-    [CTRL + '+S', 'Enregistrer dans un fichier'], [CTRL + '+P', 'Plan à l’échelle, en PDF'],
+    [CTRL + '+O', 'Mes plans'], [CTRL + '+S', 'Enregistrer tout de suite'], [CTRL + '+P', 'Plan à l’échelle, en PDF'],
     ['Alt', 'Couper l’aimantation (maintenir)'], ['Espace', 'Déplacer le plan (maintenir)'],
     ['Échap', 'Annuler ou quitter l’outil'], ['?', 'Ouvrir cette aide'],
   ];
@@ -102,14 +102,11 @@
     add('Vue 3D', 'Glisser pour tourner, clic droit pour décaler, molette pour zoomer. Un meuble se déplace une fois sélectionné.');
     add('Visite', 'Double-clic sur un sol en 3D pour visiter la pièce. Flèches ou ZQSD pour avancer, Échap pour sortir.');
     h('Garder et partager');
-    add('Enregistrer', 'Votre plan est gardé automatiquement sur cet ordinateur. « Enregistrer » en fait un fichier.');
-    add('Exporter', 'Images, plan à l’échelle en PDF avec les cotes, et liste des meubles par pièce à copier, à imprimer ou à ouvrir dans un tableur.');
+    add('Mes plans', 'Vos plans sont gardés dans Maquetto et s’enregistrent tout seuls. « Nouveau » et « Ouvrir un fichier… » en ajoutent un, sans toucher aux autres.');
+    add('Fichiers', 'Pour changer d’ordinateur ou garder une copie ailleurs : « Tout copier dans un fichier », dans « Mes plans ». Le bouton « Ouvrir un fichier… » les reprend.');
+    add('Exporter', 'Images, plan à l’échelle en PDF avec les cotes, liste des meubles par pièce, et copie du plan dans un fichier.');
     UI.modal('Aide et raccourcis', null, el('div', null, raccourcis, el('div', { class: 'help-grid' }, rows)));
     document.querySelector('.dialog').classList.add('large');
-  };
-  UI.save = function () {
-    U.download(nomFichier() + '.maquetto.json', M.exportJSON(), 'application/json');
-    UI.toast('Projet enregistré dans vos téléchargements');
   };
 
   // ------------------------------------------------------------------ démarrage : un branchement par zone de la page
@@ -129,37 +126,12 @@
     });
     $('btnUndo').onclick = () => M.undo();
     $('btnRedo').onclick = () => M.redo();
-    $('btnSave').onclick = UI.save;
-    $('btnOpen').onclick = () => $('fileOpen').click();
-    $('btnNew').onclick = () =>
-      UI.modal('Nouveau plan', 'Le plan actuel sera remplacé. Enregistrez-le d’abord si vous voulez le garder. Vos meubles sur mesure ne sont pas supprimés.', null, [
-        { label: 'Annuler' },
-        { label: 'D’après une image…', action: () => {
-          UI.planDialog();
-          return false;
-        } },
-        { label: 'Plan vide', primary: true, action: () => M.load(Object.assign(M.blank(), { custom: JSON.parse(JSON.stringify(M.state.custom || [])) })) },
-      ]);
     $('btnHelp').onclick = UI.helpDialog;
     UI.brancherExports();
   }
 
-  // ouverture d’un projet ou d’un fichier de meubles, image de fond à décalquer
-  function brancherFichiers() {
-    $('fileOpen').addEventListener('change', async (e) => {
-      const file = e.target.files[0];
-      e.target.value = '';
-      if (!file) return;
-      try {
-        const text = await file.text();
-        if (JSON.parse(text).app === 'simu3d-meubles') return UI.importFurnitureText(text);
-        M.importJSON(text);
-        const n = S3D.Lib.missing().length;
-        UI.toast('Projet « ' + M.state.name + ' » ouvert' + (n ? '. ' + n + (n > 1 ? ' meubles ne sont' : ' meuble n’est') + (n > 1 ? ' pas dans « Mes meubles ». Cliquez « ＋ » sur leur vignette pour les garder.' : ' pas dans « Mes meubles ». Cliquez « ＋ » sur sa vignette pour le garder.') : ''));
-      } catch (err) {
-        UI.modal('Fichier illisible', 'Ce fichier n’est pas un projet Maquetto valide.', null);
-      }
-    });
+  // image de fond à décalquer
+  function brancherImage() {
     $('fileBg').addEventListener('change', (e) => {
       const file = e.target.files[0];
       e.target.value = '';
@@ -300,7 +272,8 @@
 
   UI.init = function () {
     brancherBarre();
-    brancherFichiers();
+    UI.brancherPlans();
+    brancherImage();
     brancherVues();
     brancherSeparation();
     UI.initCatalog();

@@ -263,6 +263,47 @@ const ESSAIS = [
     await touche('Delete');
     egal(await x(), [], 'meubles après Suppr');
   }],
+  ['garder plusieurs plans, et les retrouver après un redémarrage', async () => {
+    const pret = async () => {
+      for (const t0 = Date.now(); !(await lire('!!(window.S3D && S3D.UI && S3D.UI.plansPrets)')); await sleep(100)) if (Date.now() - t0 > 20000) throw new Error('« Mes plans » ne démarre pas');
+    };
+    const noms = () => lire('[...document.querySelectorAll(".plan > input")].map((i) => i.value).sort()');
+    const attendre = async (expr, quoi) => {
+      for (const t0 = Date.now(); !(await lire(expr)); await sleep(50)) if (Date.now() - t0 > 5000) throw new Error('jamais vu : ' + quoi);
+    };
+    await pret();
+    await lire('S3D.sample(); S3D.Model.state.name = "Premier"; S3D.Model.commit()');
+    // un nouveau plan, vide : le premier reste
+    await clic(await bouton('Nouveau'));
+    await clic(await centre(`document.querySelector('.choice button')`));
+    await attendre('S3D.Model.walls.length === 0', 'plan vide');
+    await lire('S3D.Model.state.name = "Second"; S3D.Model.commit()');
+    await clic(await bouton('Mes plans'));
+    await attendre('!!document.querySelector(".plan")', 'liste des plans');
+    egal(await noms(), ['Premier', 'Second'], 'plans de la liste');
+    egal(await lire('document.querySelectorAll(".plan img").length'), 1, 'aperçu du plan qui a des murs');
+    // une image trop lourde pour localStorage, puis on ferme et on rouvre
+    await clic(await bouton('Fermer'));
+    await lire('S3D.Model.setBg({ src: "data:image/png;base64," + "A".repeat(12e6), x: 0, y: 0, mpp: 0.01 }); S3D.Plans.sauver()');
+    egal(await lire('[S3D.Model.garde, document.getElementById("garde").textContent]'), ['sansImages', 'Enregistré'], 'état avec une grosse image');
+    await cdp.envoyer('Page.reload');
+    await sleep(500);
+    await pret();
+    egal(await lire('[S3D.Model.state.name, S3D.Model.bg && S3D.Model.bg.src.length > 1e7]'), ['Second', true], 'plan retrouvé, avec son image');
+    // revenir au premier
+    await clic(await bouton('Mes plans'));
+    await attendre('!!document.querySelector(".plan")', 'liste des plans');
+    await clic(await centre(`[...document.querySelectorAll('.plan')].find((p) => p.querySelector('input').value === 'Premier').querySelector('.plan-image')`));
+    await attendre('S3D.Model.state.name === "Premier"', 'premier plan');
+    egal(await lire('S3D.Model.walls.length > 4'), true, 'murs du premier plan');
+  }],
+  ['prévenir quand rien ne peut être enregistré', async () => {
+    await lire(`(() => { window.vraiPut = IDBObjectStore.prototype.put; window.vraiSet = Storage.prototype.setItem; IDBObjectStore.prototype.put = Storage.prototype.setItem = () => { throw new Error('plein'); }; S3D.Model.commit(); return S3D.Plans.sauver(); })()`);
+    egal(await lire('[document.getElementById("garde").textContent, document.querySelector(".dialog h2").textContent]'), ['Non enregistré', 'Votre plan n’est pas enregistré'], 'alerte');
+    await clic(await bouton('Plus tard'));
+    await lire('(() => { IDBObjectStore.prototype.put = vraiPut; Storage.prototype.setItem = vraiSet; S3D.Model.commit(); return S3D.Plans.sauver(); })()');
+    egal(await lire('document.getElementById("garde").textContent'), 'Enregistré', 'état une fois réparé');
+  }],
   ['garder le plan entier quand son volet rétrécit', async () => {
     await lire('S3D.sample()');
     await clic(await bouton('Plan 2D'));

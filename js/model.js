@@ -429,14 +429,22 @@
       M.emit('select');
     }
   }
+  M.planId = null; // identifiant du plan ouvert dans « Mes plans » (plans.js) ; il n'est pas dans le fichier du plan
+  M.garde = 'tout'; // ce que la dernière écriture a pu garder : 'tout', 'sansImages' (à décalquer), ou '' si le stockage refuse
+  M.gardeLe = 0;
+  M.imagesManquantes = false; // vrai tant que des images laissées de côté n'ont pas été retrouvées
   function persist() {
-    try {
-      localStorage.setItem(LS_KEY, JSON.stringify({ state: M.state, bgs: M.bgs }));
-    } catch (e) {
+    const o = { id: M.planId, date: (M.gardeLe = Date.now()), state: M.state };
+    const ecrire = (plus) => {
       try {
-        localStorage.setItem(LS_KEY, JSON.stringify({ state: M.state }));
-      } catch (e2) { /* stockage indisponible */ }
-    }
+        localStorage.setItem(LS_KEY, JSON.stringify(Object.assign({}, o, plus)));
+        return true;
+      } catch (e) {
+        return false; // stockage plein ou bloqué
+      }
+    };
+    M.garde = !M.imagesManquantes && ecrire({ bgs: M.bgs }) ? 'tout' : ecrire({ sansImages: true }) ? 'sansImages' : '';
+    M.emit('garde');
   }
   M.persist = persist;
 
@@ -505,6 +513,7 @@
   }
   M.load = function (state, bgs) {
     const before = M.state;
+    if (!M.planId) M.planId = U.uid();
     M.state = sanitize(state);
     try {
       M.state.levels.forEach(normalizeLevel);
@@ -531,6 +540,9 @@
       if (!raw) return false;
       const o = JSON.parse(raw);
       if (!o || !o.state || !Array.isArray(o.state.levels)) return false;
+      M.planId = o.id || null;
+      M.repriseDu = o.date || 0;
+      M.imagesManquantes = !!o.sansImages;
       M.load(o.state, o.bgs);
       return true;
     } catch (e) {

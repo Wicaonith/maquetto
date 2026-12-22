@@ -15,17 +15,18 @@
       <span>Maquetto</span>
     </div>
     <input id="projName" class="proj-name" spellcheck="false" title="Nom du projet" aria-label="Nom du projet">
+    <button id="garde" class="garde" type="button"></button>
     <div class="tb-group">
-      <button id="btnNew" title="Nouveau plan">Nouveau</button>
-      <button id="btnOpen" title="Ouvrir un fichier de projet (.json)">Ouvrir</button>
-      <button id="btnSave" title="Enregistrer le projet dans un fichier (Ctrl+S)">Enregistrer</button>
+      <button id="btnPlans" title="Vos plans, gardés dans Maquetto (Ctrl+O)">Mes plans</button>
+      <button id="btnNew" title="Commencer un autre plan">Nouveau</button>
       <div class="menu-wrap">
-        <button id="btnExport" title="Images, plan à l’échelle et liste des meubles">Exporter ▾</button>
+        <button id="btnExport" title="Images, plan à l’échelle, liste des meubles et copie du plan">Exporter ▾</button>
         <div id="menuExport" class="menu" hidden>
           <button data-export="2d">Plan 2D (PNG)</button>
           <button data-export="pdf">Plan à l’échelle (PDF)…</button>
           <button data-export="3d">Vue 3D (PNG)</button>
           <button data-export="liste">Liste des meubles…</button>
+          <button data-export="fichier">Copie du plan (fichier)</button>
         </div>
       </div>
     </div>
@@ -146,11 +147,13 @@
   <script src="js/assemblage.js"></script>
   <script src="js/biblio.js"></script>
   <script src="js/selection.js"></script>
+  <script src="js/plans.js"></script>
   <script src="js/chevauchements.js"></script>
   <script src="js/inventaire.js"></script>
   <script src="js/impression.js"></script>
   <script src="js/plan-image.js"></script>
   <script src="js/editor2d.js"></script>
+  <script src="js/magasin.js"></script>
   <script src="js/editor2d-aimant.js"></script>
   <script src="js/editor2d-dessin.js"></script>
   <script src="js/editor2d-mesure.js"></script>
@@ -174,6 +177,7 @@
   <script src="js/ui-atelier.js"></script>
   <script src="js/ui-photo.js"></script>
   <script src="js/ui-exports.js"></script>
+  <script src="js/ui-plans.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/main.js"></script>
 </body>

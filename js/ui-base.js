@@ -82,8 +82,8 @@
       return {};
     }
   };
-  // nom du projet, sans les caractères refusés dans un nom de fichier
-  const nomFichier = () => (S3D.Model.state.name || 'plan').replace(/[^\p{L}\p{N}_-]+/gu, '_');
+  // nom du plan ouvert, ou celui qu'on donne, sans les caractères refusés dans un nom de fichier
+  const nomFichier = (nom) => (nom || S3D.Model.state.name || 'plan').replace(/[^\p{L}\p{N}_-]+/gu, '_');
 
   // ce que les autres fichiers ui-*.js partagent ; ils s'appellent entre eux par les fonctions de S3D.UI
   UI.base = { $, colorPicker, lire, garder, lireObjet, WALL_COLORS, FURN_COLORS, FLOOR_COLORS, NOSAVE, nomFichier };

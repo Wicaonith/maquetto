@@ -229,7 +229,7 @@
           garder(AI_MODEL, model.id);
         }
         if (!UI.modalOpen() || !status.isConnected) return; // fenêtre fermée entre-temps
-        const done = cfg.onResult(out);
+        const done = await cfg.onResult(out);
         UI.toast(cost == null ? done : done + ' (' + (cost < 0.01 ? 'moins de 0,01' : 'environ ' + cost.toFixed(2).replace('.', ',')) + ' $)');
       } catch (e) {
         say(e.message, true);
@@ -271,11 +271,15 @@
   }
   UI.planDialog = () => aiDialog({
     kind: 'plan', title: 'Créer le plan à partir d’une image', go: 'Analyser le plan', fileLabel: 'Image du plan', hintPh: 'ex. le séjour fait 339 cm de large', maxSide: 2400,
-    sub: 'Claude relève les murs, les portes, les fenêtres et le nom des pièces, un niveau à la fois. Le plan actuel sera remplacé. Vos meubles sur mesure ne sont pas supprimés.',
+    sub: 'Claude relève les murs, les portes, les fenêtres et le nom des pièces, un niveau à la fois. Le résultat est un nouveau plan, à côté de celui qui est ouvert.',
     costNote: 'Une analyse coûte entre 0,20 et 0,50 $, sur le compte de la clé.',
     empty: 'Choisissez l’image d’un plan vu de dessus et donnez une cote que vous connaissez.', wait: 'Analyse en cours… (30 secondes à 2 minutes)',
-    onResult: (out) => {
-      const { nw, no } = applyPlan(out);
+    onResult: async (out) => {
+      let r = null;
+      await UI.nouveauPlan(() => {
+        r = applyPlan(out);
+      });
+      const { nw, no } = r;
       UI.modal('Plan créé', nw + ' murs et ' + no + ' ouvertures. Dimensions estimées par Claude, confiance ' + (out.confidence || 'moyenne') + '.',
         el('div', null,
           out.scale_source ? el('p', null, 'Échelle : ' + out.scale_source) : null,

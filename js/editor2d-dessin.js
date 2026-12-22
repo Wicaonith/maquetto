@@ -254,7 +254,7 @@
   }
 
   const drawPlan = () => {
-    const feuille = etat.export === 'feuille';
+    const vignette = etat.export === 'vignette', feuille = vignette || etat.export === 'feuille';
     if (!feuille) {
       drawBg();
       drawGrid();
@@ -264,6 +264,7 @@
     drawFurniture();
     drawWalls();
     drawOpenings();
+    if (vignette) return;
     drawDims();
     drawRoomLabels();
   };
