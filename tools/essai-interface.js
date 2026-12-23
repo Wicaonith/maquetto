@@ -535,6 +535,35 @@ const ESSAIS = [
     await sleep(150);
     egal(await milieu(), avant, 'milieu du plan');
   }],
+  ['montrer que l’analyse d’une photo est en cours', async () => {
+    // un faux relais, qui répond quand on le lui dit
+    await lire(`(async () => {
+      window.S3D_RELAIS = 'https://exemple.test/meuble';
+      window.vraiFetch = window.fetch;
+      window.fetch = () => new Promise((ok) => (window.repondre = (corps, bon) => ok({ ok: bon, status: bon ? 200 : 500, json: async () => corps })));
+      S3D.UI.photoDialog();
+      const c = document.createElement('canvas');
+      c.width = c.height = 20;
+      const f = new File([await new Promise((r) => c.toBlob(r))], 'a.png', { type: 'image/png' }), d = new DataTransfer(), i = document.querySelector('.dialog input[type=file]');
+      d.items.add(f);
+      i.files = d.files;
+      i.dispatchEvent(new Event('change'));
+      while (!document.querySelector('.dialog img').src) await new Promise((r) => setTimeout(r, 20));
+    })()`);
+    const etat = () => lire(`(() => { const b = document.querySelector('.dialog button.primary'); return b && [b.disabled, !!b.querySelector('.roue'), b.textContent.replace(/\\d+/, 'N'), document.querySelector('.dialog select, .dialog input').disabled]; })()`);
+    await clic(await bouton('Analyser la photo'));
+    egal(await etat(), [true, true, 'Analyse… N s', true], 'pendant');
+    await clic({ x: 5, y: 300 });
+    egal(await lire('S3D.UI.modalOpen()'), true, 'un clic à côté ne ferme pas');
+    await lire(`repondre({ error: 'Raté pour voir' }, false)`);
+    await sleep(60);
+    egal([await etat(), await lire('document.querySelector(".ai-status").textContent')], [[false, false, 'Analyser la photo', false], 'Raté pour voir'], 'après une erreur');
+    await clic(await bouton('Analyser la photo'));
+    await lire(`repondre({ out: { name: 'Coffre', base: 'box', width_cm: 80, depth_cm: 40, height_cm: 50, elev_cm: 0, color: '#aa8855', color2: '#333333', parts: [] } }, true)`);
+    await sleep(150);
+    egal(await lire('document.querySelector(".dialog").textContent.includes("Dimensions estimées par Claude")'), true, 'résultat');
+    await lire('S3D.UI.closeModal(); window.fetch = vraiFetch; delete window.S3D_RELAIS');
+  }],
   ['lister les meubles', async () => {
     await clic(await bouton('Exporter ▾'));
     await clic(await bouton('Liste des meubles…'));

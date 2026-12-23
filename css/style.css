@@ -38,6 +38,12 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 button:disabled { opacity: .4; cursor: default; }
 button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
 button.primary:hover { background: var(--accent-ink); }
+/* travail en cours : le bouton reste vert, avec une roue */
+.dialog input:disabled, .dialog select:disabled { opacity: .55; }
+button.attente:disabled { display: inline-flex; align-items: center; gap: 8px; opacity: 1; background: var(--accent-ink); font-variant-numeric: tabular-nums; cursor: progress; }
+.roue { width: 14px; height: 14px; border: 2px solid rgba(255, 255, 255, .35); border-top-color: #fff; border-radius: 50%; animation: tourner .8s linear infinite; }
+@keyframes tourner { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { .roue { animation-duration: 3s; } }
 button.danger { color: var(--danger); }
 button.danger:hover { background: #fbeeeb; border-color: #e5b3a9; }
 button.icon { width: 32px; padding: 4px 0; font-size: 16px; line-height: 1.1; }

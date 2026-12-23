@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, C = S3D.Catalog, E = S3D.Editor, V = S3D.View3D, UI = S3D.UI, el = U.el;
-  const { lire, garder } = UI.base;
+  const { $, lire, garder } = UI.base;
 
   // La page envoie la photo à api.anthropic.com avec la clé de l'utilisateur, qui ne sert qu'à cet appel.
   // Pas de SDK : index.html s'ouvre en double-clic, sans compilation.
@@ -197,6 +197,27 @@
     });
     if (!relay) frow(locked ? 'Mot de passe' : 'Clé API Claude', keyRow);
     form.append(status);
+    // pendant l'analyse : le bouton tourne et compte le temps, le reste est bloqué, et un clic à côté ne ferme pas la fenêtre
+    const patienter = () => {
+      const fenetre = status.closest('.dialog'), go = fenetre.querySelector('button.primary'), champs = [...form.querySelectorAll('input, select, button'), go], dehors = $('modal').onpointerdown, debut = Date.now();
+      const temps = el('span'), compter = () => {
+        const s = Math.floor((Date.now() - debut) / 1000);
+        temps.textContent = 'Analyse… ' + (s < 60 ? s + ' s' : Math.floor(s / 60) + ' min ' + String(s % 60).padStart(2, '0'));
+      };
+      compter();
+      const horloge = setInterval(compter, 1000);
+      champs.forEach((c) => (c.disabled = true));
+      go.classList.add('attente');
+      go.replaceChildren(el('i', { class: 'roue', 'aria-hidden': 'true' }), temps);
+      $('modal').onpointerdown = null;
+      return () => {
+        clearInterval(horloge);
+        champs.forEach((c) => (c.disabled = false));
+        go.classList.remove('attente');
+        go.textContent = cfg.go;
+        if (!$('modal').onpointerdown) $('modal').onpointerdown = dehors;
+      };
+    };
     const run = async () => {
       if (busy) return;
       if (!shot) return say('Choisissez d’abord une image.', true);
@@ -222,6 +243,7 @@
       const model = AI_MODELS.find((m) => m.id === sel.value) || AI_MODELS[0];
       busy = true;
       say(cfg.wait);
+      const fini = patienter();
       try {
         const { out, cost } = relay ? await aiRelay(relay, cfg.kind, shot.data, hint.value.trim()) : appMode ? await aiApp(appMode, cfg.kind, model, shot.data, hint.value.trim()) : await aiFurniture(k, model, cfg.kind, shot.data, hint.value.trim());
         if (!relay) {
@@ -234,6 +256,7 @@
       } catch (e) {
         say(e.message, true);
       } finally {
+        fini();
         busy = false;
       }
     };
@@ -251,7 +274,7 @@
     kind: 'meuble', title: 'Créer un meuble à partir d’une photo', go: 'Analyser la photo', fileLabel: 'Photo', hintPh: 'ex. largeur 120 cm',
     sub: 'Claude dessine une version simplifiée du meuble et estime ses dimensions. Vous pourrez les corriger avant de l’ajouter.',
     costNote: 'Une analyse coûte de quelques centimes à 0,50 $ selon le meuble, sur le compte de la clé.',
-    empty: 'Choisissez une photo où le meuble est entier et bien visible.', wait: 'Analyse en cours… (20 secondes à 2 minutes)',
+    empty: 'Choisissez une photo où le meuble est entier et bien visible.', wait: 'Claude regarde la photo. Comptez de 20 secondes à 2 minutes.',
     onResult: (out) => {
       const base = C.get(out.base) || C.get('box'), hex = (c, d) => (/^#[0-9a-f]{6}$/i.test(c || '') ? c.toLowerCase() : d);
       const n = (v, lo, hi, d) => (v > 0 || (lo === 0 && v === 0) ? U.clamp(v, lo, hi) : d * 100) / 100;
@@ -273,7 +296,7 @@
     kind: 'plan', title: 'Créer le plan à partir d’une image', go: 'Analyser le plan', fileLabel: 'Image du plan', hintPh: 'ex. le séjour fait 339 cm de large', maxSide: 2400,
     sub: 'Claude relève les murs, les portes, les fenêtres et le nom des pièces, un niveau à la fois. Le résultat est un nouveau plan, à côté de celui qui est ouvert.',
     costNote: 'Une analyse coûte entre 0,20 et 0,50 $, sur le compte de la clé.',
-    empty: 'Choisissez l’image d’un plan vu de dessus et donnez une cote que vous connaissez.', wait: 'Analyse en cours… (30 secondes à 2 minutes)',
+    empty: 'Choisissez l’image d’un plan vu de dessus et donnez une cote que vous connaissez.', wait: 'Claude relève le plan. Comptez de 30 secondes à 2 minutes.',
     onResult: async (out) => {
       let r = null;
       await UI.nouveauPlan(() => {
