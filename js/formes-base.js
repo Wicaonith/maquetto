@@ -422,7 +422,7 @@
     box(s, w, 0.07, fr, 0, -0.08, L / 2 - fr / 2, wood);
     box(s, fr, 0.07, L - 2 * fr, -w / 2 + fr / 2, -0.08, 0, wood);
     box(s, fr, 0.07, L - 2 * fr, w / 2 - fr / 2, -0.08, 0, wood);
-    box(s, w - 2 * fr, 0.012, L - 2 * fr, 0, -0.04, 0, mat(o.c1, 0.15, 0.1));
+    box(s, w - 2 * fr, 0.012, L - 2 * fr, 0, -0.04, 0, mat(o.c1, 0.15, 0.1)).userData.noShadow = true;
     box(s, 0.16, 0.02, 0.025, 0, -0.1, -L / 2 + fr / 2, mat('#9aa0a6', 0.4, 0.6));
     g.add(s);
   };

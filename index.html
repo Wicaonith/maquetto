@@ -87,13 +87,14 @@
             <option value="all">Tous les niveaux</option>
             <option value="only">Niveau courant seul</option>
           </select>
+          <button id="btnSoleil" title="Voir où le soleil entre, selon le jour et l’heure" aria-pressed="false">Soleil</button>
           <button id="btnFit3d" title="Recadrer la vue">Recadrer</button>
         </div>
         <div id="walkHint" class="walk-hint" hidden>Flèches ou ZQSD pour avancer · glisser pour regarder · double-clic au sol pour s'y rendre · Échap pour quitter</div>
       </div>
     </section>
 
-    <aside id="right"><div id="props"></div></aside>
+    <aside id="right"><div id="soleil" class="soleil" hidden></div><div id="props"></div></aside>
     <div id="gripLeft" class="side-grip" role="separator" aria-orientation="vertical" aria-label="Largeur du panneau des meubles" tabindex="0" title="Glisser pour redimensionner, double-clic pour la largeur d’origine"></div>
     <div id="gripRight" class="side-grip" role="separator" aria-orientation="vertical" aria-label="Largeur du panneau des réglages" tabindex="0" title="Glisser pour redimensionner, double-clic pour la largeur d’origine"></div>
     <button id="toggleLeft" class="side-toggle" type="button"></button>
@@ -156,6 +157,7 @@
   <script src="js/sauvegarde.js"></script>
   <script src="js/chevauchements.js"></script>
   <script src="js/visite.js"></script>
+  <script src="js/soleil.js"></script>
   <script src="js/inventaire.js"></script>
   <script src="js/impression.js"></script>
   <script src="js/plan-image.js"></script>
@@ -170,6 +172,7 @@
   <script src="js/editor2d-souris.js"></script>
   <script src="js/editor2d-impression.js"></script>
   <script src="js/view3d.js"></script>
+  <script src="js/view3d-soleil.js"></script>
   <script src="js/view3d-murs.js"></script>
   <script src="js/view3d-scene.js"></script>
   <script src="js/view3d-camera.js"></script>
@@ -186,6 +189,7 @@
   <script src="js/ui-atelier.js"></script>
   <script src="js/ui-photo.js"></script>
   <script src="js/ui-exports.js"></script>
+  <script src="js/ui-soleil.js"></script>
   <script src="js/ui-plans.js"></script>
   <script src="js/ui-copies.js"></script>
   <script src="js/ui-maj.js"></script>

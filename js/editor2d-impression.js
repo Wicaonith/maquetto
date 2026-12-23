@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, M = S3D.Model, E = S3D.Editor, C = S3D.Catalog, P = S3D.Impression;
-  const { ctx, etat, segments, drawPlan, surFeuille } = E.base;
+  const { ctx, etat, segments, drawPlan, drawNord, surFeuille } = E.base;
   const PX = 96 / 25.4, DPI = 220, ENCRE = '#2c333d'; // PX : pixels par mm de feuille
 
   // cadre d'un niveau : murs avec leur épaisseur, meubles, et milieu des notes
@@ -30,25 +30,27 @@
     }
   };
 
+  // rend la largeur du texte
   const ecrit = (s, x, y, taille, align, gras) => {
     ctx.font = (gras ? '600 ' : '') + taille + 'px system-ui, "Segoe UI", sans-serif';
     ctx.textAlign = align;
     ctx.textBaseline = 'middle';
     ctx.fillStyle = ENCRE;
     ctx.fillText(s, x, y);
+    return ctx.measureText(s).width;
   };
   function piedDePage(f, echelle) {
     const g = P.MARGE * PX, d = (f.w - P.MARGE) * PX, bas = (f.h - P.MARGE) * PX, haut = bas - P.PIED * PX;
     ctx.strokeStyle = ENCRE;
     ctx.lineWidth = 1;
     segments([g, haut, d, haut]);
-    const l1 = haut + 6 * PX, l2 = haut + 13 * PX, milieu = (g + d) / 2;
+    const l1 = haut + 6 * PX, l2 = haut + 13 * PX;
     ecrit(M.state.name, g, l1, 15, 'left', true);
-    ecrit(M.level.name + ' · ' + U.fmtArea(M.totalArea()) + ' (loi Carrez : ' + U.fmtArea(M.totalCarrez()) + ') · ' + new Date().toLocaleDateString('fr-FR'), g, l2, 11, 'left');
-    ecrit('Échelle 1/' + echelle, d, l1, 15, 'right', true);
-    ecrit('Imprimer à 100 %, sans ajuster à la page', d, l2, 11, 'right');
-    // règle : un nombre rond de mètres, d'environ 5 cm sur la feuille
-    const m = [1, 2, 5, 10].find((x) => (x * 1000) / echelle >= 40) || 10, l = ((m * 1000) / echelle) * PX, x0 = milieu - l / 2;
+    const gauche = ecrit(M.level.name + ' · ' + U.fmtArea(M.totalArea()) + ' (loi Carrez : ' + U.fmtArea(M.totalCarrez()) + ') · ' + new Date().toLocaleDateString('fr-FR'), g, l2, 11, 'left');
+    drawNord(d - ecrit('Échelle 1/' + echelle, d, l1, 15, 'right', true) - 28, l1 + 2);
+    const droite = ecrit('Imprimer à 100 %, sans ajuster à la page', d, l2, 11, 'right');
+    // règle : un nombre rond de mètres, d'environ 5 cm sur la feuille, entre les deux textes
+    const m = [1, 2, 5, 10].find((x) => (x * 1000) / echelle >= 40) || 10, l = ((m * 1000) / echelle) * PX, x0 = (g + gauche + d - droite - l) / 2;
     ctx.fillRect(x0, l2 - 3, l / 2, 5);
     ctx.strokeRect(x0, l2 - 3, l, 5);
     ecrit('0', x0, l1 + 6, 10, 'center');

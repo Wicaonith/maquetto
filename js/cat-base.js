@@ -85,5 +85,5 @@
   def('tremie', 'Trémie (trou au sol)', 'structure', 0.9, 3.0, 0.01, Object.assign({ c1: '#888888', labels: [], hole: true, flat: true, arch: true, build: B.none }, tremie()));
   def('railing', 'Garde-corps', 'structure', 1.5, 0.05, 1.0, { c1: '#3b3e42', sym: 'wall', arch: true, build: B.railing });
   def('rampant', 'Sous-pente (rampant)', 'structure', 3.0, 1.72, 1.3, Object.assign({ c1: '#f6f5f2', labels: ['Peinture'], elev: 1.2, sym: 'rampant', outline: true, edgeHit: true, arch: true, build: B.rampant }, PENTE));
-  def('velux', 'Fenêtre de toit', 'structure', 0.78, 0.78, 0.59, { c1: '#a9c9df', c2: '#c8935a', labels: ['Vitrage', 'Cadre'], elev: 1.43, sym: 'velux', outline: true, arch: true, build: B.velux });
+  def('velux', 'Fenêtre de toit', 'structure', 0.78, 0.78, 0.59, { c1: '#a9c9df', c2: '#c8935a', labels: ['Vitrage', 'Cadre'], elev: 1.43, sym: 'velux', outline: true, arch: true, toiture: true, build: B.velux });
 })();

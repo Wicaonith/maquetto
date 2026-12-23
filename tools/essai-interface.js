@@ -238,6 +238,28 @@ const ESSAIS = [
     await touche('Escape');
     egal(await lire('S3D.View3D.mode'), 'orbit', 'vue après Échap');
   }],
+  ['éclairer avec le vrai soleil, et indiquer le nord', async () => {
+    await lire('S3D.sample()');
+    await clic(await bouton('Soleil'));
+    const pieces = () => lire(`[...document.querySelectorAll('#soleil li')].map((l) => l.textContent.replace(/\\u00a0/g, ' '))`), lumiere = () => lire('[S3D.View3D.base.etat.sun.intensity > 0, S3D.View3D.base.etat.sun.position.x > S3D.View3D.base.etat.sun.target.position.x]');
+    await lire('S3D.View3D.setSoleil({ jour: "2026-12-21", heure: 600 })');
+    egal((await pieces()).slice(0, 2), ['Séjour8 h 50 à 16 h 45', 'Chambrepas de soleil'], 'pièces au soleil');
+    egal(await lumiere(), [true, true], 'soleil du matin, à droite du plan');
+    // la rose : un clic en bas met le nord en bas
+    const r = await lire(`(() => { const b = document.querySelector('.rose').getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.bottom - 6 }; })()`);
+    await clic(r);
+    egal(await lire('S3D.Model.state.settings.nord'), 180, 'nord');
+    egal([(await pieces())[1], await lumiere()], ['Chambre8 h 50 à 16 h 45', [true, false]], 'tout est retourné');
+    await lire('S3D.View3D.setSoleil({ heure: 1320 })');
+    egal((await lumiere())[0], false, 'nuit');
+    // un mur masqué fait encore de l'ombre, mais ne se clique plus
+    await sleep(300);
+    const caches = () => lire('S3D.View3D.base.etat.root.children[0].children.flatMap((g) => g.children).filter((g) => g.userData.kind === "wall" && g.visible && S3D.View3D.base.estCache(g)).length');
+    egal((await caches()) > 0, true, 'murs transparents');
+    await clic(await bouton('Soleil'));
+    await sleep(300);
+    egal([await caches(), await lire('document.getElementById("soleil").hidden')], [0, true], 'soleil éteint');
+  }],
   ['ouvrir l’aide avec « ? »', async () => {
     await touche('?');
     egal(await lire(`document.querySelectorAll('.help-keys kbd').length > 15 && document.querySelector('.dialog h2').textContent`), 'Aide et raccourcis', 'fenêtre ouverte');

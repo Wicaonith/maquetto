@@ -1,5 +1,5 @@
 /* Vue 3D (three.js) : état commun, démarrage et boucle d'affichage. Le reste est dans :
-   view3d-murs.js (géométrie des sols et des murs), view3d-scene.js (le plan devient une scène), view3d-camera.js (cadrage, visite à pied, modes),
+   view3d-soleil.js (lumière), view3d-murs.js (géométrie des sols et des murs), view3d-scene.js (le plan devient une scène), view3d-camera.js (cadrage, visite à pied, modes),
    view3d-souris.js (souris), view3d-images.js (exports et vignettes). */
 (function () {
   'use strict';

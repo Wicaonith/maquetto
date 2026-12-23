@@ -50,12 +50,6 @@
   }
 
   // ------------------------------------------------------------------ visite à pied
-  // les plafonds coupent le soleil : on remonte la lumière d'ambiance pour ne pas avoir des pièces grises
-  function applyLight() {
-    const w = V.mode === 'walk';
-    etat.hemi.intensity = w ? 0.62 : 0.32;
-    etat.scene.environmentIntensity = w ? 0.72 : 0.42;
-  }
   function applyWalk() {
     etat.camera.position.set(walk.x, walk.yeux, walk.z);
     etat.camera.rotation.set(walk.pitch, walk.yaw, 0, 'YXZ');
@@ -124,7 +118,6 @@
       etat.controls.enabled = false;
       etat.camera.fov = 68;
       V.mode = 'walk';
-      applyLight();
       applyWalk();
     } else {
       if (V.mode === 'walk' && walk.saved) {
@@ -134,7 +127,6 @@
       etat.controls.enabled = true;
       etat.camera.fov = 45;
       V.mode = 'orbit';
-      applyLight();
       etat.camera.up.set(0, 1, 0);
       etat.controls.update();
     }

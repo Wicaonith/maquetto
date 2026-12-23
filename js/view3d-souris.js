@@ -16,7 +16,7 @@
     for (const h of raycaster.intersectObject(etat.root, true)) {
       let vis = true, tagged = null;
       for (let p = h.object; p; p = p.parent) {
-        if (!p.visible) {
+        if (V.base.estCache(p)) {
           vis = false;
           break;
         }

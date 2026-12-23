@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, M = S3D.Model, C = S3D.Catalog, X = S3D.Tex, V = S3D.View3D, T = window.THREE, mat = S3D.mat;
-  const { etat, disposeTree, sceneBox, polyGeometry, buildWall, wallFills } = V.base;
+  const { etat, disposeTree, polyGeometry, buildWall, wallFills, montrer, construireToit, eclairer } = V.base;
   let levelGroups = []; // un par niveau : ses groupes three.js, et les murs et meubles déjà construits, par identifiant
 
   const r3 = (p) => [Math.round(p.x * 1000), Math.round(p.y * 1000)];
@@ -16,14 +16,16 @@
     st.levels.forEach((lv, i) => {
       let L = byId.get(lv.id);
       if (!L) {
-        L = { id: lv.id, group: new T.Group(), gWalls: new T.Group(), gFurn: new T.Group(), gFloors: new T.Group(), gCeil: new T.Group(), walls: new Map(), furn: new Map(), roomsSig: null };
-        L.group.add(L.gFloors, L.gCeil, L.gWalls, L.gFurn);
+        L = { id: lv.id, vu: true, group: new T.Group(), gToit: new T.Group(), gWalls: new T.Group(), gFurn: new T.Group(), gFloors: new T.Group(), gCeil: new T.Group(), walls: new Map(), furn: new Map(), roomsSig: null };
+        L.group.add(L.gFloors, L.gCeil, L.gWalls, L.gFurn, L.gToit);
         etat.root.add(L.group);
       }
       byId.delete(lv.id);
       next.push(L);
       L.group.position.y = M.levelBase(i);
-      L.group.visible = levelVisible(i);
+      L.vu = levelVisible(i);
+      L.group.visible = L.vu || V.soleil.actif;
+      L.gFloors.visible = L.vu;
       L.gCeil.visible = V.mode === 'walk';
       syncLevel(L, lv, i);
     });
@@ -32,7 +34,7 @@
       etat.root.remove(L.group);
     });
     levelGroups = next;
-    fitSun();
+    eclairer();
     updateHelper();
     if (!etat.fitted && st.levels.some((l) => l.walls.length)) {
       etat.fitted = true;
@@ -44,6 +46,10 @@
     syncWalls(L, lv, i);
     syncFurniture(L, lv, i);
     syncRooms(L, lv, i);
+    for (const m of L.furn.values()) montrer(m.group, L.vu);
+    disposeTree(L.gToit);
+    L.gToit.clear();
+    if (V.soleil.actif) L.gToit.add(construireToit(i));
   }
   // objet construit pour `id` : celui d'avant si sa signature n'a pas changé, sinon un nouveau
   function garder(connus, groupe, id, sig, construire) {
@@ -134,24 +140,11 @@
     }
   }
 
-  function fitSun() {
-    const b = sceneBox(), n = M.state.levels.length, cx = (b.x0 + b.x1) / 2, cz = (b.y0 + b.y1) / 2;
-    const top = M.levelBase(n - 1) + M.state.levels[n - 1].height, r = Math.max(b.w, b.h) / 2 + 4;
-    etat.sun.position.set(cx + r * 0.85, top + r * 1.15 + 2, cz + r * 0.55);
-    etat.sun.target.position.set(cx, 0, cz);
-    const sc = etat.sun.shadow.camera;
-    sc.left = sc.bottom = -r * 1.35;
-    sc.right = sc.top = r * 1.35;
-    sc.near = 0.5;
-    sc.far = (top + r * 1.15 + 2) * 2 + r * 3;
-    sc.updateProjectionMatrix();
-  }
-
-  // murs extérieurs situés entre la caméra et l'intérieur : masqués en mode « auto »
+  // murs extérieurs situés entre la caméra et l'intérieur : masqués en mode « auto », comme ceux des étages qu'on ne montre pas
   function autoHide() {
     const auto = V.mode === 'orbit' && V.wallMode === 'auto', cx = etat.camera.position.x, cz = etat.camera.position.z;
     for (const L of levelGroups) for (const c of L.walls.values()) {
-      c.group.visible = !(auto && c.ext && ((cx - c.mx) * c.nx + (cz - c.mz) * c.nz) * c.ext > 0.05);
+      montrer(c.group, L.vu && !(auto && c.ext && ((cx - c.mx) * c.nx + (cz - c.mz) * c.nz) * c.ext > 0.05));
     }
   }
 

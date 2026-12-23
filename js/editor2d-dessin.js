@@ -269,6 +269,22 @@
     }
   }
 
+  // flèche du nord, une fois qu'on l'a donné (panneau du soleil) ; en pixels
+  function drawNord(x, y) {
+    if (M.state.settings.nord == null) return;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(U.rad(M.state.settings.nord));
+    ctx.beginPath();
+    for (const [px, py] of [[0, -9], [6, 11], [0, 7], [-6, 11]]) ctx.lineTo(px, py);
+    ctx.closePath();
+    ctx.fillStyle = INK;
+    ctx.fill();
+    ctx.restore();
+    const a = U.rad(M.state.settings.nord);
+    tag('N', x + 17 * Math.sin(a), y - 17 * Math.cos(a), { bold: true });
+  }
+
   const drawPlan = () => {
     const vignette = etat.export === 'vignette', feuille = vignette || etat.export === 'feuille';
     if (!feuille) {
@@ -285,6 +301,7 @@
     drawDims();
     drawRoomLabels();
     E.base.drawNotes();
+    if (!feuille) drawNord(30, etat.H - 34);
   };
-  Object.assign(E.base, { ACCENT, polyPath, tag, readable, segments, drawFurn, drawOpening, drawPlan });
+  Object.assign(E.base, { ACCENT, polyPath, tag, readable, segments, drawFurn, drawOpening, drawPlan, drawNord });
 })();

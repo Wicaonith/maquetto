@@ -107,6 +107,7 @@
     add('Molette', 'Zoomer. Pour déplacer le plan, glissez dans le vide ou avec le clic droit.');
     add('Vue 3D', 'Glisser pour tourner, clic droit pour décaler, molette pour zoomer. Un meuble se déplace une fois sélectionné.');
     add('Visite', 'Double-clic sur un sol en 3D pour visiter la pièce. Flèches ou ZQSD pour avancer, Échap pour sortir. Les murs arrêtent, les escaliers se montent, les meubles se traversent.');
+    add('Soleil', 'En 3D, il éclaire le logement selon le jour et l’heure. Indiquez d’abord où est le nord. Le panneau dit quand chaque pièce a du soleil.');
     h('Garder et partager');
     add('Mes plans', 'Vos plans sont gardés dans Maquetto et s’enregistrent tout seuls. « Nouveau » et « Ouvrir un fichier… » en ajoutent un, sans toucher aux autres.');
     add('Fichiers', 'Pour changer d’ordinateur ou garder une copie ailleurs : « Tout copier dans un fichier », dans « Mes plans », prend aussi « Mes meubles » et « Mes groupes ». « Ouvrir un fichier… » les reprend.');
@@ -165,6 +166,7 @@
     $('wallMode').onchange = (e) => V.ok && V.setWallMode(e.target.value);
     $('levelMode').onchange = (e) => V.ok && V.setLevelMode(e.target.value);
     $('btnFit3d').onclick = () => V.ok && V.fit();
+    UI.brancherSoleil();
   }
 
   // séparation entre le plan et la 3D

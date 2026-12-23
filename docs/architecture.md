@@ -23,7 +23,7 @@ Pour modifier le code sans tout relire. Les commandes sont dans le [README](../R
 Pour les meubles, passer plutôt par `M.selFurn()` et `M.selectFurn(ids)` (`selection.js`), qui marchent pour un seul comme pour plusieurs.
 
 Le modèle émet alors un signal (`M.on('change', …)`), et le plan 2D, la vue 3D et les panneaux se mettent à jour. Autres signaux : `select`,
-`level`, `load`, `history`, `tool`, `viewmode`, `cursor`, `garde` et `enregistre` (écriture du plan).
+`level`, `load`, `history`, `tool`, `viewmode`, `soleil`, `cursor`, `garde` et `enregistre` (écriture du plan).
 
 `M.derived` contient ce qui se calcule : les jonctions des murs (`joints`) et les pièces (`rooms`). Rien de tout ça n'est enregistré.
 
@@ -94,6 +94,7 @@ Un fichier de plan est du JSON, et le même texte sert dans IndexedDB. Le nom `s
 | `assemblage.js`, `biblio.js` | Meubles faits de pièces simples, « Mes meubles » |
 | `chevauchements.js`, `inventaire.js`, `impression.js` | Alertes, liste des meubles, PDF |
 | `visite.js` | Visite à pied : murs, escaliers, étages |
+| `soleil.js` | Place du soleil, pièces éclairées, toit qui l'arrête |
 | `editor2d*.js` | Plan 2D. État commun dans `E.base.etat` |
 | `view3d*.js` | Vue 3D. État commun dans `V.base.etat` |
 | `ui*.js` | Panneaux, fenêtres, menus. La visite guidée est dans `ui-accueil.js` |
@@ -102,6 +103,14 @@ Un fichier de plan est du JSON, et le même texte sert dans IndexedDB. Le nom `s
 
 Les gros ensembles sont coupés en plusieurs fichiers. Le premier (`editor2d.js`, `view3d.js`, `ui-base.js`) crée un objet `base`, les suivants y
 ajoutent leurs fonctions.
+
+## Le soleil
+
+`soleil.js` calcule où il est, `view3d-soleil.js` éclaire la scène, `ui-soleil.js` tient le panneau. `settings.nord` (0 en haut du plan, 90 à droite)
+et `settings.ville` sont gardés avec le plan. Sans `nord`, le plan n'a pas de flèche.
+
+Ce que la 3D ne montre pas doit quand même faire de l'ombre : murs masqués, étage du dessus, plafonds. `montrer(objet, vu)` les rend transparents
+au lieu de les retirer, et `So.toit(i)` donne les plafonds et les pentes, percés des trémies et des fenêtres de toit (`toiture: true`).
 
 ## Ajouter un meuble
 

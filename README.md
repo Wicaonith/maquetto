@@ -26,6 +26,7 @@ Le programme n'est pas signé : Windows et macOS demandent une confirmation au p
 - Prises, interrupteurs, lampes et tableau électrique, avec leur symbole sur le plan.
 - Notes sur le plan, avec une flèche au besoin.
 - Vue 3D de l'extérieur ou visite à pied. Les murs arrêtent et les escaliers se montent.
+- Le vrai soleil dans la 3D, selon la ville, le jour et l'heure, et les heures où chaque pièce en a.
 - Visite guidée au premier lancement, à revoir depuis l'aide.
 - Peinture des murs et du plafond, y compris sur une partie de mur (soubassement, bande, diagonale…).
 - Un catalogue de plus de 900 meubles redimensionnables. Armoires, cuisines, canapés, lits et bureaux se composent dans le panneau de droite.

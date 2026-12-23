@@ -178,6 +178,31 @@ input[type="number"], input[type="text"], input[type="search"], select {
 .levels button { padding: 3px 10px; white-space: nowrap; background: rgba(255, 255, 255, .94); box-shadow: 0 1px 3px rgba(30, 35, 45, .1); }
 .levels button.on { background: var(--ink); border-color: var(--ink); color: #fff; font-weight: 600; }
 .levels button.add { color: var(--accent-ink); border-style: dashed; }
+.pane-tools button.on { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+.soleil {
+  margin: 10px 10px 0; padding: 10px 12px; border: 1px solid var(--accent); border-radius: 10px;
+}
+.soleil[hidden] { display: none; }
+.soleil-tete { display: flex; justify-content: space-between; align-items: center; }
+.soleil h3 { margin: 0; font-size: 14px; }
+.soleil p { margin: 6px 0; font-size: 12px; }
+.soleil .row > .lab { flex-basis: 44px; }
+.soleil .row b { flex: 0 0 auto; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.soleil input[type="date"], .soleil input[type="range"], .soleil select { flex: 1; min-width: 0; width: 0; }
+.soleil .actions { margin: 0 0 4px 52px; }
+.soleil .actions button { flex: 1 1 auto; padding: 2px 6px; font-size: 12px; }
+.soleil ul { margin: 0; padding: 0; list-style: none; font-size: 12px; }
+.soleil li { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; border-bottom: 1px solid var(--line); }
+.soleil li span + span { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+.soleil-nord { display: flex; align-items: center; gap: 14px; }
+.soleil-nord .lab { display: block; margin-bottom: 4px; }
+.soleil-nord .num-wrap { width: 84px; }
+.rose { flex: 0 0 84px; height: 84px; cursor: grab; touch-action: none; user-select: none; }
+.rose .tour { fill: #faf9f6; stroke: var(--line-strong); }
+.rose .pointe { fill: #c2412d; }
+.rose .queue { fill: var(--line-strong); }
+.rose text { font: 700 14px var(--font); fill: var(--ink); }
+.rose .astre { fill: #f2b01e; stroke: #fff; stroke-width: 1.5; }
 .walk-hint {
   position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 5;
   padding: 6px 14px; border-radius: 20px; background: rgba(30, 35, 45, .82); color: #fff; font-size: 12px; text-align: center; width: max-content; max-width: calc(100% - 24px); pointer-events: none;

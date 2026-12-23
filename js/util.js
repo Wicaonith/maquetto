@@ -77,10 +77,10 @@
     return out;
   };
   /**
-   * Surface d'un polygone une fois retirés des polygones convexes. Ceux-ci peuvent se recouvrir ou dépasser.
+   * Morceaux d'un polygone une fois retirés des polygones convexes. Ceux-ci peuvent se recouvrir ou dépasser.
    * @param {{x: number, y: number}[]} poly @param {{x: number, y: number}[][]} convexes
    */
-  U.aireSans = (poly, convexes) => {
+  U.sans = (poly, convexes) => {
     let reste = [poly];
     for (const c of convexes) {
       const P = U.area(c) < 0 ? c.slice().reverse() : c, suite = [];
@@ -95,8 +95,10 @@
       }
       reste = suite.filter((r) => r.length > 2);
     }
-    return Math.abs(reste.reduce((s, r) => s + U.area(r), 0));
+    return reste;
   };
+  /** Surface de ces morceaux. */
+  U.aireSans = (poly, convexes) => Math.abs(U.sans(poly, convexes).reduce((s, r) => s + U.area(r), 0));
   /** Triangles d'un polygone qui a au plus un coin rentrant (rectangle, rond, L). */
   U.triangles = (poly) => {
     const n = poly.length, s = Math.sign(U.area(poly)), at = (i) => poly[(i + n) % n];
