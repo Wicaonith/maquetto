@@ -19,7 +19,7 @@
   };
   UI.save = async function () {
     await Plans.sauver(true);
-    if (Plans.enregistre()) UI.toast('Plan enregistré dans Maquetto');
+    UI.toast(Plans.enregistre() ? 'Plan enregistré dans Maquetto' : 'Le plan n’a pas pu être enregistré. Cliquez « Non enregistré » pour en garder une copie.');
   };
   let prevenu = false; // une seule fenêtre par panne
   function etatEnregistrement() {
@@ -155,6 +155,7 @@
   UI.brancherPlans = function () {
     $('btnPlans').onclick = UI.plansDialog;
     $('btnNew').onclick = UI.nouveauDialog;
+    $('btnSave').onclick = UI.save;
     $('garde').onclick = () => (Plans.enregistre() ? UI.plansDialog() : UI.saveFile());
     M.on('enregistre', etatEnregistrement);
     $('fileOpen').addEventListener('change', async (e) => {

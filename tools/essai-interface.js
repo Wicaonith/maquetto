@@ -453,6 +453,9 @@ const ESSAIS = [
     await clic(await centre(`document.querySelector('.choice button')`));
     await attendre('S3D.Model.walls.length === 0', 'plan vide');
     await lire('S3D.Model.state.name = "Second"; S3D.Model.commit()');
+    // la disquette enregistre tout de suite, et le dit
+    await clic(await centre('document.getElementById("btnSave")'));
+    await attendre('!document.getElementById("toast").hidden && document.getElementById("toast").textContent === "Plan enregistré dans Maquetto" && S3D.Plans.liste().some((f) => f.nom === "Second")', 'plan enregistré');
     await clic(await bouton('Mes plans'));
     await attendre('!!document.querySelector(".plan")', 'liste des plans');
     egal(await noms(), ['Premier', 'Second'], 'plans de la liste');

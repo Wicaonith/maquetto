@@ -47,6 +47,7 @@ button.attente:disabled { display: inline-flex; align-items: center; gap: 8px; o
 button.danger { color: var(--danger); }
 button.danger:hover { background: #fbeeeb; border-color: #e5b3a9; }
 button.icon { width: 32px; padding: 4px 0; font-size: 16px; line-height: 1.1; }
+button.icon svg { display: block; width: 18px; height: 18px; margin: 0 auto; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; }
 button.mini { padding: 2px 8px; font-size: 11.5px; font-weight: 600; color: var(--accent-ink); border-color: #b7dcd5; background: var(--accent-soft); }
 button.mini:hover { background: #cfeae5; }
 input[type="number"], input[type="text"], input[type="search"], select {

@@ -109,7 +109,7 @@
     add('Visite', 'Double-clic sur un sol en 3D pour visiter la pièce. Flèches ou ZQSD pour avancer, Échap pour sortir. Les murs arrêtent, les escaliers se montent, les meubles se traversent.');
     add('Soleil', 'En 3D, il éclaire le logement selon le jour et l’heure. Indiquez d’abord où est le nord. Le panneau dit quand chaque pièce a du soleil.');
     h('Garder et partager');
-    add('Mes plans', 'Vos plans sont gardés dans Maquetto et s’enregistrent tout seuls. « Nouveau » et « Ouvrir un fichier… » en ajoutent un, sans toucher aux autres.');
+    add('Mes plans', 'Vos plans sont gardés dans Maquetto et s’enregistrent tout seuls. La disquette, en haut, enregistre tout de suite. « Nouveau » et « Ouvrir un fichier… » en ajoutent un, sans toucher aux autres.');
     add('Comparer', 'Dans « Mes plans », ce bouton met un autre plan à côté de celui qui est ouvert, en 2D ou en 3D. Ce qui a changé est en couleur et dans une liste.');
     add('Fichiers', 'Pour changer d’ordinateur ou garder une copie ailleurs : « Tout copier dans un fichier », dans « Mes plans », prend aussi « Mes meubles » et « Mes groupes ». « Ouvrir un fichier… » les reprend.');
     add('Mur de face', 'Sélectionnez un mur, puis « Vue de face » à droite. Ses meubles, prises et ouvertures y sont cotés. Le PDF peut aussi prendre tous les murs d’une pièce.');
