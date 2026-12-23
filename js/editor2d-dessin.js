@@ -233,7 +233,7 @@
   }
   function drawDims() {
     etat.dimHits = [];
-    if (!M.state.settings.showDims && etat.export !== 'feuille') return;
+    if (etat.export === 'vue' ? !etat.montrer.cotes : !M.state.settings.showDims && etat.export !== 'feuille') return;
     const s = view.scale, d = M.derived;
     const put = (mid, n, dirAng, text, extra) => {
       const m = toS(mid), a = readable(dirAng), p = ecarter({ x: m.x + n.x * 13, y: m.y + n.y * 13 }, { x: Math.cos(a), y: Math.sin(a) }, 30, 24, 24), cx = p.x, cy = p.y;
@@ -286,7 +286,7 @@
   }
 
   const drawPlan = () => {
-    const vignette = etat.export === 'vignette', feuille = vignette || etat.export === 'feuille';
+    const vignette = etat.export === 'vignette', feuille = vignette || etat.export === 'feuille' || etat.export === 'vue';
     if (!feuille) {
       drawBg();
       drawGrid();

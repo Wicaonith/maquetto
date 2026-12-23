@@ -1,6 +1,6 @@
 /* Vue 3D (three.js) : état commun, démarrage et boucle d'affichage. Le reste est dans :
    view3d-soleil.js (lumière), view3d-murs.js (géométrie des sols et des murs), view3d-scene.js (le plan devient une scène), view3d-camera.js (cadrage, visite à pied, modes),
-   view3d-souris.js (souris), view3d-images.js (exports et vignettes), view3d-face.js (mur vu de face). */
+   view3d-souris.js (souris), view3d-images.js (exports et vignettes), view3d-face.js (mur vu de face), view3d-comparer.js (deux plans). */
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, M = S3D.Model, T = window.THREE;
@@ -15,7 +15,7 @@
     container: null, dom: null, // le volet, et le canvas dedans
     renderer: null, scene: null, camera: null, controls: null,
     sun: null, hemi: null, // soleil et lumière d'ambiance
-    root: null, // groupe qui contient les niveaux
+    root: null, niveaux: [], // groupe qui contient les niveaux, et ce qu'on sait de chacun (view3d-scene.js)
     helper: null, lineMat: null, // contour de la sélection
     dirty: true, needRender: true, // le plan a changé : refaire la scène ; la vue a changé : redessiner
     visible: false,

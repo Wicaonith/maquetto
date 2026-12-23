@@ -1,7 +1,7 @@
 /* Éditeur de plan 2D (canvas) : état commun, cadrage, choix de l'outil. Le reste est dans :
    editor2d-aimant.js (aimantation, objet sous le curseur), editor2d-dessin.js (le plan), editor2d-reperes.js (sélection et outil en cours),
    editor2d-mesure.js (distances), editor2d-notes.js (notes), editor2d-outils.js (murs, pièces, ouvertures, échelle, cotes), editor2d-souris.js (souris et clavier),
-   editor2d-face.js (mur vu de face), editor2d-impression.js (PDF à l'échelle). */
+   editor2d-comparer.js (deux plans), editor2d-face.js (mur vu de face), editor2d-impression.js (PDF à l'échelle). */
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, M = S3D.Model;
@@ -24,8 +24,9 @@
     ghost: null, // ouverture prête à poser : { wall, pos, w, kind, swing }
     mesureDe: null, mesures: [], // outil Mesurer : premier point cliqué, et mesures faites : [a, b]
     calib: null, // points cliqués sur l'image à décalquer : { pts }
-    export: false, // pendant un export, seul le plan est dessiné : true pour une image, 'feuille' pour le PDF (sans grille, avec les cotes), 'vignette' pour un aperçu
-    montrer: null, zone: null, // pour une feuille : ce qui se voit ({ meubles, elec, notes }), et l'espace permis aux notes, en pixels
+    export: false, // pendant un export, seul le plan est dessiné : true pour une image, 'feuille' pour le PDF (sans grille, avec les cotes), 'vignette' pour un aperçu,
+    // 'vue' pour comparer deux plans
+    montrer: null, zone: null, // pour une feuille : ce qui se voit ({ meubles, elec, notes, cotes }), et l'espace permis aux notes, en pixels
     noteHits: [], noteDraft: null, // notes affichées, et note qu'on pose : { a, b }
     dimHits: [], dimInput: null, // cotes affichées, et champ de saisie ouvert sur l'une d'elles
   };
@@ -81,8 +82,8 @@
     return true;
   };
 
-  // dessine dans le canvas à la taille d'une feuille, en rend l'image JPEG, puis remet le canvas et la vue comme avant
-  function surFeuille(W, H, densite, vue, dessiner) {
+  // dessine dans le canvas avec une autre taille et une autre vue, donne le canvas à `prendre`, puis remet la vue comme avant
+  function autrement(W, H, densite, vue, dessiner, prendre) {
     const avant = Object.assign({}, view), taille = { W: etat.W, H: etat.H };
     Object.assign(etat, { W, H });
     Object.assign(view, vue);
@@ -92,13 +93,26 @@
     try {
       effacer('#ffffff');
       dessiner();
-      return { data: canvas.toDataURL('image/jpeg', 0.92), px: canvas.width, py: canvas.height };
+      return prendre();
     } finally {
       Object.assign(view, avant);
       Object.assign(etat, taille);
+    }
+  }
+  // image JPEG d'une feuille
+  function surFeuille(W, H, densite, vue, dessiner) {
+    try {
+      return autrement(W, H, densite, vue, dessiner, () => ({ data: canvas.toDataURL('image/jpeg', 0.92), px: canvas.width, py: canvas.height }));
+    } finally {
       resize();
     }
   }
+  // recopie le dessin dans un autre canvas ; le plan n'est plus à sa taille, E.base.resize la lui rend une fois qu'on a fini
+  const versCanvas = (cible, W, H, densite, vue, dessiner) => autrement(W, H, densite, vue, dessiner, () => {
+    cible.width = canvas.width;
+    cible.height = canvas.height;
+    cible.getContext('2d').drawImage(canvas, 0, 0);
+  });
 
   // ------------------------------------------------------------------ cadrage
   function contentBox() {
@@ -193,5 +207,5 @@
   const visible = (quoi) => (etat.montrer ? etat.montrer[quoi] : !REGLAGES[quoi] || M.state.settings[REGLAGES[quoi]]);
 
   // ce que partagent les fichiers editor2d-*.js ; chacun y ajoute ses fonctions
-  E.base = { OPEN_TOOLS, canvas, ctx, etat, view, mouse, keys, toS, toW, effacer, surFeuille, visible, cancelTool };
+  E.base = { OPEN_TOOLS, canvas, ctx, etat, view, mouse, keys, toS, toW, effacer, resize, surFeuille, versCanvas, visible, cancelTool };
 })();

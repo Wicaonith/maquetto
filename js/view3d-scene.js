@@ -3,7 +3,7 @@
   'use strict';
   const S3D = window.S3D, U = S3D.U, M = S3D.Model, C = S3D.Catalog, X = S3D.Tex, V = S3D.View3D, T = window.THREE, mat = S3D.mat;
   const { etat, disposeTree, polyGeometry, buildWall, wallFills, montrer, construireToit, eclairer } = V.base;
-  let levelGroups = []; // un par niveau : ses groupes three.js, et les murs et meubles déjà construits, par identifiant
+  // etat.niveaux : un par niveau, avec ses groupes three.js, et les murs et meubles déjà construits, par identifiant
 
   const r3 = (p) => [Math.round(p.x * 1000), Math.round(p.y * 1000)];
   function levelVisible(i) {
@@ -12,7 +12,7 @@
     return i <= M.state.cur;
   }
   function sync() {
-    const st = M.state, byId = new Map(levelGroups.map((l) => [l.id, l])), next = [];
+    const st = M.state, byId = new Map(etat.niveaux.map((l) => [l.id, l])), next = [];
     st.levels.forEach((lv, i) => {
       let L = byId.get(lv.id);
       if (!L) {
@@ -33,7 +33,7 @@
       disposeTree(L.group);
       etat.root.remove(L.group);
     });
-    levelGroups = next;
+    etat.niveaux = next;
     eclairer();
     updateHelper();
     if (!etat.fitted && st.levels.some((l) => l.walls.length)) {
@@ -143,7 +143,7 @@
   // murs extérieurs situés entre la caméra et l'intérieur : masqués en mode « auto », comme ceux des étages qu'on ne montre pas
   function autoHide() {
     const auto = V.mode === 'orbit' && V.wallMode === 'auto', cx = etat.camera.position.x, cz = etat.camera.position.z;
-    for (const L of levelGroups) for (const c of L.walls.values()) {
+    for (const L of etat.niveaux) for (const c of L.walls.values()) {
       montrer(c.group, L.vu && !(auto && c.ext && ((cx - c.mx) * c.nx + (cz - c.mz) * c.nz) * c.ext > 0.05));
     }
   }
@@ -154,7 +154,7 @@
       etat.helper.geometry.dispose();
       etat.helper = null;
     }
-    const sel = M.sel, L = levelGroups[M.state.cur];
+    const sel = M.sel, L = etat.niveaux[M.state.cur];
     if (!sel || !L) return;
     const pts = [];
     const seg = (a, b) => pts.push(a.x, a.y, a.z, b.x, b.y, b.z);

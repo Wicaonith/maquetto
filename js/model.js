@@ -526,6 +526,32 @@
     st.cur = U.clamp(st.cur | 0, 0, st.levels.length - 1);
     return st;
   }
+  // ------------------------------------------------------------------
+  // Un autre plan que celui qui est ouvert, pour le montrer sans l'ouvrir
+  // ------------------------------------------------------------------
+  /**
+   * Fait tout ce que fait fn comme si ce plan était ouvert : lecture, dessin, 3D. fn ne doit ni attendre, ni modifier le plan.
+   * @param {{state: Object, derives: Object[]}} plan lu par M.lirePlan
+   */
+  M.avecPlan = function (plan, fn) {
+    const avant = [M.state, derivedAll, M.sel, M.bgs];
+    [M.state, derivedAll, M.sel, M.bgs] = [plan.state, plan.derives, null, {}];
+    try {
+      return fn();
+    } finally {
+      [M.state, derivedAll, M.sel, M.bgs] = avant;
+    }
+  };
+  /** Lit le texte d'un fichier de plan sans l'ouvrir. */
+  M.lirePlan = function (texte) {
+    const plan = { state: sanitize(JSON.parse(texte).state), derives: [] };
+    M.avecPlan(plan, () => {
+      M.state.levels.forEach(normalizeLevel);
+      M.recompute(true);
+      plan.derives = derivedAll;
+    });
+    return plan;
+  };
   M.load = function (state, bgs) {
     const before = M.state;
     if (!M.planId) M.planId = U.uid();

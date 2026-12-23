@@ -32,7 +32,8 @@ Le programme n'est pas signé : Windows et macOS demandent une confirmation au p
 - Un catalogue de plus de 900 meubles redimensionnables. Armoires, cuisines, canapés, lits et bureaux se composent dans le panneau de droite.
 - Sélection de plusieurs meubles pour les aligner, les répartir, les grouper ou les copier d'un plan à l'autre.
 - « Mes groupes », pour reposer d'un clic une table et ses chaises.
-- Autant de plans qu'on veut dans « Mes plans », enregistrés tout seuls. On peut dupliquer un plan pour comparer deux aménagements.
+- Autant de plans qu'on veut dans « Mes plans », enregistrés tout seuls. On peut dupliquer un plan pour essayer un autre aménagement.
+- Deux plans côte à côte, en 2D ou en 3D, avec la liste de ce qui a été déplacé, changé, ajouté ou retiré.
 - Création de meubles sur mesure, à retrouver dans « Mes meubles » et à exporter dans un fichier.
 - Plan à l'échelle en PDF (A4 ou A3), avec les quantités de l'électricité pour un artisan. On choisit d'y montrer les meubles, l'électricité
   et les notes.

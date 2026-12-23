@@ -111,6 +111,10 @@
       el('p', null, U.fmtArea(f.surface) + ' · ' + f.meubles + (f.meubles > 1 ? ' meubles' : ' meuble')),
       el('p', null, 'Modifié le ' + quand(f.modif)),
       el('div', { class: 'plan-actions' },
+        ouvert ? null : bouton('Comparer', () => {
+          UI.closeModal();
+          UI.comparer(f.id).catch(rate('Ces plans n’ont pas pu être comparés'));
+        }),
         bouton('Dupliquer', () => Plans.dupliquer(f.id).then(refaire, rate('La copie a échoué'))),
         bouton('Fichier', () => Plans.fichier(f.id).then((t) => telecharger(nomFichier(f.nom) + '.maquetto.json', t), rate('Le fichier n’a pas pu être créé'))),
         bouton('Supprimer', () => supprimer(f), 'danger')));

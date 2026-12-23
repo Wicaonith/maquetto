@@ -472,6 +472,44 @@ const ESSAIS = [
     await attendre('S3D.Model.state.name === "Premier"', 'premier plan');
     egal(await lire('S3D.Model.walls.length > 4'), true, 'murs du premier plan');
   }],
+  ['comparer deux plans, en 2D et en 3D', async () => {
+    // le plan ouvert, et sa copie où un meuble a bougé, un autre est parti, un troisième est arrivé
+    await lire(`(async () => { const P = S3D.Plans, M = S3D.Model; await P.nouveau(() => S3D.sample()); const id = M.planId, copie = await P.dupliquer(id); await P.ouvrir(copie); M.state.name = 'Essai'; const l = M.furniture, i = l.findIndex((f) => f.type === 'plant'); l.splice(i, 1); l.find((f) => f.type === 'tv').x += 0.4; M.addFurniture('stool', 3, 3); M.commit(); await P.sauver(); await P.ouvrir(id); window.idCopie = copie; })()`);
+    await clic(await bouton('Mes plans'));
+    const pret = async (expr, quoi) => {
+      for (const t0 = Date.now(); !(await lire(expr)); await sleep(100)) if (Date.now() - t0 > 20000) throw new Error('pas de ' + quoi);
+    };
+    await pret('!!document.querySelector(".plan")', 'liste des plans');
+    await clic(await centre(`[...document.querySelectorAll('.plan')].find((p) => p.querySelector('input').value === 'Essai').querySelector('.plan-actions button')`));
+    await pret('!!document.querySelector(".ecart")', 'comparaison');
+    egal(await lire(`[...document.querySelectorAll('.ecart')].map((e) => [e.querySelector('b').textContent, e.querySelector('small').textContent])`), [['Télévision', 'Déplacé · 40 cm'], ['Tabouret de bar', 'Ajouté'], ['Plante verte', 'Retiré']], 'différences');
+    // les deux plans se dessinent, ne sont pas pareils, et bougent ensemble
+    const images = () => lire(`(async () => { await new Promise((r) => setTimeout(r, 300)); return [...document.querySelectorAll('.volet canvas')].map((c) => c.toDataURL().length); })()`);
+    const depart = await images();
+    egal([depart[0] > 5000, depart[1] > 5000, depart[0] !== depart[1]], [true, true, true], 'dessins 2D');
+    const p = await centre(`document.querySelector('.volet')`);
+    await souris('mousePressed', p);
+    await souris('mouseMoved', { x: p.x + 60, y: p.y + 40 });
+    await souris('mouseReleased', { x: p.x + 60, y: p.y + 40 });
+    const bouge = await images();
+    egal([bouge[0] !== depart[0], bouge[1] !== depart[1]], [true, true], 'les deux plans bougent');
+    await clic(await centre(`document.querySelector('.ecart')`));
+    await clic(await centre(`[...document.querySelectorAll('.comparer-choix button')].find((b) => b.textContent === '3D')`));
+    const trois = await images();
+    egal([trois[0] > 5000, trois[1] > 5000, trois[0] !== trois[1]], [true, true, true], 'dessins 3D');
+    // le plan ouvert n'a pas bougé, et la page se retrouve comme avant
+    const avant = await lire('[S3D.Model.planId !== idCopie, S3D.Model.furniture.some((f) => f.type === "plant"), S3D.View3D.base.etat.scene.children.includes(S3D.View3D.base.etat.root)]');
+    await touche('Escape');
+    await sleep(200);
+    egal([avant, await lire('[document.getElementById("comparer").hidden, document.getElementById("app").inert, S3D.Editor.base.canvas.width === Math.round(S3D.Editor.base.canvas.parentNode.clientWidth * devicePixelRatio)]')], [[true, true, true], [true, false, true]], 'après la comparaison');
+    // ouvrir l'autre plan depuis la comparaison, en 3D
+    await lire('S3D.UI.comparer(idCopie)');
+    await clic(await centre(`[...document.querySelectorAll('.comparer-choix button')].find((b) => b.textContent === '3D')`));
+    await sleep(200);
+    await clic(await bouton('Ouvrir ce plan'));
+    await pret('S3D.Model.planId === idCopie', 'plan ouvert');
+    egal(await lire('document.getElementById("comparer").hidden'), true, 'comparaison fermée');
+  }],
   ['prévenir quand rien ne peut être enregistré', async () => {
     await lire(`(() => { window.vraiPut = IDBObjectStore.prototype.put; window.vraiSet = Storage.prototype.setItem; IDBObjectStore.prototype.put = Storage.prototype.setItem = () => { throw new Error('plein'); }; S3D.Model.commit(); return S3D.Plans.sauver(); })()`);
     egal(await lire('[document.getElementById("garde").textContent, document.querySelector(".dialog h2").textContent]'), ['Non enregistré', 'Votre plan n’est pas enregistré'], 'alerte');

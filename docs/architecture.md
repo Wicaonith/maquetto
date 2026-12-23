@@ -94,6 +94,7 @@ Un fichier de plan est du JSON, et le même texte sert dans IndexedDB. Le nom `s
 | `assemblage.js`, `biblio.js` | Meubles faits de pièces simples, « Mes meubles » |
 | `chevauchements.js`, `inventaire.js`, `impression.js` | Alertes, liste des meubles, PDF |
 | `visite.js` | Visite à pied : murs, escaliers, étages |
+| `comparaison.js` | Différences entre deux plans |
 | `face.js` | Mur vu de face : ce qui est contre lui, ses cotes, sa place sur la feuille |
 | `soleil.js` | Place du soleil, pièces éclairées, toit qui l'arrête |
 | `editor2d*.js` | Plan 2D. État commun dans `E.base.etat` |
@@ -118,6 +119,11 @@ au lieu de les retirer, et `So.toit(i)` donne les plafonds et les pentes, percé
 `F.lire(mur, côté)` (`face.js`) donne ce qu'il porte, en mètres depuis son coin bas gauche. `V.face` (`view3d-face.js`) en fait l'image avec le moteur
 de la 3D, sans perspective, puis trace un trait entre deux morceaux différents. `E.dessinerFace` (`editor2d-face.js`) y ajoute les cotes, à l'écran
 comme sur le PDF. Sans 3D, les meubles sont de simples cadres.
+
+## Lire un plan sans l'ouvrir
+
+`M.lirePlan(texte)` lit un autre plan, et `M.avecPlan(plan, fn)` fait `fn` comme s'il était ouvert : tout ce qui lit `M` marche tel quel. `fn` ne doit ni
+attendre, ni modifier le plan. La comparaison s'en sert pour dessiner les deux plans avec le même éditeur et le même moteur 3D, l'un après l'autre.
 
 ## Ajouter un meuble
 

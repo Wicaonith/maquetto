@@ -110,6 +110,7 @@
     add('Soleil', 'En 3D, il éclaire le logement selon le jour et l’heure. Indiquez d’abord où est le nord. Le panneau dit quand chaque pièce a du soleil.');
     h('Garder et partager');
     add('Mes plans', 'Vos plans sont gardés dans Maquetto et s’enregistrent tout seuls. « Nouveau » et « Ouvrir un fichier… » en ajoutent un, sans toucher aux autres.');
+    add('Comparer', 'Dans « Mes plans », ce bouton met un autre plan à côté de celui qui est ouvert, en 2D ou en 3D. Ce qui a changé est en couleur et dans une liste.');
     add('Fichiers', 'Pour changer d’ordinateur ou garder une copie ailleurs : « Tout copier dans un fichier », dans « Mes plans », prend aussi « Mes meubles » et « Mes groupes ». « Ouvrir un fichier… » les reprend.');
     add('Mur de face', 'Sélectionnez un mur, puis « Vue de face » à droite. Ses meubles, prises et ouvertures y sont cotés. Le PDF peut aussi prendre tous les murs d’une pièce.');
     add('Exporter', 'Images, plan à l’échelle en PDF avec les cotes, liste des meubles par pièce, et copie du plan dans un fichier.');
