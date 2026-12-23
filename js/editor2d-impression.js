@@ -1,7 +1,7 @@
 /* Éditeur 2D : dessine le plan à l'échelle sur une feuille, avec son bas de page, et en fait un PDF */
 (function () {
   'use strict';
-  const S3D = window.S3D, U = S3D.U, M = S3D.Model, E = S3D.Editor, C = S3D.Catalog, P = S3D.Impression;
+  const S3D = window.S3D, U = S3D.U, M = S3D.Model, E = S3D.Editor, C = S3D.Catalog, P = S3D.Impression, F = S3D.Face, V = () => S3D.View3D;
   const { ctx, etat, segments, drawPlan, drawNord, surFeuille } = E.base;
   const PX = 96 / 25.4, DPI = 220, ENCRE = '#2c333d'; // PX : pixels par mm de feuille
 
@@ -39,15 +39,18 @@
     ctx.fillText(s, x, y);
     return ctx.measureText(s).width;
   };
-  function piedDePage(f, echelle) {
+  const date = () => new Date().toLocaleDateString('fr-FR');
+  const surfaces = () => M.level.name + ' · ' + U.fmtArea(M.totalArea()) + ' (loi Carrez : ' + U.fmtArea(M.totalCarrez()) + ')';
+  function piedDePage(f, echelle, sousTitre, nord) {
     const g = P.MARGE * PX, d = (f.w - P.MARGE) * PX, bas = (f.h - P.MARGE) * PX, haut = bas - P.PIED * PX;
     ctx.strokeStyle = ENCRE;
     ctx.lineWidth = 1;
     segments([g, haut, d, haut]);
     const l1 = haut + 6 * PX, l2 = haut + 13 * PX;
     ecrit(M.state.name, g, l1, 15, 'left', true);
-    const gauche = ecrit(M.level.name + ' · ' + U.fmtArea(M.totalArea()) + ' (loi Carrez : ' + U.fmtArea(M.totalCarrez()) + ') · ' + new Date().toLocaleDateString('fr-FR'), g, l2, 11, 'left');
-    drawNord(d - ecrit('Échelle 1/' + echelle, d, l1, 15, 'right', true) - 28, l1 + 2);
+    const gauche = ecrit(sousTitre + ' · ' + date(), g, l2, 11, 'left');
+    const titre = ecrit('Échelle 1/' + echelle, d, l1, 15, 'right', true);
+    if (nord) drawNord(d - titre - 28, l1 + 2);
     const droite = ecrit('Imprimer à 100 %, sans ajuster à la page', d, l2, 11, 'right');
     // règle : un nombre rond de mètres, d'environ 5 cm sur la feuille, entre les deux textes
     const m = [1, 2, 5, 10].find((x) => (x * 1000) / echelle >= 40) || 10, l = ((m * 1000) / echelle) * PX, x0 = (g + gauche + d - droite - l) / 2;
@@ -64,7 +67,7 @@
     etat.zone = { x0: m, y0: m, x1: f.w * PX - m, y1: (f.h - P.PIED) * PX - m - 6 };
     const url = surFeuille(f.w * PX, f.h * PX, DPI / 96, vue, () => {
       drawPlan();
-      piedDePage(f, echelle);
+      piedDePage(f, echelle, surfaces(), true);
     });
     return enPage(url, f);
   }
@@ -75,7 +78,7 @@
     const col = { symbole: m + 6 * PX, nom: m + 18 * PX, hauteur: d - 26 * PX, n: d };
     for (let i = 0; i < lignes.length; i += PAR_PAGE) pages.push(enPage(surFeuille(f.w * PX, f.h * PX, DPI / 96, {}, () => {
       ecrit('Électricité', m, m, 18, 'left', true);
-      ecrit(M.state.name + (niveaux.length > 1 ? '' : ' · ' + M.state.levels[niveaux[0]].name) + ' · ' + new Date().toLocaleDateString('fr-FR'), m, m + 7 * PX, 11, 'left');
+      ecrit(M.state.name + (niveaux.length > 1 ? '' : ' · ' + M.state.levels[niveaux[0]].name) + ' · ' + date(), m, m + 7 * PX, 11, 'left');
       let y = m + 18 * PX;
       for (const [s, x, align] of [['Symbole', m, 'left'], ['Hauteur du sol', col.hauteur, 'right'], ['Quantité', col.n, 'right']]) ecrit(s, x, y, 10, align, true);
       for (const l of lignes.slice(i, i + PAR_PAGE)) {
@@ -97,20 +100,39 @@
     }), f));
     return pages;
   }
+  // murs vus de face, à la plus grande échelle où chacun tient sur une feuille couchée ; null si l'un d'eux est trop grand
+  function pagesFaces(faces, format) {
+    const [w, h] = P.FORMATS[format], f = { w, h }, m = P.MARGE * PX, W = w * PX - 2 * m, H = (h - P.PIED) * PX - 2 * m - 8;
+    for (const echelle of P.ECHELLES) {
+      const ech = (1000 / echelle) * PX, rangees = F.ranger(faces.map((x) => E.tailleFace(x, ech)), W, H, 24);
+      if (rangees) return rangees.map((r) => enPage(surFeuille(w * PX, h * PX, DPI / 96, {}, () => {
+        for (const { k, x, y } of r) E.dessinerFace(ctx, faces[k], m + x, m + y, ech, V().ok ? V().face(faces[k], (ech * DPI) / 96) : null);
+        piedDePage(f, echelle, 'Murs vus de face, cotes en cm');
+      }), f));
+    }
+    return null;
+  }
+  /** PDF de murs vus de face (S3D.Face.lire) ; null si l'un d'eux ne tient pas sur la feuille. */
+  E.facesPDF = function (faces, format) {
+    const pages = pagesFaces(faces, format);
+    return pages && P.pdf(pages);
+  };
   /**
-   * Le plan à l'échelle, une page par niveau, puis les quantités de l'électricité s'il y en a. Tout se dessine dans le canvas du plan, remis en état avant de rendre la main.
+   * Le plan à l'échelle, une page par niveau, puis les quantités de l'électricité s'il y en a, et les murs demandés. Tout se dessine dans le canvas du plan, remis en état avant de rendre la main.
    * @param {number[]} niveaux @param {string} format 'A4' ou 'A3' @param {number} echelle 50 pour 1/50
    * @param {{meubles: boolean, elec: boolean, notes: boolean}} [montrer] tout par défaut
+   * @param {Object[]} [faces] murs vus de face à ajouter
    * @returns {Uint8Array} fichier PDF
    */
-  E.toPDF = function (niveaux, format, echelle, montrer) {
+  E.toPDF = function (niveaux, format, echelle, montrer, faces = []) {
     const cur = M.state.cur, sel = M.sel, hover = etat.hover;
     M.sel = etat.hover = null;
     etat.montrer = Object.assign({ meubles: true, elec: true, notes: true }, montrer);
     etat.export = 'feuille';
     try {
       const pages = niveaux.map((i) => page(i, format, echelle));
-      return P.pdf(etat.montrer.elec ? pages.concat(pagesElec(niveaux)) : pages);
+      const murs = pagesFaces(faces.map((x) => F.filtrer(x, etat.montrer)), format) || [];
+      return P.pdf(pages.concat(etat.montrer.elec ? pagesElec(niveaux) : [], murs));
     } finally {
       M.state.cur = cur;
       etat.montrer = etat.zone = null;

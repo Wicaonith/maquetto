@@ -997,6 +997,7 @@
     for (let r; (r = room.runs.find((x) => !pan.includes(x) && suite(pan[pan.length - 1], x))); ) pan.push(r);
     return pan;
   }
+  M.wallPan = wallPan;
   // étendue du mur vu de face, de coin à coin : x0 = son coin gauche, compté depuis le bout « a » de ce mur vers la droite
   M.wallFace = function (wallId, side, i) {
     if (i == null) i = M.state.cur;

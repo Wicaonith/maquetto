@@ -260,6 +260,22 @@ const ESSAIS = [
     await sleep(300);
     egal([await caches(), await lire('document.getElementById("soleil").hidden')], [0, true], 'soleil éteint');
   }],
+  ['voir un mur de face, avec ses cotes', async () => {
+    await lire(`(() => { S3D.sample(); const w = S3D.Face.pieces()[0].faces[0].murs[0].w; S3D.Model.select({ kind: 'wall', id: w.id }); })()`);
+    await clic(await bouton('Voir ce mur de face'));
+    // couleurs présentes dans l'image : le mur seul est uni, avec ses meubles il ne l'est plus
+    const teintes = () => lire(`(() => { const c = document.querySelector('canvas.face'), d = c.getContext('2d').getImageData(c.width * 0.1, c.height * 0.3, c.width * 0.6, c.height * 0.5).data, s = new Set(); for (let i = 0; i < d.length; i += 4) s.add(d[i] + ',' + d[i + 1] + ',' + d[i + 2]); return s.size; })()`);
+    const avec = await teintes();
+    egal(await lire('document.querySelector(".dialog h2").textContent'), 'Vue de face', 'fenêtre');
+    await clic(await centre('document.querySelector(".face-choix input")'));
+    egal([avec > 20, (await teintes()) < avec / 2], [true, true], 'meubles montrés, puis cachés');
+    // le PDF d'une pièce : le plan, puis ses murs ; la vue 3D retrouve sa taille
+    const taille = () => lire('[S3D.View3D.base.etat.dom.width, S3D.View3D.base.etat.dom.height]'), avant = await taille();
+    const pages = (pdf) => lire(`(new TextDecoder('latin1').decode(${pdf}).match(/Type \\/Page /g) || []).length`);
+    egal([await pages("S3D.Editor.toPDF([0], 'A4', 50)"), (await pages("S3D.Editor.toPDF([0], 'A4', 50, {}, S3D.Face.pieces()[0].faces)")) > 1], [1, true], 'pages');
+    egal(await taille(), avant, 'taille de la vue 3D');
+    await touche('Escape');
+  }],
   ['ouvrir l’aide avec « ? »', async () => {
     await touche('?');
     egal(await lire(`document.querySelectorAll('.help-keys kbd').length > 15 && document.querySelector('.dialog h2').textContent`), 'Aide et raccourcis', 'fenêtre ouverte');

@@ -1,7 +1,7 @@
 /* Éditeur de plan 2D (canvas) : état commun, cadrage, choix de l'outil. Le reste est dans :
    editor2d-aimant.js (aimantation, objet sous le curseur), editor2d-dessin.js (le plan), editor2d-reperes.js (sélection et outil en cours),
    editor2d-mesure.js (distances), editor2d-notes.js (notes), editor2d-outils.js (murs, pièces, ouvertures, échelle, cotes), editor2d-souris.js (souris et clavier),
-   editor2d-impression.js (PDF à l'échelle). */
+   editor2d-face.js (mur vu de face), editor2d-impression.js (PDF à l'échelle). */
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, M = S3D.Model;

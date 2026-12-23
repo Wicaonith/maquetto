@@ -1,7 +1,7 @@
 /* Interface, menu « Exporter » : images, plan à l'échelle, liste des meubles et copie du plan */
 (function () {
   'use strict';
-  const S3D = window.S3D, U = S3D.U, M = S3D.Model, E = S3D.Editor, V = S3D.View3D, I = S3D.Inventaire, P = S3D.Impression, UI = S3D.UI, el = U.el;
+  const S3D = window.S3D, U = S3D.U, M = S3D.Model, E = S3D.Editor, V = S3D.View3D, I = S3D.Inventaire, P = S3D.Impression, F = S3D.Face, UI = S3D.UI, el = U.el;
   const { $, nomFichier } = UI.base;
 
   // ------------------------------------------------------------------ liste des meubles
@@ -59,13 +59,25 @@
           montrer[k] = oui;
         });
       });
-    niveau.onchange = format.onchange = maj;
-    maj();
-    UI.modal('Plan à l’échelle', 'Un PDF avec les cotes, à imprimer.', el('div', null, ligne('Niveau', niveau), ligne('Format', format), ligne('Échelle', echelle), cases.length ? ligne('Montrer', cases) : null, note), [
+    // murs vus de face : aucun, ceux d'une pièce, ou tous
+    const faces = liste([]);
+    let pieces = [];
+    const majFaces = () => {
+      pieces = choisis().flatMap(({ i }) => F.pieces(i));
+      faces.replaceChildren(...[['', 'Aucun'], ...pieces.map((p, k) => [k, p.nom]), ...(pieces.length > 1 ? [['toutes', 'Toutes les pièces']] : [])].map(([v, t]) => el('option', { value: v }, t)));
+    };
+    format.onchange = maj;
+    niveau.onchange = () => {
+      maj();
+      majFaces();
+    };
+    niveau.onchange();
+    UI.modal('Plan à l’échelle', 'Un PDF avec les cotes, à imprimer.', el('div', null, ligne('Niveau', niveau), ligne('Format', format), ligne('Échelle', echelle), cases.length ? ligne('Montrer', cases) : null, pieces.length ? ligne('Murs de face', faces) : null, note), [
       { label: 'Annuler' },
       { label: 'Créer le PDF', primary: true, action: () => {
         if (!echelle.value) return false;
-        U.download(nomFichier() + '_1-' + echelle.value + '.pdf', E.toPDF(choisis().map((n) => n.i), format.value, +echelle.value, montrer), 'application/pdf');
+        const murs = faces.value === '' ? [] : (faces.value === 'toutes' ? pieces : [pieces[+faces.value]]).flatMap((p) => p.faces);
+        U.download(nomFichier() + '_1-' + echelle.value + '.pdf', E.toPDF(choisis().map((n) => n.i), format.value, +echelle.value, montrer, murs), 'application/pdf');
       } },
     ]);
   };

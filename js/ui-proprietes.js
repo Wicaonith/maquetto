@@ -229,6 +229,11 @@
       }));
       note('Ce mur est un peu de travers. Le bouton le redresse en déplaçant le bout choisi ci-dessus.');
     }
+    // une face par côté qui donne dans une pièce ; pour un mur isolé, les deux
+    const cotes = ['L', 'R'].filter((s) => M.wallSideRoom(id, s) || !M.derived.wallRooms.has(id));
+    sect('Vue de face');
+    actions(...(sel.side === 'R' ? cotes.reverse() : cotes).map((s) => btn(cotes.length > 1 ? sideLabel(id, s) : 'Voir ce mur de face', () => UI.faceDialog(id, s))));
+    note('Les meubles, les prises et les ouvertures avec leurs cotes, à imprimer à l’échelle.');
     sect('Dimensions');
     num('Épaisseur', () => cm(W().t), (v) => {
       W().t = v / 100;

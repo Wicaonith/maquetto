@@ -36,6 +36,7 @@ Le programme n'est pas signé : Windows et macOS demandent une confirmation au p
 - Création de meubles sur mesure, à retrouver dans « Mes meubles » et à exporter dans un fichier.
 - Plan à l'échelle en PDF (A4 ou A3), avec les quantités de l'électricité pour un artisan. On choisit d'y montrer les meubles, l'électricité
   et les notes.
+- Un mur vu de face avec ses meubles, ses prises et leurs cotes, en image ou à l'échelle. Le PDF peut prendre tous ceux d'une pièce.
 - Images du plan et de la 3D, et liste des meubles par pièce à imprimer ou à ouvrir dans un tableur.
 - En option, création d'un meuble à partir d'une photo, ou d'un plan à partir d'une image, avec Claude. Il faut sa propre clé API.
 

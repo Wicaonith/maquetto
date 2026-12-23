@@ -347,6 +347,13 @@ button.mini { white-space: nowrap; }
 .cell-grid select { min-width: 0; width: 100%; height: auto; padding: 6px 2px; font-size: 10.5px; color: var(--muted); appearance: none; background-image: none; text-align: center; text-align-last: center; text-overflow: ellipsis; }
 .cell-grid button.on, .cell-grid select.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
 
+/* ---------- mur vu de face ---------- */
+.dialog.face-dialog { width: max-content; max-width: calc(100vw - 32px); }
+.face-zone { overflow: auto; text-align: center; }
+.face { display: inline-block; }
+.face-choix { display: flex; gap: 14px; margin-top: 8px; }
+.face-choix input { accent-color: var(--accent); }
+
 /* ---------- mes plans ---------- */
 .plans { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
 .plan { display: flex; flex-direction: column; gap: 4px; padding: 8px; border: 1px solid var(--line); border-radius: 10px; }

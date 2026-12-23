@@ -94,6 +94,7 @@ Un fichier de plan est du JSON, et le même texte sert dans IndexedDB. Le nom `s
 | `assemblage.js`, `biblio.js` | Meubles faits de pièces simples, « Mes meubles » |
 | `chevauchements.js`, `inventaire.js`, `impression.js` | Alertes, liste des meubles, PDF |
 | `visite.js` | Visite à pied : murs, escaliers, étages |
+| `face.js` | Mur vu de face : ce qui est contre lui, ses cotes, sa place sur la feuille |
 | `soleil.js` | Place du soleil, pièces éclairées, toit qui l'arrête |
 | `editor2d*.js` | Plan 2D. État commun dans `E.base.etat` |
 | `view3d*.js` | Vue 3D. État commun dans `V.base.etat` |
@@ -111,6 +112,12 @@ et `settings.ville` sont gardés avec le plan. Sans `nord`, le plan n'a pas de f
 
 Ce que la 3D ne montre pas doit quand même faire de l'ombre : murs masqués, étage du dessus, plafonds. `montrer(objet, vu)` les rend transparents
 au lieu de les retirer, et `So.toit(i)` donne les plafonds et les pentes, percés des trémies et des fenêtres de toit (`toiture: true`).
+
+## Un mur vu de face
+
+`F.lire(mur, côté)` (`face.js`) donne ce qu'il porte, en mètres depuis son coin bas gauche. `V.face` (`view3d-face.js`) en fait l'image avec le moteur
+de la 3D, sans perspective, puis trace un trait entre deux morceaux différents. `E.dessinerFace` (`editor2d-face.js`) y ajoute les cotes, à l'écran
+comme sur le PDF. Sans 3D, les meubles sont de simples cadres.
 
 ## Ajouter un meuble
 
