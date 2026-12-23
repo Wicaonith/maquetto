@@ -24,6 +24,7 @@ Le programme n'est pas signé : Windows et macOS demandent une confirmation au p
 - Surface totale et surface loi Carrez de chaque pièce. La seconde laisse de côté les marches et ce qui a moins de 1,80 m de plafond.
 - Mesure d'une distance en deux clics, et alerte quand deux meubles se chevauchent ou entrent dans un mur.
 - Prises, interrupteurs, lampes et tableau électrique, avec leur symbole sur le plan.
+- Arrivées d'eau, évacuations et gaz, de la même façon. Les tuyaux ne se dessinent pas.
 - Notes sur le plan, avec une flèche au besoin.
 - Vue 3D de l'extérieur ou visite à pied. Les murs arrêtent et les escaliers se montent.
 - Le vrai soleil dans la 3D, selon la ville, le jour et l'heure, et les heures où chaque pièce en a.
@@ -35,7 +36,7 @@ Le programme n'est pas signé : Windows et macOS demandent une confirmation au p
 - Autant de plans qu'on veut dans « Mes plans », enregistrés tout seuls. On peut dupliquer un plan pour essayer un autre aménagement.
 - Deux plans côte à côte, en 2D ou en 3D, avec la liste de ce qui a été déplacé, changé, ajouté ou retiré.
 - Création de meubles sur mesure, à retrouver dans « Mes meubles » et à exporter dans un fichier.
-- Plan à l'échelle en PDF (A4 ou A3), avec les quantités de l'électricité pour un artisan. On choisit d'y montrer les meubles, l'électricité
+- Plan à l'échelle en PDF (A4 ou A3), avec les quantités de l'électricité et de la plomberie pour un artisan. On choisit d'y montrer les meubles, l'électricité
   et les notes.
 - Un mur vu de face avec ses meubles, ses prises et leurs cotes, en image ou à l'échelle. Le PDF peut prendre tous ceux d'une pièce.
 - Images du plan et de la 3D, et liste des meubles par pièce à imprimer ou à ouvrir dans un tableur.
@@ -43,7 +44,7 @@ Le programme n'est pas signé : Windows et macOS demandent une confirmation au p
 
 Les modèles inspirés d'IKEA, Conforama, BUT, Leroy Merlin, Castorama et Decathlon sont simplifiés et leurs dimensions approximatives.
 Vérifiez-les avant d'acheter. La surface loi Carrez est une estimation : pour une vente,
-faites mesurer. Les symboles électriques sont ceux qu'on voit d'habitude, et Maquetto ne vérifie aucune norme. Maquetto n'est lié à aucune de ces marques.
+faites mesurer. Les symboles d'électricité et de plomberie sont ceux qu'on voit d'habitude, et Maquetto ne vérifie aucune norme. Maquetto n'est lié à aucune de ces marques.
 
 ## Données
 

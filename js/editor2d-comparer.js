@@ -42,7 +42,7 @@
    */
   E.dessinerPlan = function (cible, W, H, densite, vue, plan, marques, cotes) {
     const { hover } = etat;
-    Object.assign(etat, { hover: null, export: 'vue', montrer: { meubles: true, elec: true, notes: true, cotes } });
+    Object.assign(etat, { hover: null, export: 'vue', montrer: { meubles: true, elec: true, eau: true, notes: true, cotes } });
     try {
       M.avecPlan(plan, () => versCanvas(cible, W, H, densite, vue, () => {
         drawPlan();

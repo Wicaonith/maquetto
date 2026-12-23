@@ -111,9 +111,9 @@
     const tol = 6 / view.scale, joints = M.derived.joints;
     const n = E.base.noteSous(toS(p));
     if (n) return n;
-    if (visible('elec')) for (const f of M.furniture.slice().reverse()) {
+    for (const f of M.furniture.slice().reverse()) {
       const d = C.get(f.type);
-      if (d && d.elec && U.dist(p, centreSymbole(f)) <= C.rayonElec(1 / view.scale) * 1.3) return { kind: 'furniture', id: f.id };
+      if (d && d.reseau && visible(d.reseau) && U.dist(p, centreSymbole(f)) <= C.rayonPoint(1 / view.scale) * 1.3) return { kind: 'furniture', id: f.id };
     }
     for (const o of M.openings) {
       const w = M.wallById(o.wall), j = w && joints.get(w.id);
@@ -127,7 +127,7 @@
     }
     const fs = sortedFurniture().reverse();
     for (const f of fs) {
-      if ((C.get(f.type) || {}).elec) continue;
+      if ((C.get(f.type) || {}).reseau) continue;
       const l = U.rot(U.sub(p, f), -U.rad(f.rot)), fd = C.get(f.type);
       if (fd && fd.edgeHit && Math.abs(l.x) < f.w / 2 - tol && Math.abs(l.y) < f.d / 2 - tol) continue; // sous-pente : on l'attrape par son bord, pour laisser cliquer ce qui est dessous
       if (fd && fd.creux && fd.creux(f, l.x, l.y, fd)) continue;
@@ -138,10 +138,10 @@
     if (r) return { kind: 'room', x: r.label.x, y: r.label.y };
     return null;
   }
-  /** Milieu, dans le plan, du symbole d'une prise, d'un interrupteur… */
-  const centreSymbole = (f) => U.add(f, U.rot(C.centreElec(f, 1 / view.scale), U.rad(f.rot || 0)));
+  /** Milieu, dans le plan, du symbole d'une prise, d'une arrivée d'eau… */
+  const centreSymbole = (f) => U.add(f, U.rot(C.centrePoint(f, 1 / view.scale), U.rad(f.rot || 0)));
   function furnHandles(f) {
-    if ((C.get(f.type) || {}).elec) return []; // trop petit pour des poignées
+    if ((C.get(f.type) || {}).reseau) return []; // trop petit pour des poignées
     const r = U.rad(f.rot), out = [];
     const loc = (lx, ly) => toS(U.add(f, U.rot({ x: lx, y: ly }, r)));
     for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) out.push({ type: 'resize', sx, sy, p: loc((sx * f.w) / 2, (sy * f.d) / 2) });

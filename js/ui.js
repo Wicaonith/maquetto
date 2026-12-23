@@ -103,6 +103,7 @@
     add('Groupe', 'Un clic prend tout le groupe, un double-clic un seul de ses meubles. Rangé dans « Mes groupes », il se repose d’un clic dans tous vos plans.');
     add('Contour orange', 'Le meuble en chevauche un autre ou entre dans un mur. Son panneau dit lequel. Cette alerte se coupe à droite, dans « Affichage du plan ».');
     add('Électricité', 'Une rubrique du catalogue. Prises et interrupteurs se collent au mur, à leur hauteur habituelle. Ils se masquent dans « Affichage du plan ».');
+    add('Plomberie', 'Même principe : arrivées d’eau (EF froide, EC chaude), évacuations avec leur diamètre, gaz. Les hauteurs proposées sont courantes, vérifiez-les dans la notice de l’appareil.');
     h('Naviguer');
     add('Molette', 'Zoomer. Pour déplacer le plan, glissez dans le vide ou avec le clic droit.');
     add('Vue 3D', 'Glisser pour tourner, clic droit pour décaler, molette pour zoomer. Un meuble se déplace une fois sélectionné.');

@@ -36,12 +36,13 @@
   }
 
   function dimensions(F, def) {
-    if (def.elec) {
+    if (def.reseau) {
       sect('Pose');
+      if (def.auSol) return note('Au sol. Sur le plan, le symbole est plus grand que nature.');
       num('Hauteur du milieu', () => cm((F().elev || 0) + F().h / 2), (v) => {
         F().elev = U.r3(Math.max(0, v / 100 - F().h / 2));
       }, { min: 0, max: 1000 });
-      return note('Du sol au milieu de la plaque. Sur le plan, le symbole est plus grand que nature.');
+      return note((def.reseau === 'eau' ? 'Du sol au milieu de la sortie. À vérifier dans la notice de l’appareil.' : 'Du sol au milieu de la plaque.') + ' Sur le plan, le symbole est plus grand que nature.');
     }
     sect('Dimensions');
     // proportions verrouillées : modifier une cote met les deux autres à la même échelle ; sinon le meuble s'étire

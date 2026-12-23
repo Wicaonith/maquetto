@@ -72,12 +72,13 @@
     return enPage(url, f);
   }
   const enPage = (img, f) => ({ jpeg: Uint8Array.from(atob(img.data.split(',')[1]), (c) => c.charCodeAt(0)), px: img.px, py: img.py, w: f.w, h: f.h });
-  // légende et quantités de l'électricité, en A4 debout
-  function pagesElec(niveaux) {
-    const PAR_PAGE = 24, LIGNE = 9.5 * PX, f = { w: 210, h: 297 }, m = 18 * PX, d = f.w * PX - m, lignes = S3D.Inventaire.electricite(niveaux), pages = [];
+  // légende et quantités de l'électricité ou de la plomberie, en A4 debout
+  const RESEAUX = { elec: 'Électricité', eau: 'Plomberie' };
+  function pagesReseau(quoi, niveaux) {
+    const PAR_PAGE = 24, LIGNE = 9.5 * PX, f = { w: 210, h: 297 }, m = 18 * PX, d = f.w * PX - m, lignes = S3D.Inventaire.reseau(quoi, niveaux), pages = [];
     const col = { symbole: m + 6 * PX, nom: m + 18 * PX, hauteur: d - 26 * PX, n: d };
     for (let i = 0; i < lignes.length; i += PAR_PAGE) pages.push(enPage(surFeuille(f.w * PX, f.h * PX, DPI / 96, {}, () => {
-      ecrit('Électricité', m, m, 18, 'left', true);
+      ecrit(RESEAUX[quoi], m, m, 18, 'left', true);
       ecrit(M.state.name + (niveaux.length > 1 ? '' : ' · ' + M.state.levels[niveaux[0]].name) + ' · ' + date(), m, m + 7 * PX, 11, 'left');
       let y = m + 18 * PX;
       for (const [s, x, align] of [['Symbole', m, 'left'], ['Hauteur du sol', col.hauteur, 'right'], ['Quantité', col.n, 'right']]) ecrit(s, x, y, 10, align, true);
@@ -90,11 +91,11 @@
         ctx.save();
         ctx.translate(col.symbole, y);
         ctx.scale(k, k);
-        ctx.translate(0, -C.centreElec(g, 1 / k).y);
+        ctx.translate(0, -C.centrePoint(g, 1 / k).y);
         C.draw2d(ctx, g, 1 / k, def);
         ctx.restore();
         ecrit(l.nom, col.nom, y, 12, 'left');
-        ecrit(def.plafond ? 'Plafond' : l.hauteur + ' cm', col.hauteur, y, 12, 'right');
+        ecrit(def.plafond ? 'Plafond' : def.auSol ? 'Sol' : l.hauteur + ' cm', col.hauteur, y, 12, 'right');
         ecrit(String(l.n), col.n, y, 12, 'right', true);
       }
     }), f));
@@ -118,21 +119,21 @@
     return pages && P.pdf(pages);
   };
   /**
-   * Le plan à l'échelle, une page par niveau, puis les quantités de l'électricité s'il y en a, et les murs demandés. Tout se dessine dans le canvas du plan, remis en état avant de rendre la main.
+   * Le plan à l'échelle, une page par niveau, puis les quantités de l'électricité et de la plomberie s'il y en a, et les murs demandés. Tout se dessine dans le canvas du plan, remis en état avant de rendre la main.
    * @param {number[]} niveaux @param {string} format 'A4' ou 'A3' @param {number} echelle 50 pour 1/50
-   * @param {{meubles: boolean, elec: boolean, notes: boolean}} [montrer] tout par défaut
+   * @param {{meubles: boolean, elec: boolean, eau: boolean, notes: boolean}} [montrer] tout par défaut
    * @param {Object[]} [faces] murs vus de face à ajouter
    * @returns {Uint8Array} fichier PDF
    */
   E.toPDF = function (niveaux, format, echelle, montrer, faces = []) {
     const cur = M.state.cur, sel = M.sel, hover = etat.hover;
     M.sel = etat.hover = null;
-    etat.montrer = Object.assign({ meubles: true, elec: true, notes: true }, montrer);
+    etat.montrer = Object.assign({ meubles: true, elec: true, eau: true, notes: true }, montrer);
     etat.export = 'feuille';
     try {
       const pages = niveaux.map((i) => page(i, format, echelle));
       const murs = pagesFaces(faces.map((x) => F.filtrer(x, etat.montrer)), format) || [];
-      return P.pdf(pages.concat(etat.montrer.elec ? pagesElec(niveaux) : [], murs));
+      return P.pdf(pages.concat(Object.keys(RESEAUX).filter((k) => etat.montrer[k]).flatMap((k) => pagesReseau(k, niveaux)), murs));
     } finally {
       M.state.cur = cur;
       etat.montrer = etat.zone = null;

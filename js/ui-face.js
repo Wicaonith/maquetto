@@ -19,10 +19,10 @@
   }
 
   UI.faceDialog = function (wallId, side) {
-    const lue = F.lire(wallId, side), montrer = { meubles: true, elec: true }, zone = el('div', { class: 'face-zone' });
+    const lue = F.lire(wallId, side), montrer = { meubles: true, elec: true, eau: true }, zone = el('div', { class: 'face-zone' });
     const vue = () => F.filtrer(lue, montrer), fichier = () => nomFichier() + '_' + nomFichier(lue.nom);
     const maj = () => zone.replaceChildren(dessin(vue(), Math.min(window.innerWidth - 100, 1000), Math.max(260, window.innerHeight - 300), window.devicePixelRatio || 1));
-    const cases = [['meubles', 'Meubles', lue.meubles.some((m) => !m.elec)], ['elec', 'Électricité', lue.meubles.some((m) => m.elec)]].filter(([, , y]) => y).map(([k, texte]) => UI.caseACocher(texte, true, (oui) => {
+    const cases = [['meubles', 'Meubles', lue.meubles.some((m) => !m.reseau)], ['elec', 'Électricité', lue.meubles.some((m) => m.reseau === 'elec')], ['eau', 'Plomberie', lue.meubles.some((m) => m.reseau === 'eau')]].filter(([, , y]) => y).map(([k, texte]) => UI.caseACocher(texte, true, (oui) => {
       montrer[k] = oui;
       maj();
     }));

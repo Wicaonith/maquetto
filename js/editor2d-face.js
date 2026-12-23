@@ -2,6 +2,7 @@
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, E = S3D.Editor, F = S3D.Face;
+  const ENCRES = { elec: '#1d4f91', eau: '#7a4a12' };
   const ENCRE = '#2c333d', COTE = '#5a6270', LIGNE = 20, TITRE = 24, AIR = 8; // en pixels de feuille ; LIGNE : entre deux lignes de cotes
   const police = (taille, gras) => (gras ? '600 ' : '') + taille + 'px system-ui, "Segoe UI", sans-serif';
   const cm = (m) => String(U.cm(m)).replace('.', ',');
@@ -9,7 +10,7 @@
   /** Place prise autour du mur par le titre et les cotes, en pixels. */
   E.margesFace = function (f) {
     const c = F.cotes(f);
-    return { c, haut: TITRE + (c.haut ? LIGNE + 6 : 0) + AIR, bas: AIR + LIGNE * (1 + !!c.sol + !!c.elec) + 6, gauche: AIR + LIGNE * (1 + !!c.baies) + 6, droite: AIR + (c.meubles ? LIGNE + 6 : 0) };
+    return { c, haut: TITRE + (c.haut ? LIGNE + 6 : 0) + AIR, bas: AIR + LIGNE * (1 + !!c.sol + !!c.elec + !!c.eau) + 6, gauche: AIR + LIGNE * (1 + !!c.baies) + 6, droite: AIR + (c.meubles ? LIGNE + 6 : 0) };
   };
   /** Taille du dessin entier. @param {number} echelle pixels par mètre */
   E.tailleFace = function (f, echelle) {
@@ -96,23 +97,32 @@
     ctx.restore();
     if (c.haut) ligneDeCotes(ctx, c.haut, echelle, X(0), Y(f.h) - AIR, false, -14);
     let bas = Y(0) + LIGNE;
-    for (const l of [c.sol, c.elec, [0, f.len]]) if (l) {
+    for (const l of [c.sol, c.elec, c.eau, [0, f.len]]) if (l) {
       ligneDeCotes(ctx, l, echelle, X(0), bas);
       bas += LIGNE;
     }
     if (c.baies) ligneDeCotes(ctx, c.baies, echelle, X(0) - AIR, Y(0), true);
     ligneDeCotes(ctx, [0, f.h], echelle, X(0) - AIR - (c.baies ? LIGNE : 0), Y(0), true);
     if (c.meubles) ligneDeCotes(ctx, c.meubles, echelle, X(f.len) + LIGNE, Y(0), true);
-    // hauteur de chaque prise ou interrupteur, à son axe
+    // hauteur de chaque prise ou arrivée d'eau, à son axe ; le point se voit même derrière un meuble
     ctx.font = police(10, true);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'bottom';
     ctx.lineWidth = 3;
     ctx.lineJoin = 'round';
     ctx.strokeStyle = 'rgba(255,255,255,0.92)';
-    ctx.fillStyle = '#1d4f91';
-    for (const e of f.meubles) if (e.elec) {
-      const t = 'h ' + cm((e.y0 + e.y1) / 2), px = X((e.x0 + e.x1) / 2), py = Y(e.y1) - 2;
+    const poses = [];
+    for (const e of f.meubles.filter((q) => q.reseau).sort((a, b) => a.y1 - b.y1)) {
+      const t = (e.sigle ? e.sigle + ' · ' : '') + (e.auSol ? 'sol' : 'h ' + cm((e.y0 + e.y1) / 2)), px = X((e.x0 + e.x1) / 2), l = ctx.measureText(t).width / 2 + 2;
+      ctx.fillStyle = ENCRES[e.reseau];
+      ctx.beginPath();
+      ctx.arc(px, Y((e.y0 + e.y1) / 2), 2.6, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fill();
+      // deux textes au même endroit : le plus haut monte
+      let py = Y(e.y1) - 3;
+      for (let q; (q = poses.find((p) => Math.abs(p.x - px) < p.l + l && Math.abs(p.y - py) < 12)); ) py = q.y - 12;
+      poses.push({ x: px, y: py, l });
       ctx.strokeText(t, px, py);
       ctx.fillText(t, px, py);
     }

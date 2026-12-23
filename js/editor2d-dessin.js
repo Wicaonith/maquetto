@@ -132,7 +132,7 @@
   function drawFurniture() {
     for (const f of sortedFurniture()) {
       const def = C.get(f.type);
-      if (def && (def.elec || (!def.arch && !visible('meubles')))) continue;
+      if (def && (def.reseau || (!def.arch && !visible('meubles')))) continue;
       ctx.save();
       if (f.elev > 1.2) ctx.globalAlpha = 0.7;
       drawFurn(f, def);
@@ -141,12 +141,11 @@
   }
   // par-dessus les murs et les meubles, sinon une prise derrière un canapé ne se verrait pas
   let symboles = []; // milieux des symboles à l'écran : les cotes et les noms de pièce s'en écartent
-  function drawElec() {
+  function drawReseaux() {
     symboles = [];
-    if (!visible('elec')) return;
     for (const f of M.furniture) {
       const def = C.get(f.type);
-      if (!def || !def.elec) continue;
+      if (!def || !def.reseau || !visible(def.reseau)) continue;
       drawFurn(f, def);
       symboles.push(toS(E.base.centreSymbole(f)));
     }
@@ -297,7 +296,7 @@
     drawWalls();
     drawOpenings();
     if (vignette) return;
-    drawElec();
+    drawReseaux();
     drawDims();
     drawRoomLabels();
     E.base.drawNotes();

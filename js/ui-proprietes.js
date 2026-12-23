@@ -90,7 +90,7 @@
     note('Alt coupe l’aimantation pendant un déplacement.');
 
     sect('Affichage du plan');
-    for (const [texte, k] of [['Cotes', 'showDims'], ['Électricité', 'showElec'], ['Notes', 'showNotes'], ['Chevauchements', 'showClash']]) check(texte, () => st()[k], (v) => {
+    for (const [texte, k] of [['Cotes', 'showDims'], ['Électricité', 'showElec'], ['Plomberie', 'showEau'], ['Notes', 'showNotes'], ['Chevauchements', 'showClash']]) check(texte, () => st()[k], (v) => {
       st()[k] = v;
     });
 

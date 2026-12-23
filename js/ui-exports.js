@@ -50,9 +50,9 @@
       echelle.replaceChildren(...e.map((x) => el('option', { value: x }, '1/' + x + ' (1 m = ' + U.fmt(100 / x, Number.isInteger(100 / x) ? 0 : 1) + ' cm)')));
       note.textContent = e.length ? 'À l’impression, choisissez « Taille réelle » ou 100 %. La règle en bas de page permet de vérifier.' : 'Le plan est trop grand pour ce format, même à 1/200.';
     };
-    // n'imprimer que ce qui sert : un électricien se passe des meubles
+    // n'imprimer que ce qui sert : un électricien ou un plombier se passe des meubles
     const montrer = {}, a = (f) => M.state.levels.some(f), type = (f) => S3D.Catalog.get(f.type) || {};
-    const cases = [['meubles', 'Meubles', a((lv) => lv.furniture.some((f) => !type(f).elec && !type(f).arch))], ['elec', 'Électricité', a((lv) => lv.furniture.some((f) => type(f).elec))], ['notes', 'Notes', a((lv) => lv.notes.length)]]
+    const cases = [['meubles', 'Meubles', a((lv) => lv.furniture.some((f) => !type(f).reseau && !type(f).arch))], ['elec', 'Électricité', a((lv) => lv.furniture.some((f) => type(f).reseau === 'elec'))], ['eau', 'Plomberie', a((lv) => lv.furniture.some((f) => type(f).reseau === 'eau'))], ['notes', 'Notes', a((lv) => lv.notes.length)]]
       .filter(([, , existe]) => existe).map(([k, texte]) => {
         montrer[k] = true;
         return UI.caseACocher(texte, true, (oui) => {

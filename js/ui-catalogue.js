@@ -10,10 +10,10 @@
   const asFurn = (d) => ({ type: d.id, x: 0, y: 0, rot: 0, w: d.w, d: d.d, h: d.h, color: d.c1, color2: d.c2 });
   function icon2d(d) {
     const S = 96, cv = el('canvas', { width: S, height: S }), ctx = cv.getContext('2d'), f = asFurn(d);
-    const k = d.elec ? S * 3 : (S - 20) / Math.max(f.w, f.d);
+    const k = d.reseau ? S * (d.reseau === 'eau' ? 2.4 : 3) : (S - 20) / Math.max(f.w, f.d);
     ctx.translate(S / 2, S / 2);
     ctx.scale(k, k);
-    if (d.elec) ctx.translate(0, -C.centreElec(f, 1 / k).y);
+    if (d.reseau) ctx.translate(0, -C.centrePoint(f, 1 / k).y);
     C.draw2d(ctx, f, 1 / k, d);
     return cv.toDataURL();
   }
@@ -50,7 +50,7 @@
       return;
     }
     img.src = icon2d(d);
-    if (d.elec) return; // son symbole parle mieux qu'une petite plaque blanche
+    if (d.reseau) return; // son symbole parle mieux qu'une petite plaque blanche
     thumbWait.set(img, { img, d, k });
     thumbWatch.observe(img);
   }

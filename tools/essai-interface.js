@@ -403,6 +403,20 @@ const ESSAIS = [
     egal(await lire('(S3D.Model.sel || {}).kind === "furniture"'), false, 'prise masquée');
     await lire('document.getElementById("catEffacer").click()');
   }],
+  ['poser une arrivée d’eau, la voir sous l’évier, la masquer', async () => {
+    await lire(`(() => { S3D.sample(); const M = S3D.Model, f = S3D.Face.pieces()[0].faces[0], d = S3D.Catalog.get('eau_deux'), p = S3D.U.add(f.o, S3D.U.add(S3D.U.mul(f.u, 1.6), S3D.U.mul(f.n, d.d / 2))); Object.assign(M.addFurniture('eau_deux', p.x, p.y), { x: p.x, y: p.y, rot: 0 }); M.commit(); S3D.Editor.fit(); })()`);
+    await sleep(100);
+    const s = await lire('S3D.Editor.base.centreSymbole(S3D.Model.furniture[S3D.Model.furniture.length - 1])');
+    await clic(await ecran(s));
+    egal(await lire('S3D.Model.selFurn().map((f) => f.type)'), ['eau_deux'], 'choisie par son symbole, par-dessus l’évier');
+    await remplir('Hauteur du milieu', '55');
+    egal(await lire('Math.round((S3D.Model.selFurn()[0].elev + 0.03) * 1000)'), 550, 'hauteur');
+    await touche('Escape');
+    await clic(await champ('Plomberie'));
+    await clic(await ecran(s));
+    egal(await lire('S3D.Model.selFurn().some((f) => f.type === "eau_deux")'), false, 'masquée, elle ne se choisit plus');
+    egal(await lire(`(() => { const n = (x) => (new TextDecoder('latin1').decode(S3D.Editor.toPDF([0], 'A4', 50, x)).match(/Type \\/Page /g) || []).length; return [n({}), n({ eau: false })]; })()`), [2, 1], 'page des quantités');
+  }],
   ['aligner des meubles, les ranger dans « Mes groupes » et les reposer', async () => {
     await lire(`(() => { const M = S3D.Model; M.load(M.blank()); const l = [[1, 1], [2, 1.3], [4, 1.1]].map(([x, y]) => M.addFurniture('pouf', x, y)); M.commit(); M.selectFurn(l.map((f) => f.id)); })()`);
     await clic(await bouton('En haut'));

@@ -87,6 +87,7 @@
     { id: 'sdb', name: 'Salle de bain' },
     { id: 'deco', name: 'Déco & luminaires' },
     { id: 'elec', name: 'Électricité' },
+    { id: 'eau', name: 'Plomberie' },
     { id: 'structure', name: 'Formes, escaliers' },
     { id: 'kallax', name: 'IKEA · KALLAX', fold: true },
     { id: 'ik_rang', name: 'IKEA · Rangements', fold: true },

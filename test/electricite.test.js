@@ -5,7 +5,7 @@ const { S3D, M, C, neuf, rectangle, presque } = require('./outils.js');
 const { meuble, dessinable, cadre } = require('./meubles.js');
 
 beforeEach(neuf);
-const ELEC = C.list().filter((d) => d.elec);
+const ELEC = C.list().filter((d) => d.reseau === 'elec');
 
 test('chaque symbole se dessine, et l’objet reste dans ses dimensions', () => {
   assert.ok(ELEC.length > 15);

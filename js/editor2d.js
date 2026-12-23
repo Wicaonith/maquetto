@@ -26,7 +26,7 @@
     calib: null, // points cliqués sur l'image à décalquer : { pts }
     export: false, // pendant un export, seul le plan est dessiné : true pour une image, 'feuille' pour le PDF (sans grille, avec les cotes), 'vignette' pour un aperçu,
     // 'vue' pour comparer deux plans
-    montrer: null, zone: null, // pour une feuille : ce qui se voit ({ meubles, elec, notes, cotes }), et l'espace permis aux notes, en pixels
+    montrer: null, zone: null, // pour une feuille : ce qui se voit ({ meubles, elec, eau, notes, cotes }), et l'espace permis aux notes, en pixels
     noteHits: [], noteDraft: null, // notes affichées, et note qu'on pose : { a, b }
     dimHits: [], dimInput: null, // cotes affichées, et champ de saisie ouvert sur l'une d'elles
   };
@@ -202,8 +202,8 @@
     }
   };
 
-  const REGLAGES = { elec: 'showElec', notes: 'showNotes' };
-  /** Ce qui se voit sur le plan : 'meubles', 'elec' ou 'notes'. */
+  const REGLAGES = { elec: 'showElec', eau: 'showEau', notes: 'showNotes' };
+  /** Ce qui se voit sur le plan : 'meubles', 'elec', 'eau' ou 'notes'. */
   const visible = (quoi) => (etat.montrer ? etat.montrer[quoi] : !REGLAGES[quoi] || M.state.settings[REGLAGES[quoi]]);
 
   // ce que partagent les fichiers editor2d-*.js ; chacun y ajoute ses fonctions

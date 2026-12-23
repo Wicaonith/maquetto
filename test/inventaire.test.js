@@ -34,7 +34,7 @@ test('l’électricité se compte à part, par hauteur, sur les niveaux demandé
   M.addLevel('empty');
   M.addFurniture('elec_prise', 1, 1);
   M.commit();
-  const vu = (n) => I.electricite(n).map((l) => [l.nom, l.hauteur, l.n]);
+  const vu = (n) => I.reseau('elec', n).map((l) => [l.nom, l.hauteur, l.n]);
   assert.deepEqual(vu([0]), [['Prise simple', 30, 2], ['Prise du four', 30, 1], ['Prise simple', 110, 1], ['Interrupteur', 110, 1]]);
   assert.deepEqual(vu([0, 1])[0], ['Prise simple', 30, 3]);
   assert.equal(I.nombre(I.lister()), 1, 'les prises ne sont pas des meubles');

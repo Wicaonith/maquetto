@@ -28,9 +28,9 @@ test('le mur se lit de gauche à droite, depuis la pièce', () => {
   const [frigo, prise] = f.meubles;
   presque(frigo.x0, 0);
   presque(frigo.x1, 0.6);
-  assert.deepEqual([frigo.y0, frigo.y1, frigo.elec], [0, 1.8, false]);
+  assert.deepEqual([frigo.y0, frigo.y1, frigo.reseau], [0, 1.8, null]);
   presque((prise.x0 + prise.x1) / 2, 3);
-  assert.equal(prise.elec, true);
+  assert.equal(prise.reseau, 'elec');
   // le réfrigérateur touche aussi le mur de gauche, pas celui de droite ni celui du bas
   assert.deepEqual([lire(droite).meubles.length, lire(bas).meubles.length], [0, 0]);
   assert.deepEqual([lire(droite).nom, lire(bas).nom], ['Cuisine, mur à droite du plan', 'Cuisine, mur en bas du plan']);
@@ -133,7 +133,7 @@ test('les cotes : en bas ce qui est au sol, en haut le reste, l’électricité 
   M.level.furniture = [];
   M.level.openings = [];
   M.commit();
-  assert.deepEqual(F.cotes(lire(haut)), { sol: null, haut: null, elec: null, baies: null, meubles: null });
+  assert.deepEqual(F.cotes(lire(haut)), { sol: null, haut: null, elec: null, eau: null, baies: null, meubles: null });
 });
 test('deux bords presque au même endroit ne font qu’une cote', () => {
   const [haut] = piece();

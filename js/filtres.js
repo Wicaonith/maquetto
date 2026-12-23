@@ -5,7 +5,7 @@
 
   const PIECES = [
     ['salon', 'Salon'], ['cuisine', 'Cuisine & repas'], ['chambre', 'Chambre'], ['sdb', 'Salle de bain'], ['bureau', 'Bureau'], ['entree', 'Entrée'], ['rangement', 'Rangement'],
-    ['deco', 'Déco & luminaires'], ['enfant', 'Enfant'], ['jardin', 'Jardin & garage'], ['sport', 'Sport'], ['elec', 'Électricité'], ['structure', 'Formes, escaliers'],
+    ['deco', 'Déco & luminaires'], ['enfant', 'Enfant'], ['jardin', 'Jardin & garage'], ['sport', 'Sport'], ['elec', 'Électricité'], ['eau', 'Plomberie'], ['structure', 'Formes, escaliers'],
   ];
   // Pièce d'une rubrique, à défaut d'indice dans le nom du meuble. Rubriques d'enseigne : la fin de l'identifiant (ik_salon, ca_sdb…).
   const RUBRIQUES = { kallax: 'rangement', rang: 'rangement', repas: 'cuisine', retire: 'rangement' };
@@ -47,7 +47,7 @@
       return base && base.cat !== 'structure' ? pieces(base) : PIECES.map((p) => p[0]);
     }
     const r = rubrique(d.cat), nom = sansAccent(d.name), regle = REGLES.find(([motif]) => motif.test(nom));
-    if (!regle || r === 'sport' || r === 'structure' || r === 'elec') return [r];
+    if (!regle || r === 'sport' || r === 'structure' || r === 'elec' || r === 'eau') return [r];
     return SURES.has(d.cat) ? [...new Set([r, ...regle[1]])] : regle[1];
   }
   function enseigne(d) {

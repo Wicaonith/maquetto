@@ -1,5 +1,5 @@
 /* Rubrique Électricité : prises, interrupteurs, points lumineux. Le plan les montre par leur symbole, plus grand que nature pour rester lisible.
-   d.elec marque ces modèles : ils se dessinent par-dessus les murs, se masquent à part et n'ont pas de poignées. */
+   d.reseau marque ces modèles, 'elec' ici et 'eau' dans cat-eau.js : ils se dessinent par-dessus les murs, se masquent à part et n'ont pas de poignées. */
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, C = S3D.Catalog;
@@ -7,9 +7,12 @@
   const ENCRE = '#1d4f91', BLANC = '#f7f6f2';
 
   /** Rayon d'un symbole en mètres ; px : taille d'un pixel. */
-  C.rayonElec = (px) => Math.max(0.09, 9 * px);
-  /** Milieu du symbole dans le repère de l'objet : devant le mur, ou sur place au plafond. */
-  C.centreElec = (f, px) => ({ x: 0, y: C.get(f.type).wall ? -f.d / 2 + C.rayonElec(px) * 1.2 : 0 });
+  C.rayonPoint = (px) => Math.max(0.09, 9 * px);
+  /** Milieu du symbole dans le repère de l'objet : devant le mur (d.recul, en rayons), ou sur place au plafond et au sol. */
+  C.centrePoint = function (f, px) {
+    const d = C.get(f.type);
+    return { x: 0, y: d.wall ? -f.d / 2 + C.rayonPoint(px) * (d.recul || 1.2) : 0 };
+  };
 
   // ---------------------------------------------------------------- symboles : le mur est en haut (y = -d/2), la pièce en bas
   const trait = (ctx, ...pts) => {
@@ -24,8 +27,8 @@
     ctx.fill();
     ctx.stroke();
   };
-  // texte toujours à l'endroit, en pixels d'écran
-  function ecrit(ctx, f, px, s, x, y, taille) {
+  // texte toujours à l'endroit, en pixels d'écran ; halo : bord blanc, pour ce qui n'est pas sur un fond uni
+  function ecrit(ctx, f, px, s, x, y, taille, couleur = ENCRE, halo = true) {
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(-U.rad(f.rot || 0));
@@ -35,11 +38,12 @@
     ctx.textBaseline = 'middle';
     ctx.lineWidth = 3;
     ctx.strokeStyle = 'rgba(255,255,255,0.9)';
-    ctx.strokeText(s, 0, 0);
-    ctx.fillStyle = ENCRE;
+    if (halo) ctx.strokeText(s, 0, 0);
+    ctx.fillStyle = couleur;
     ctx.fillText(s, 0, 0);
     ctx.restore();
   }
+  C.atelier.point = { trait, rond, ecrit };
   const SIGNES = {
     // demi-cercle et trait de terre ; à côté, le nombre de prises ou l'intensité
     prise(ctx, f, px, r, y0, texte) {
@@ -82,8 +86,8 @@
       trait(ctx, [-q, c + q], [q, c - q]);
     },
     sigle(ctx, f, px, r, y0, texte) {
-      rond(ctx, 0, C.centreElec(f, px).y, r, '#fff');
-      ecrit(ctx, f, px, texte, 0, C.centreElec(f, px).y, r * 0.95);
+      rond(ctx, 0, C.centrePoint(f, px).y, r, '#fff');
+      ecrit(ctx, f, px, texte, 0, C.centrePoint(f, px).y, r * 0.95);
     },
     tableau(ctx, f, px, r, y0) {
       const l = Math.max(f.w, 2 * r), h = Math.max(f.d, r);
@@ -103,7 +107,7 @@
     ctx.strokeStyle = ENCRE;
     ctx.lineWidth = 1.5 * px;
     ctx.lineCap = 'round';
-    SIGNES[d.signe[0]](ctx, f, px, C.rayonElec(px), -f.d / 2, d.signe[1]);
+    SIGNES[d.signe[0]](ctx, f, px, C.rayonPoint(px), -f.d / 2, d.signe[1]);
   };
 
   // ---------------------------------------------------------------- 3D
@@ -133,8 +137,8 @@
   };
 
   // hauteur : milieu de la plaque au-dessus du sol, comme sur un plan d'électricien
-  const mural = (id, nom, l, h, milieu, signe, build, plus) => def('elec_' + id, nom, 'elec', l, 0.012, h, Object.assign({ c1: BLANC, labels: ['Plaque'], elev: U.r3(milieu - h / 2), wall: true, elec: true, sym: 'elec', signe, build }, plus));
-  const plafond = (id, nom, l, h, signe, build) => def('elec_' + id, nom, 'elec', l, l, h, { c1: BLANC, labels: ['Boîtier'], elev: 2.5 - h, plafond: true, elec: true, sym: 'elec', signe, build });
+  const mural = (id, nom, l, h, milieu, signe, build, plus) => def('elec_' + id, nom, 'elec', l, 0.012, h, Object.assign({ c1: BLANC, labels: ['Plaque'], elev: U.r3(milieu - h / 2), wall: true, reseau: 'elec', sym: 'elec', signe, build }, plus));
+  const plafond = (id, nom, l, h, signe, build) => def('elec_' + id, nom, 'elec', l, l, h, { c1: BLANC, labels: ['Boîtier'], elev: 2.5 - h, plafond: true, reseau: 'elec', sym: 'elec', signe, build });
 
   mural('prise', 'Prise simple', 0.08, 0.08, 0.3, ['prise'], plaque(1, creux));
   mural('prise2', 'Prise double', 0.15, 0.08, 0.3, ['prise', '2'], plaque(2, creux));
