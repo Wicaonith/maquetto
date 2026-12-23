@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, C = S3D.Catalog;
-  const { def, B, DARK, LIBELLES, casier, CASIERS, canape, meubleVasque, lit, commode, bureauRegle } = C.atelier;
+  const { def, B, DARK, LIBELLES, casier, CASIERS, canape, meubleVasque, lit, commode, bureauRegle, planche } = C.atelier;
 
   // Chaque ligne d'une gamme : nom, l, p, h (en cm), forme, couleur, options de forme, options du modèle.
   const FORMES = {
@@ -50,7 +50,7 @@
     flamp: () => ({ sym: 'lamp', labels: ['Abat-jour', 'Pied'], c2: DARK, build: B.floorlamp }),
     tlamp: () => ({ sym: 'lamp', labels: ['Abat-jour', 'Pied'], c2: DARK, elev: 0.5, build: B.tablelamp }),
     pend: () => ({ sym: 'lamp', elev: 1.7, build: B.pendant }),
-    wshelf: () => ({ sym: 'wall', wall: true, elev: 1.4, build: B.shelfWall }),
+    wshelf: planche,
   };
   function gamme(prefixe, cat, rows) {
     for (const [name, w, d, h, kind, col, p, extra] of rows) {

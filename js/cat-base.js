@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, C = S3D.Catalog;
-  const { def, B, WOOD, DARK, LIBELLES, casier, CASIERS, canape, escalier, tremie, meubleVasque, lit, commode, bureauRegle } = C.atelier;
+  const { def, B, WOOD, DARK, LIBELLES, casier, CASIERS, canape, escalier, tremie, meubleVasque, lit, commode, bureauRegle, planche, cremaillere, ronde, equerreSeule } = C.atelier;
   const cabinet = (p) => (g, o) => B.cabinet(g, o, p), SUR_PIEDS = { legs: 0.12, handle: false, colW: 0.55 }, BUFFET = { legs: 0.14, colW: 0.53, handleAt: 'top' };
 
   const PENTE = {
@@ -30,7 +30,11 @@
   def('bookshelf', 'Bibliothèque', 'salon', 0.8, 0.3, 2.0, Object.assign({ c1: WOOD }, casier(CASIERS.livres, (g, o) => B.shelves(g, o, { books: true }))));
   def('sideboard', 'Buffet', 'salon', 1.6, 0.45, 0.8, Object.assign({ c1: '#ece9e3', c2: WOOD }, casier(CASIERS.portes(BUFFET), cabinet(BUFFET))));
   def('console', 'Console', 'salon', 1.1, 0.32, 0.8, { c1: WOOD, c2: DARK, labels: LIBELLES.table, sym: 'table', build: B.table });
-  def('shelfwall', 'Étagère murale', 'salon', 0.8, 0.22, 0.035, { c1: WOOD, elev: 1.4, wall: true, sym: 'wall', build: B.shelfWall });
+  def('shelfwall', 'Étagère murale', 'salon', 0.8, 0.22, 0.035, Object.assign({ c1: WOOD }, planche()));
+  def('cremaillere', 'Étagère à crémaillère', 'salon', 1.2, 0.3, 1.8, Object.assign({ c1: WOOD }, cremaillere()));
+  def('etagere_ronde', 'Étagère d’angle ronde', 'salon', 0.3, 0.3, 0.025, Object.assign({ c1: WOOD }, ronde()));
+  def('etagere_ronde3', 'Étagère d’angle ronde, 3 tablettes', 'salon', 0.3, 0.3, 0.65, Object.assign({ c1: WOOD }, ronde(), { elev: 1.0 }));
+  def('equerre', 'Équerre d’étagère', 'salon', 0.025, 0.2, 0.18, Object.assign({ c1: DARK }, equerreSeule()));
 
   def('bed160', 'Lit double 160×200', 'chambre', 1.7, 2.1, 1.0, Object.assign({ c1: '#b8c4ca', c2: WOOD }, lit({}, (g, o) => B.bed(g, o), 'bed')));
   def('bed140', 'Lit double 140×190', 'chambre', 1.5, 2.0, 1.0, Object.assign({ c1: '#b8c4ca', c2: WOOD }, lit({}, (g, o) => B.bed(g, o), 'bed')));

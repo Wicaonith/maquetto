@@ -131,14 +131,14 @@
   // modèle déclaré, proposé ou retiré ; C.get cherche aussi parmi les meubles sur mesure
   C.modele = (id) => defs.get(id) || null;
   // formes que Claude peut choisir pour l'import par photo : les modèles courants d'origine et, parmi les plus récents, un exemple de chaque silhouette
-  // utile. Le relais (lib/claude-relais.js) refuse les listes de plus de 150 formes.
+  // utile. Le relais (lib/claude-relais.js) refuse les listes de plus de 150 formes : horsPhoto laisse un modèle de côté.
   const PHOTO = new Set(('canape_panoramique canape_chesterfield meridienne fauteuil_a_oreilles fauteuil_scandinave_en_bois pouf_coffre_carre pouf_poire tables_gigognes table_basse_a_tablette '
     + 'table_basse_en_verre table_basse_ovale bout_de_canape meuble_tv_a_niches etagere_echelle vitrine cheminee poele_a_bois piano_droit lits_superposes_90_190 lit_cabane_90_190 lit_bebe_a_barreaux '
     + 'armoire_coulissante_a_miroir portant_a_vetements coiffeuse miroir_sur_pied bureau_d_angle bureau_a_deux_tiroirs meuble_bas_d_angle colonne_four_et_micro_ondes refrigerateur_americain '
     + 'desserte_a_roulettes vaisselier table_tulipe chaise_a_accoudoirs tabouret_de_bar_a_dossier banc_a_dossier lavabo_sur_colonne baignoire_ilot lampadaire_arc lampadaire_trepied '
     + 'lustre_a_bougies miroir_rond porte_manteau_sur_pied paravent arbre_a_chat').split(' ').map((n) => 'g_' + n));
   const PHOTO_CATS = new Set(['salon', 'chambre', 'cuisine', 'sdb', 'deco', 'structure', 'sport']);
-  C.photoBases = () => C.list().filter((d) => !d.custom && !d.hole && PHOTO_CATS.has(d.cat) && (!d.id.startsWith('g_') || PHOTO.has(d.id)));
+  C.photoBases = () => C.list().filter((d) => !d.custom && !d.hole && !d.horsPhoto && PHOTO_CATS.has(d.cat) && (!d.id.startsWith('g_') || PHOTO.has(d.id)));
   C.basics = () => C.list().filter((d) => d.basic);
   // noms des couleurs réglables d'un meuble ; la seconde peut dépendre de ses réglages
   C.couleurs = (f, d) => {
