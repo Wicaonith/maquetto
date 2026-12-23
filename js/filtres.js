@@ -14,6 +14,7 @@
     [/jardin|balcon|applaro|lacko|naterial|garage|etabli|armoire (haute|basse) resine/, ['jardin']],
     [/plante|litiere|arbre a chat/, ['deco']],
     [/muret|mur avance/, ['structure']],
+    [/tableau (blanc|en liege)/, ['bureau']],
     [/chevet|bout de lit/, ['chambre']],
     [/toilette|salle de bain|vilto/, ['sdb']],
     [/table enfant|chaise enfant|smastad|trofast/, ['enfant']],

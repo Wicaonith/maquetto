@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, T = window.THREE;
-  const { gamme, FORMES, SYM, B, mat, box, cyl, tube, body, ln, couche, boule, lumiere, decale, miroir, cale, forme, TEINTES } = S3D.Catalog.atelier;
+  const { gamme, FORMES, SYM, B, mat, box, cyl, tube, body, ln, couche, boule, lumiere, decale, miroir, cale, forme, seeded, listeDeChoix, reglable, TEINTES } = S3D.Catalog.atelier;
   const { BLANC, CHENE, CHENE_FONCE, NOYER, NOIR, BEIGE, TAUPE, SAUGE, CERAMIQUE, DORE } = TEINTES;
   const cotes = [-1, 1], TERRE = '#b8623c', FEUILLE = '#4f7d4a', tour = Math.PI * 2;
   const bois = (c) => mat(c, 0.6), tissu = (c, k) => mat(k ? U.shade(c, k) : c, 0.95), metal = (c) => mat(c, 0.4, 0.5), double = (c, r) => mat(c, r == null ? 0.8 : r, 0, { side: T.DoubleSide });
@@ -345,6 +345,61 @@
     tube(g, [0, h / 2, z * 0.94], [-r * 0.42, h / 2 + r * 0.25, z * 0.94], 0.006, n);
     tube(g, [0, h / 2, z * 0.94], [r * 0.38, h / 2 + r * 0.6, z * 0.94], 0.004, n);
   };
+  // ---- tableaux où l'on écrit et où l'on punaise
+  // panneau entouré d'un cadre ; rend l'épaisseur du cadre, et l'avant du panneau
+  function panneau(g, o, p, m) {
+    const { w, h } = o, e = Math.min(0.02, w / 6, h / 6), z = -o.d / 2, c = mat(o.c2, 0.4, 0.3);
+    box(g, w - e, h - e, p * 0.6, 0, e / 2, z + p * 0.3, m);
+    for (const y of [0, h - e]) box(g, w, e, p, 0, y, z + p / 2, c);
+    for (const s of cotes) box(g, e, h - 2 * e, p, (s * (w - e)) / 2, e, z + p / 2, c);
+    return { e, z: z + p * 0.6 };
+  }
+  const FEUTRES = ['#1f2023', '#2458b8', '#c4342b', '#2f8f4e'], POSTITS = ['#f7e27a', '#f5b8c4', '#a9d8f0', '#bfe3a8', '#fdfdfb'];
+  const tableauBlanc = (g, o, q) => {
+    const { w, h, d } = o, { e, z } = panneau(g, o, d * 0.35, mat(o.c1, 0.12)), l = Math.min(0.4, w * 0.6), hasard = seeded(3), trait = (x, y, lt, ht, c) => box(g, lt, ht, 0.001, x, y, z, mat(c, 0.7));
+    // rebord, avec ses feutres et sa brosse
+    box(g, l, Math.min(0.012, h / 8), d * 0.65, 0, 0, d * 0.175, mat(o.c2, 0.4, 0.3));
+    if (l > 0.2) {
+      FEUTRES.forEach((c, i) => {
+        const f = cyl(g, 0.007, 0.007, 0.11, 0, 0, 0, mat(c, 0.5), 12);
+        f.rotation.z = Math.PI / 2;
+        f.position.set(-l / 2 + 0.075, 0.019 + (i > 1 ? 0.013 : 0), d * (i % 2 ? 0.1 : 0.32));
+      });
+      box(g, 0.1, 0.03, d * 0.45, l / 2 - 0.07, 0.012, d * 0.2, mat('#3c3f44', 0.8), 0.004);
+    }
+    // des lignes alignées à gauche, sous un titre
+    if (q.contenu === 'ecrit') for (let y = h - 0.14, i = 0; y > 0.15; y -= 0.075, i++) {
+      const long = w * 0.84 * (0.35 + hasard() * 0.6);
+      trait(-w * 0.42 + long / 2, y, long, i ? 0.006 : 0.012, FEUTRES[i ? i % 2 : 2]);
+    }
+    if (q.contenu === 'planning') {
+      const L = w - 2 * e - 0.04, bas = 0.09, H = h - bas - e - 0.03, n = Math.max(1, Math.round(H / 0.13));
+      if (H > 0.05) {
+        for (let i = 0; i <= 7; i++) trait(-L / 2 + (i * L) / 7, bas, 0.003, H, FEUTRES[0]);
+        for (let i = 0; i <= n; i++) trait(0, bas + (i * H) / n, L, 0.003, FEUTRES[0]);
+        for (let i = 0; i < n * 2; i++) trait(-L / 2 + ((Math.floor(hasard() * 7) + 0.5) * L) / 7, bas + ((Math.floor(hasard() * n) + 0.35) * H) / n, L / 11, 0.018, FEUTRES[1 + Math.floor(hasard() * 3)]);
+      }
+    }
+  };
+  const tableauLiege = (g, o, q) => {
+    const { w, h, d } = o, { e, z } = panneau(g, o, d, mat(o.c1, 0.95)), hasard = seeded(9), L = w - 2 * e, H = h - 2 * e;
+    // grains du liège
+    for (let i = 0; i < 70; i++) box(g, 0.006, 0.004, 0.0006, (hasard() - 0.5) * L * 0.96, e + hasard() * H * 0.96, z, mat(U.shade(o.c1, i % 2 ? -0.18 : 0.15), 0.95));
+    if (q.contenu === 'vide') return;
+    // un papier par case, un peu de travers
+    const nx = Math.max(1, Math.floor(L / 0.17)), ny = Math.max(1, Math.floor(H / 0.19));
+    for (let i = 0; i < nx * ny; i++) {
+      if (hasard() < 0.25) continue;
+      const grand = hasard() < 0.3, lp = Math.min(grand ? 0.11 : 0.076, (L / nx) * 0.7), hp = Math.min(grand ? 0.15 : 0.076, (H / ny) * 0.7), x = -L / 2 + ((i % nx) + 0.5) * (L / nx), y = e + (Math.floor(i / nx) + 0.5) * (H / ny);
+      const papier = new T.Mesh(new T.BoxGeometry(lp, hp, 0.001), mat(grand ? POSTITS[4] : POSTITS[Math.floor(hasard() * 4)], 0.9));
+      papier.position.set(x, y, z + 0.0015);
+      papier.rotation.z = (hasard() - 0.5) * 0.16;
+      g.add(papier);
+      boule(g, 0.01, 0.01, 0.008, x, y + hp * 0.4, z + 0.003, mat(FEUTRES[1 + Math.floor(hasard() * 3)], 0.4));
+    }
+  };
+  const tableau = (labels, contenus, depart, dessin, c2) => () => Object.assign(reglable([listeDeChoix({})('contenu', 'Dessus', contenus, depart)], null, dessin), { sym: 'wall', labels, wall: true, elev: 1, c2 });
+
   // composition de cadres : positions et tailles en fraction de l'ensemble
   const cadres = (g, o, p) => {
     const { w, d, h } = o, t = [o.c1, '#c98f6a', '#e3ddd0', '#5a6b61', '#d9b98a', '#33363b'];
@@ -575,6 +630,8 @@
     soleil: forme('wall', ['Métal'], soleil, mural(1.3)),
     horloge: forme('wall', ['Cadran', 'Cadre'], horloge, mural(1.6, '#26282b')),
     cadres: forme('wall', ['Œuvres', 'Cadres'], cadres, mural(1.2, '#2b2d30')),
+    tableauBlanc: tableau(['Surface', 'Cadre'], [['vide', 'Rien'], ['ecrit', 'Des notes au feutre'], ['planning', 'Un planning']], 'vide', tableauBlanc, '#b9bdc2'),
+    tableauLiege: tableau(['Liège', 'Cadre'], [['vide', 'Rien'], ['notes', 'Des papiers punaisés']], 'notes', tableauLiege, CHENE),
     macrame: forme('wall', ['Corde', 'Bâton'], macrame, mural(1.1, CHENE_FONCE)),
     store: forme('wall', ['Store'], store, mural(1.0)),
     voilage: forme('wall', ['Voile', 'Tringle'], voilage, mural(0.03, '#8b8f93')),
@@ -628,6 +685,7 @@
     ['Monstera', 85, 85, 120, 'grandesFeuilles', '#3f7446', { n: 10, l: 0.72, large: 0.9 }], ['Ficus lyrata', 65, 65, 165, 'grandesFeuilles', '#4d7f42', { n: 20, l: 0.95, large: 0.72 }], ["Palmier d'intérieur", 100, 100, 175, 'palmier', '#5b8a4c'], ['Sansevieria', 26, 26, 75, 'lames', '#4c7a4e'], ['Cactus', 32, 32, 85, 'cactus', '#5a8a55'], ['Olivier en pot', 75, 75, 170, 'arbre', '#8a9c78'], ['Buis en boule', 42, 42, 80, 'arbre', '#4a7040', { rond: true }],
     ['Plante suspendue', 40, 40, 100, 'retombante', '#5f9250', { suspendue: true }, { elev: 1.5 }], ["Plante retombante d'étagère", 32, 32, 60, 'retombante', '#5f9250', null, { elev: 1.2 }], ['Bouquet de fleurs', 32, 32, 42, 'bouquet', '#d8707f'], ['Herbes de pampa', 50, 50, 120, 'herbes', '#d9c7a4'], ['Trio de vases', 42, 22, 32, 'vases', TERRE, { trio: true }, { c2: '#e3ddd0' }], ['Grand vase', 30, 30, 55, 'vases', SAUGE, null, { elev: 0 }], ['Sapin de Noël', 110, 110, 185, 'sapin', '#2f5b3a'],
     ['Miroir rond', 70, 4, 70, 'miroirRond', NOIR], ['Grand miroir en pied', 70, 4, 170, 'mirror', '#e6eef2', null, { elev: 0.05, c2: CHENE }], ['Miroir soleil', 80, 4, 80, 'soleil', DORE], ['Horloge murale', 45, 5, 45, 'horloge', '#f4f2ec'], ['Mur de cadres', 160, 3, 100, 'cadres', '#486d8a'], ['Trois affiches', 165, 3, 70, 'cadres', '#8fa08a', { trio: true }], ['Tenture en macramé', 70, 4, 100, 'macrame', '#ece3cf'], ['Étagères cubes murales', 110, 20, 60, 'etagereCubes', CHENE], ['Étagère murale à cadre', 60, 20, 70, 'etagereCadre', CHENE],
+    ['Tableau blanc Veleda horizontal', 120, 6, 90, 'tableauBlanc', '#fbfcfc'], ['Tableau blanc Veleda vertical', 60, 6, 90, 'tableauBlanc', '#fbfcfc'], ['Tableau en liège horizontal', 90, 2, 60, 'tableauLiege', '#c69a63'], ['Tableau en liège vertical', 60, 2, 90, 'tableauLiege', '#c69a63'],
     ['Tapis berbère', 200, 290, 1.5, 'tapisMotif', '#efe9db', { motif: 'losanges' }, { c2: '#3a3632' }], ["Tapis d'Orient", 170, 240, 1.2, 'tapisMotif', '#8c2f2b', { motif: 'orient' }, { c2: '#27374f' }], ['Tapis à rayures', 140, 200, 1.2, 'tapisMotif', '#e6dfd0', { motif: 'rayures' }, { c2: '#6f8791' }], ['Tapis de couloir', 80, 250, 1.2, 'tapisMotif', '#7d8a86', { motif: 'orient' }, { c2: '#3e4a48' }],
     ['Voilage', 140, 9, 245, 'voilage', '#ffffff'], ['Paire de rideaux', 220, 12, 245, 'doubleRideau', SAUGE], ['Store enrouleur', 120, 6, 150, 'store', '#e3ddd0'], ['Store vénitien', 120, 6, 150, 'store', '#c9a271', { lames: true }], ['Paravent', 160, 32, 170, 'paravent', CHENE_FONCE, null, { c2: '#f0ebdf' }],
     ['Coussin', 45, 18, 45, 'coussins', '#c98f6a'], ['Trio de coussins', 100, 28, 45, 'coussins', SAUGE, { n: 3 }, { c2: '#e3ddd0' }], ['Pile de livres', 26, 19, 14, 'livres', '#a8442f'], ['Panier à plaid', 45, 45, 42, 'panierPlaid', '#c4a578'], ['Globe terrestre', 30, 30, 42, 'globeTerre', '#5f8ea3'], ['Sculpture', 26, 10, 38, 'sculpture', '#e9e4d8'],
