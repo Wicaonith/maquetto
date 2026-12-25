@@ -87,7 +87,7 @@
         ctx.lineWidth = 0.8;
         segments([m, y + LIGNE / 2, d, y + LIGNE / 2]);
         y += LIGNE;
-        const def = C.get(l.type), g = { type: l.type, w: def.w, d: def.d, h: def.h, rot: 0, color: def.c1, ...(def.tuyau && { w: 0.14, opt: { trace: 'droit' } }) }, k = 100;
+        const def = C.get(l.type), g = { type: l.type, w: Math.min(def.w, 0.2), d: def.d, h: def.h, rot: 0, color: def.c1, ...(def.tuyau && { w: 0.14, opt: { trace: 'droit' } }) }, k = 100;
         ctx.save();
         ctx.translate(col.symbole, y);
         ctx.scale(k, k);

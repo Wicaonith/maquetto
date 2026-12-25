@@ -56,6 +56,15 @@
       trait(ctx, [-0.39 * r, -0.39 * r], [0.39 * r, 0.39 * r]);
       trait(ctx, [-0.39 * r, 0.39 * r], [0.39 * r, -0.39 * r]);
     },
+    // carré à sa taille s'il est plus grand que le symbole
+    regard(ctx, f, px, r) {
+      const c = Math.max(r, f.w / 2);
+      ctx.strokeStyle = USEE;
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(-c, -c, 2 * c, 2 * c);
+      ctx.strokeRect(-c, -c, 2 * c, 2 * c);
+      ecrit(ctx, f, px, 'R', 0, 0, r * 1.1, USEE, false);
+    },
     boitier(ctx, f, px, r, y0, lettres) {
       ctx.strokeStyle = FROID;
       ctx.fillStyle = '#fff';
@@ -104,6 +113,11 @@
     box(g, o.w, o.h * 0.7, o.d, 0, 0, 0, mat('#c3c7cc', 0.3, 0.8), 0.002);
     for (const k of [-1, 0, 1]) box(g, o.w * 0.7, o.h * 0.3, 0.012, 0, o.h * 0.7, k * o.d * 0.25, mat('#4b4f55', 0.6));
   };
+  const couvercle = (g, o) => {
+    box(g, o.w, o.h * 0.6, o.d, 0, 0, 0, mat('#a9a8a3', 0.95), 0.002);
+    box(g, o.w * 0.86, o.h * 0.4, o.d * 0.86, 0, o.h * 0.6, 0, mat('#8f8e89', 0.95), 0.002);
+    for (const k of [-1, 1]) cyl(g, 0.012, 0.012, 0.001, k * o.w * 0.3, o.h - 0.001, 0, mat('#33373b', 0.9), 16);
+  };
   const compteur = (g, o) => {
     sortie(g, o.h / 2, o.d, 0, o.h / 2, -o.d / 2, mat(FROID, 0.4));
     box(g, o.w, 0.026, 0.026, 0, o.h / 2 - 0.013, -o.d / 4, mat(LAITON, 0.35, 0.8), 0.005);
@@ -117,7 +131,7 @@
   };
 
   // sigles de la vue de face
-  const SIGLES = { deux: 'EC+EF', douche: 'EC+EF', froide: 'EF', chaude: 'EC', wc: 'EF', machine: 'EF', evac32: 'Ø 32', evac40: 'Ø 40', evac100: 'Ø 100', sol40: 'Ø 40', sol100: 'Ø 100', siphon: 'siphon', arret: 'arrêt', compteur: 'compteur', nourrice: 'nourrice', gaz: 'gaz', gaz_arret: 'arrêt gaz' };
+  const SIGLES = { deux: 'EC+EF', douche: 'EC+EF', froide: 'EF', chaude: 'EC', wc: 'EF', machine: 'EF', evac32: 'Ø 32', evac40: 'Ø 40', evac100: 'Ø 100', sol40: 'Ø 40', sol100: 'Ø 100', siphon: 'siphon', regard: 'regard', arret: 'arrêt', compteur: 'compteur', nourrice: 'nourrice', gaz: 'gaz', gaz_arret: 'arrêt gaz' };
   const eau = (id, nom, l, p, h, signe, build, plus) => def('eau_' + id, nom, 'eau', l, p, h, Object.assign({ c1: '#e8e6e0', labels: [], reseau: 'eau', sym: 'eau', sigle: SIGLES[id], signe, build }, plus));
   // milieu : hauteur du centre au-dessus du sol
   const mural = (id, nom, l, p, h, milieu, signe, build) => eau(id, nom, l, p, h, signe, build, { elev: U.r3(milieu - h / 2), wall: true, recul: signe[0] === 'evacuation' ? 3.4 : 1.3 });
@@ -135,6 +149,7 @@
   auSol('sol40', 'Évacuation 40 mm au sol (douche, bain)', 0.04, 0.05, ['evacuation', '40'], manchonSol);
   auSol('sol100', 'Évacuation de WC 100 mm, au sol', 0.1, 0.05, ['evacuation', '100'], manchonSol);
   auSol('siphon', 'Siphon de sol', 0.15, 0.01, ['siphon'], grille);
+  auSol('regard', 'Regard d’évacuation', 0.4, 0.02, ['regard'], couvercle);
   mural('arret', 'Robinet d’arrêt', 0.06, 0.06, 0.06, 0.6, ['vanne', FROID], robinet(FROID));
   mural('compteur', 'Compteur d’eau', 0.19, 0.1, 0.1, 0.5, ['boitier', 'CPT'], compteur);
   mural('nourrice', 'Nourrice (collecteur)', 0.35, 0.09, 0.2, 0.5, ['boitier', 'N'], nourrice);

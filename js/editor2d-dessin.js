@@ -132,7 +132,7 @@
   function drawFurniture() {
     for (const f of sortedFurniture()) {
       const def = C.get(f.type);
-      if (def && (def.reseau || (!def.arch && !visible(def.tuyau || 'meubles')))) continue;
+      if (def && (def.reseau || def.enterre || (!def.arch && !visible(def.tuyau || 'meubles')))) continue;
       ctx.save();
       if (f.elev > 1.2) ctx.globalAlpha = 0.7;
       drawFurn(f, def);
@@ -143,6 +143,10 @@
   let symboles = []; // milieux des symboles à l'écran : les cotes et les noms de pièce s'en écartent
   function drawReseaux() {
     symboles = [];
+    for (const f of M.furniture) {
+      const def = C.get(f.type);
+      if (def && def.enterre && visible(def.tuyau)) drawFurn(f, def);
+    }
     for (const f of M.furniture) {
       const def = C.get(f.type);
       if (!def || !def.reseau || !visible(def.reseau)) continue;

@@ -27,7 +27,7 @@
     const meubles = [], pentes = [];
     for (const f of lv.furniture) {
       const def = C.get(f.type);
-      if (!def || def.hole || def.flat || def.toiture) continue;
+      if (!def || def.hole || def.flat || def.toiture || def.enterre) continue;
       const coins = M.furnCorners(f), xs = coins.map(le), es = coins.map((p) => U.dot(U.sub(p, o), n)), a = Math.min(...xs), b = Math.max(...xs);
       if (def.dessous) pentes.push({ f, def });
       else if (Math.min(...es) <= PRES && Math.max(...es) > 0.005 && Math.min(b, len) - Math.max(a, 0) > 0.02) meubles.push({ f, reseau: def.reseau || null, tuyau: def.tuyau || null, auSol: !!def.auSol, sigle: def.sigle || '', x0: a, x1: b, y0: f.elev || 0, y1: (f.elev || 0) + f.h });

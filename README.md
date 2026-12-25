@@ -26,6 +26,7 @@ Le programme n'est pas signé : Windows et macOS demandent une confirmation au p
 - Prises, interrupteurs, lampes et tableau électrique, avec leur symbole sur le plan.
 - Arrivées d'eau, évacuations et gaz, de la même façon.
 - Tuyaux d'eau et de gaz, évacuations, gaines de ventilation, conduits et goulottes, droits ou coudés, au diamètre voulu. Le PDF en donne la longueur.
+- Évacuations enterrées et regards : en pointillés sur le plan, avec le sens de l'écoulement, la pente et la profondeur.
 - Notes sur le plan, avec une flèche au besoin.
 - Vue 3D de l'extérieur ou visite à pied. Les murs arrêtent et les escaliers se montent.
 - Le vrai soleil dans la 3D, selon la ville, le jour et l'heure, et les heures où chaque pièce en a.

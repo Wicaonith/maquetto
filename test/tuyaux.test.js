@@ -5,7 +5,7 @@ const { S3D, M, C, neuf, rectangle, presque } = require('./outils.js');
 const { meuble, cadre, dessinable, reglage, valeurs, MINUSCULE, garde } = require('./meubles.js');
 
 beforeEach(neuf);
-const TUYAUX = C.list().filter((d) => d.tuyau);
+const TUYAUX = C.list().filter((d) => d.tuyau && !d.enterre), ENTERRES = C.list().filter((d) => d.enterre);
 const taille = (f) => [f.w, f.d, f.h];
 
 test('chaque tuyau se construit dans tous ses tracés, sans sortir de sa boîte', () => {
@@ -74,4 +74,34 @@ test('ajuster l’échelle du plan allonge aussi les tuyaux', () => {
   M.rescale(2);
   presque(f.w, 2);
   assert.ok(cadre(f).max.x < 1.01);
+});
+
+test('une évacuation enterrée descend avec sa pente, dans tous ses tracés', () => {
+  assert.equal(ENTERRES.length, 3);
+  for (const d of ENTERRES) for (const trace of valeurs(d.id, 'trace')) for (const sens of ['droite', 'gauche']) {
+    const f = meuble(d.id, { trace, sens, prof: 0.5, pente: 2 }, { rot: 0, x: 0, y: 0 });
+    reglage(d.id, 'trace').effet(f, trace, 'droit');
+    const b = dessinable(f), fin = reglage(d.id, 'Profondeur à l’arrivée').get(C.opt(f), f) / 100, r = C.opt(f).diam / 2000;
+    assert.ok(fin > 0.53 && Math.abs(b.min.y + fin + r) < 0.02, d.id + ' ' + trace + ' : ' + b.min.y);
+    assert.ok(Math.abs(b.max.y + 0.5 - r) < 0.02, d.id + ' ' + trace + ' : ' + b.max.y);
+    dessinable({ ...f, ...MINUSCULE });
+  }
+});
+test('choisir la profondeur à l’arrivée règle la pente, jamais à l’envers', () => {
+  const f = meuble('enterre_usees', undefined, { w: 5 }), p = reglage('enterre_usees', 'Profondeur à l’arrivée'), q = () => C.opt(f);
+  assert.equal(p.get(q(), f), 70);
+  f.opt = p.set(q(), 85, f);
+  assert.deepEqual([q().pente, p.get(q(), f)], [5, 85]);
+  assert.deepEqual(p.set(q(), 20, f), { pente: 0 });
+});
+test('un tuyau enterré ne se voit pas de face, et se compte en mètres', () => {
+  const [haut] = rectangle(4.2, 3.2, -0.1, -0.1);
+  M.addFurniture('enterre_pluie', 2, 0.01);
+  M.commit();
+  assert.deepEqual(['L', 'R'].flatMap((s) => S3D.Face.lire(haut.id, s).meubles), []);
+  assert.deepEqual(S3D.Inventaire.reseau('eau', [0]).map((l) => [l.nom, Math.round(l.long * 100)]), [['Évacuation enterrée, eaux de pluie, 100 mm', 200]]);
+});
+test('un clic loin du tuyau, dans l’angle d’un coude, passe au travers', () => {
+  const f = meuble('enterre_usees', { trace: 'angle' }, { w: 2, d: 2 }), { creux } = C.get('enterre_usees');
+  assert.ok(creux(f, -0.5, 0.5) && !creux(f, -0.5, -0.95) && !creux(f, 0.95, 0.5));
 });

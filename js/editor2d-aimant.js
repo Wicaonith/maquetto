@@ -115,6 +115,11 @@
       const d = C.get(f.type);
       if (d && d.reseau && visible(d.reseau) && U.dist(p, centreSymbole(f)) <= C.rayonPoint(1 / view.scale) * 1.3) return { kind: 'furniture', id: f.id };
     }
+    // un tuyau enterré passe sous tout, mais se dessine par-dessus
+    for (const f of M.furniture) if (C.get(f.type)?.enterre && visible('eau')) {
+      const l = U.rot(U.sub(p, f), -U.rad(f.rot));
+      if (!C.get(f.type).creux(f, l.x, l.y)) return { kind: 'furniture', id: f.id };
+    }
     for (const o of M.openings) {
       const w = M.wallById(o.wall), j = w && joints.get(w.id);
       if (!j) continue;
@@ -128,7 +133,7 @@
     const fs = sortedFurniture().reverse();
     for (const f of fs) {
       const fd = C.get(f.type);
-      if (fd && (fd.reseau || (fd.tuyau && !visible(fd.tuyau)))) continue;
+      if (fd && (fd.reseau || fd.enterre || (fd.tuyau && !visible(fd.tuyau)))) continue;
       const l = U.rot(U.sub(p, f), -U.rad(f.rot));
       if (fd && fd.edgeHit && Math.abs(l.x) < f.w / 2 - tol && Math.abs(l.y) < f.d / 2 - tol) continue; // sous-pente : on l'attrape par son bord, pour laisser cliquer ce qui est dessous
       if (fd && fd.creux && fd.creux(f, l.x, l.y, fd)) continue;

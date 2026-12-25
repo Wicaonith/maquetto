@@ -60,6 +60,7 @@
       if (v) F().lock = true;
       else delete F().lock;
     });
+    if (def.enterre) return note('Sous le sol. La profondeur et la pente se règlent plus bas.');
     num('Hauteur de pose', () => cm(F().elev || 0), (v) => {
       F().elev = v / 100;
     }, { min: 0, max: 1000 });
@@ -163,7 +164,7 @@
     };
     const garder = (v) => ecrire({ [p.k]: v }), bornes = { min: p.min, max: p.max };
     // réglage calculé (un angle, par exemple) : il lit et modifie d'autres réglages du meuble
-    if (p.get) return num(p.label, () => p.get(C.opt(F(), def), F()), (v) => ecrire(p.set(C.opt(F(), def), v)), { unit: p.unit, ...bornes });
+    if (p.get) return num(p.label, () => p.get(C.opt(F(), def), F()), (v) => ecrire(p.set(C.opt(F(), def), v, F())), { unit: p.unit, ...bornes });
     if (p.type === 'interieur') return interieur(F, def, p);
     if (p.type === 'choix') return select(p.label, p.options, () => C.opt(F(), def)[p.k], (v) => {
       const avant = C.opt(F(), def)[p.k];
