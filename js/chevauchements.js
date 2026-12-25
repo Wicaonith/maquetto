@@ -5,7 +5,7 @@
   const S3D = window.S3D, U = S3D.U, M = S3D.Model, C = S3D.Catalog, T = window.THREE;
   const Ch = (S3D.Chevauchements = {});
   // tapis, escaliers, trémies et formes de construction ne comptent pas ; un meuble sur mesure fait d'un bloc, si
-  const compte = (d) => d && !d.hole && !d.flat && !d.reseau && (!d.arch || (d.custom && !d.fitLevel));
+  const compte = (d) => d && !d.hole && !d.flat && !d.reseau && !d.tuyau && (!d.arch || (d.custom && !d.fitLevel));
   // en mètres. TOLERANCE : ce que l'on accepte entre deux meubles entiers ; CONTACT : entre deux de leurs pièces
   const TOLERANCE = 0.03, CONTACT = 0.01, CACHE_MAX = 400;
 

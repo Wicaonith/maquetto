@@ -132,7 +132,7 @@
   function drawFurniture() {
     for (const f of sortedFurniture()) {
       const def = C.get(f.type);
-      if (def && (def.reseau || (!def.arch && !visible('meubles')))) continue;
+      if (def && (def.reseau || (!def.arch && !visible(def.tuyau || 'meubles')))) continue;
       ctx.save();
       if (f.elev > 1.2) ctx.globalAlpha = 0.7;
       drawFurn(f, def);

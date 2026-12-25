@@ -13,7 +13,7 @@
     const rooms = M.derivedOf(i).rooms, groupes = new Map(rooms.map((r) => [r, new Map()]).concat([[null, new Map()]]));
     for (const f of lv.furniture) {
       const def = C.get(f.type);
-      if (!def || def.hole || def.reseau || (def.arch && !def.custom)) continue;
+      if (!def || def.hole || def.reseau || def.tuyau || (def.arch && !def.custom)) continue;
       const lignes = groupes.get(rooms.find((r) => M.inRoom(f, r)) || null), nom = f.name || def.name, k = [nom, f.w, f.d, f.h].map((v) => (v.toFixed ? v.toFixed(3) : v)).join('|');
       if (!lignes.has(k)) lignes.set(k, { nom, w: f.w, d: f.d, h: f.h, n: 0 });
       lignes.get(k).n++;
@@ -28,16 +28,20 @@
 
   /**
    * Prises, lampes, arrivées d'eau… des niveaux donnés, dans l'ordre du catalogue.
-   * @param {string} quoi 'elec' ou 'eau' @param {number[]} niveaux @returns {{type: string, nom: string, hauteur: number, n: number}[]} hauteur du milieu au-dessus du sol, en cm
+   * @param {string} quoi 'elec' ou 'eau' @param {number[]} niveaux @returns {{type: string, nom: string, hauteur: number, n: number, long: ?number}[]} hauteur du milieu au-dessus du sol, en cm ;
+   *   long : mètres de tuyau, tous morceaux du même diamètre ensemble, sans hauteur
    */
   I.reseau = function (quoi, niveaux) {
     const lignes = new Map(), ordre = C.list().map((d) => d.id);
     for (const f of niveaux.flatMap((i) => M.state.levels[i].furniture)) {
       const def = C.get(f.type);
-      if (!def || def.reseau !== quoi) continue;
-      const l = { type: f.type, nom: f.name || def.name, hauteur: Math.round((f.elev + f.h / 2) * 100), n: 0 }, k = [l.type, l.nom, l.hauteur].join('|');
+      if (!def || (def.reseau !== quoi && def.tuyau !== quoi)) continue;
+      const nom = f.name || def.name, l = { type: f.type, nom, hauteur: Math.round((f.elev + f.h / 2) * 100), n: 0 };
+      if (def.tuyau) Object.assign(l, { nom: nom + ', ' + C.opt(f, def).diam + ' mm', hauteur: 0, long: 0 });
+      const k = [l.type, l.nom, l.hauteur].join('|');
       if (!lignes.has(k)) lignes.set(k, l);
       lignes.get(k).n++;
+      if (def.tuyau) lignes.get(k).long += def.longueur(f);
     }
     return [...lignes.values()].sort((a, b) => ordre.indexOf(a.type) - ordre.indexOf(b.type) || a.hauteur - b.hauteur);
   };

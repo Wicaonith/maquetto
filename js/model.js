@@ -820,7 +820,7 @@
         const d = C.get(f.type);
         f.x = U.r3(f.x * k);
         f.y = U.r3(f.y * k);
-        if (d && d.arch) {
+        if (d && (d.arch || d.tuyau)) {
           f.w = U.r3(f.w * k);
           f.d = U.r3(f.d * k);
         }

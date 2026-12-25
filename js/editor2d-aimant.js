@@ -127,8 +127,9 @@
     }
     const fs = sortedFurniture().reverse();
     for (const f of fs) {
-      if ((C.get(f.type) || {}).reseau) continue;
-      const l = U.rot(U.sub(p, f), -U.rad(f.rot)), fd = C.get(f.type);
+      const fd = C.get(f.type);
+      if (fd && (fd.reseau || (fd.tuyau && !visible(fd.tuyau)))) continue;
+      const l = U.rot(U.sub(p, f), -U.rad(f.rot));
       if (fd && fd.edgeHit && Math.abs(l.x) < f.w / 2 - tol && Math.abs(l.y) < f.d / 2 - tol) continue; // sous-pente : on l'attrape par son bord, pour laisser cliquer ce qui est dessous
       if (fd && fd.creux && fd.creux(f, l.x, l.y, fd)) continue;
       if (Math.abs(l.x) <= f.w / 2 + tol * 0.6 && Math.abs(l.y) <= f.d / 2 + tol * 0.6) return { kind: 'furniture', id: f.id };

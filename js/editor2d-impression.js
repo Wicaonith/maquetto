@@ -87,16 +87,16 @@
         ctx.lineWidth = 0.8;
         segments([m, y + LIGNE / 2, d, y + LIGNE / 2]);
         y += LIGNE;
-        const def = C.get(l.type), g = { type: l.type, w: def.w, d: def.d, h: def.h, rot: 0, color: def.c1 }, k = 100;
+        const def = C.get(l.type), g = { type: l.type, w: def.w, d: def.d, h: def.h, rot: 0, color: def.c1, ...(def.tuyau && { w: 0.14, opt: { trace: 'droit' } }) }, k = 100;
         ctx.save();
         ctx.translate(col.symbole, y);
         ctx.scale(k, k);
-        ctx.translate(0, -C.centrePoint(g, 1 / k).y);
+        if (def.reseau) ctx.translate(0, -C.centrePoint(g, 1 / k).y);
         C.draw2d(ctx, g, 1 / k, def);
         ctx.restore();
         ecrit(l.nom, col.nom, y, 12, 'left');
-        ecrit(def.plafond ? 'Plafond' : def.auSol ? 'Sol' : l.hauteur + ' cm', col.hauteur, y, 12, 'right');
-        ecrit(String(l.n), col.n, y, 12, 'right', true);
+        if (!def.tuyau) ecrit(def.plafond ? 'Plafond' : def.auSol ? 'Sol' : l.hauteur + ' cm', col.hauteur, y, 12, 'right');
+        ecrit(def.tuyau ? U.fmtM(l.long) : String(l.n), col.n, y, 12, 'right', true);
       }
     }), f));
     return pages;

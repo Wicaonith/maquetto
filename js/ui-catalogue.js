@@ -7,7 +7,8 @@
   const thumbCache = new Map();
   let thumbQueue = [], thumbRaf = 0;
   const thumbKey = (d) => [d.id, d.base || '', d.pieces ? JSON.stringify(d.pieces) : '', d.custom ? JSON.stringify([C.opt({}, d), d.cells]) : '', d.w, d.d, d.h, d.c1, d.c2].join('|');
-  const asFurn = (d) => ({ type: d.id, x: 0, y: 0, rot: 0, w: d.w, d: d.d, h: d.h, color: d.c1, color2: d.c2 });
+  // d.vignette : taille et réglages à montrer, quand ceux de départ ne se reconnaissent pas en petit
+  const asFurn = (d) => Object.assign({ type: d.id, x: 0, y: 0, rot: 0, w: d.w, d: d.d, h: d.h, color: d.c1, color2: d.c2 }, !d.custom && d.vignette);
   function icon2d(d) {
     const S = 96, cv = el('canvas', { width: S, height: S }), ctx = cv.getContext('2d'), f = asFurn(d);
     const k = d.reseau ? S * (d.reseau === 'eau' ? 2.4 : 3) : (S - 20) / Math.max(f.w, f.d);

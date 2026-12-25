@@ -30,7 +30,7 @@
       if (!def || def.hole || def.flat || def.toiture) continue;
       const coins = M.furnCorners(f), xs = coins.map(le), es = coins.map((p) => U.dot(U.sub(p, o), n)), a = Math.min(...xs), b = Math.max(...xs);
       if (def.dessous) pentes.push({ f, def });
-      else if (Math.min(...es) <= PRES && Math.max(...es) > 0.005 && Math.min(b, len) - Math.max(a, 0) > 0.02) meubles.push({ f, reseau: def.reseau || null, auSol: !!def.auSol, sigle: def.sigle || '', x0: a, x1: b, y0: f.elev || 0, y1: (f.elev || 0) + f.h });
+      else if (Math.min(...es) <= PRES && Math.max(...es) > 0.005 && Math.min(b, len) - Math.max(a, 0) > 0.02) meubles.push({ f, reseau: def.reseau || null, tuyau: def.tuyau || null, auSol: !!def.auSol, sigle: def.sigle || '', x0: a, x1: b, y0: f.elev || 0, y1: (f.elev || 0) + f.h });
     }
     const r = (wallRooms.get(wallId) || {})[side], plafond = profil(murs, r ? r.ceil : 0, pentes, (x, e) => U.add(o, U.add(U.mul(u, x), U.mul(n, e))), len);
     const cote = Math.abs(n.y) >= Math.abs(n.x) ? (n.y > 0 ? 'en haut' : 'en bas') : n.x > 0 ? 'à gauche' : 'à droite';
@@ -75,7 +75,7 @@
     return { nom: M.roomStyle(r).name || 'Pièce de ' + U.fmtArea(r.area), faces };
   }).filter((p) => p.faces.length);
   /** La même face, avec seulement ce qu'on veut voir : { meubles, elec, eau }, tout par défaut. */
-  F.filtrer = (f, voir) => Object.assign({}, f, { meubles: f.meubles.filter((m) => voir[m.reseau || 'meubles'] !== false) });
+  F.filtrer = (f, voir) => Object.assign({}, f, { meubles: f.meubles.filter((m) => voir[m.reseau || m.tuyau || 'meubles'] !== false) });
 
   // ------------------------------------------------------------------ cotes
   // points d'une ligne de cotes : bornés, dans l'ordre, sans deux points à moins de 1,5 cm
@@ -91,7 +91,7 @@
    * @returns {{sol: ?number[], haut: ?number[], elec: ?number[], eau: ?number[], baies: ?number[], meubles: ?number[]}}
    */
   F.cotes = function (f) {
-    const gros = f.meubles.filter((m) => !m.reseau), axes = (quoi) => f.meubles.filter((m) => m.reseau === quoi).map((m) => (m.x0 + m.x1) / 2), tout = gros.concat(f.ouvertures);
+    const gros = f.meubles.filter((m) => !m.reseau && !m.tuyau), axes = (quoi) => f.meubles.filter((m) => m.reseau === quoi).map((m) => (m.x0 + m.x1) / 2), tout = gros.concat(f.ouvertures);
     const ligne = (points, fin) => {
       const l = chaine(points, fin);
       return l.length > 2 ? l : null;

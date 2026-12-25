@@ -1,4 +1,4 @@
-/* Rubrique Plomberie : arrivées d'eau, évacuations, gaz. Les tuyaux ne se dessinent pas : leur passage est l'affaire du plombier.
+/* Rubrique Plomberie : arrivées d'eau, évacuations, gaz. Les tuyaux sont dans cat-tuyaux.js.
    Mêmes règles que l'électricité (cat-elec.js). Les hauteurs sont celles qu'on voit d'habitude, à régler selon l'appareil. */
 (function () {
   'use strict';

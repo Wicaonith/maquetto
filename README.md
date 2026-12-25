@@ -24,7 +24,8 @@ Le programme n'est pas signé : Windows et macOS demandent une confirmation au p
 - Surface totale et surface loi Carrez de chaque pièce. La seconde laisse de côté les marches et ce qui a moins de 1,80 m de plafond.
 - Mesure d'une distance en deux clics, et alerte quand deux meubles se chevauchent ou entrent dans un mur.
 - Prises, interrupteurs, lampes et tableau électrique, avec leur symbole sur le plan.
-- Arrivées d'eau, évacuations et gaz, de la même façon. Les tuyaux ne se dessinent pas.
+- Arrivées d'eau, évacuations et gaz, de la même façon.
+- Tuyaux d'eau et de gaz, évacuations, gaines de ventilation, conduits et goulottes, droits ou coudés, au diamètre voulu. Le PDF en donne la longueur.
 - Notes sur le plan, avec une flèche au besoin.
 - Vue 3D de l'extérieur ou visite à pied. Les murs arrêtent et les escaliers se montent.
 - Le vrai soleil dans la 3D, selon la ville, le jour et l'heure, et les heures où chaque pièce en a.
