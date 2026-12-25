@@ -29,7 +29,9 @@ Le programme n'est pas signé : Windows et macOS demandent une confirmation au p
 - Vue 3D de l'extérieur ou visite à pied. Les murs arrêtent et les escaliers se montent.
 - Le vrai soleil dans la 3D, selon la ville, le jour et l'heure, et les heures où chaque pièce en a.
 - Visite guidée au premier lancement, à revoir depuis l'aide.
-- Peinture des murs et du plafond, y compris sur une partie de mur (soubassement, bande, diagonale…).
+- Peinture des murs et du plafond, y compris sur une partie de mur (bande, moitié, diagonale…).
+- Onze papiers peints, dont on choisit les couleurs et la taille du motif. Soubassements moulurés, lames de bois et plinthes, qui s'arrêtent aux portes et
+  peuvent suivre un escalier.
 - Un catalogue de plus de 900 meubles redimensionnables. Armoires, cuisines, canapés, lits et bureaux se composent dans le panneau de droite.
 - Étagères murales avec équerres au choix, à crémaillère ou d'angle.
 - Sélection de plusieurs meubles pour les aligner, les répartir, les grouper ou les copier d'un plan à l'autre.

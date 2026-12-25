@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, M = S3D.Model, C = S3D.Catalog, V = S3D.View3D, T = window.THREE;
-  const { etat, disposeTree, buildWall, wallFills, resize } = V.base;
+  const { etat, disposeTree, buildWall, wallFills, etendues, resize } = V.base;
   const VERRE = new T.LineBasicMaterial({ color: '#8a939e' }), FONCE = 0.42; // FONCE : ce qui reste de la couleur sous un trait
 
   function scene(f) {
@@ -10,7 +10,7 @@
     for (const { w } of f.murs) {
       // portes fermées : ouvertes, on ne verrait que leur tranche
       const openings = lv.openings.filter((o) => o.wall === w.id).map((o) => Object.assign({}, o, { open: 0 }));
-      const g = buildWall(w, joints.get(w.id), { openings, low: false, slab: 0, fills: fills.get(w.id) || [], spans: { L: M.wallFace(w.id, 'L', f.i), R: M.wallFace(w.id, 'R', f.i) } });
+      const g = buildWall(w, joints.get(w.id), { openings, low: false, slab: 0, fills: fills.get(w.id) || [], spans: etendues(w, f.i) });
       g.userData.mur = true;
       s.add(g);
     }

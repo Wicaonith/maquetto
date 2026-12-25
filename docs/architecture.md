@@ -81,8 +81,8 @@ Un fichier de plan est du JSON, et le même texte sert dans IndexedDB. Le nom `s
 | Fichiers | Rôle |
 | --- | --- |
 | `util.js` | Géométrie, nombres, couleurs, création d'éléments de page |
-| `model.js`, `peinture.js` | Le plan, et les parties peintes des murs |
-| `catalog.js`, `symboles.js`, `textures.js` | Déclaration des meubles, symboles du plan, sols |
+| `model.js`, `peinture.js`, `habillage.js` | Le plan, les parties peintes des murs, leur papier peint et leur soubassement |
+| `catalog.js`, `symboles.js`, `textures.js`, `papiers.js` | Déclaration des meubles, symboles du plan, sols, motifs des papiers peints |
 | `reglages.js`, `formes-*.js`, `gammes.js` | Dessins 3D des meubles et leurs réglages |
 | `cat-*.js`, `filtres.js` | Listes de modèles, recherche |
 | `cat-elec.js`, `cat-eau.js` | Rubriques Électricité et Plomberie, et leurs symboles |

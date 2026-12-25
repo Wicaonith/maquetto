@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, M = S3D.Model, C = S3D.Catalog, X = S3D.Tex, V = S3D.View3D, T = window.THREE, mat = S3D.mat;
-  const { etat, disposeTree, polyGeometry, buildWall, wallFills, montrer, construireToit, eclairer } = V.base;
+  const { etat, disposeTree, polyGeometry, buildWall, wallFills, etendues, montrer, construireToit, eclairer } = V.base;
   // etat.niveaux : un par niveau, avec ses groupes three.js, et les murs et meubles déjà construits, par identifiant
 
   const r3 = (p) => [Math.round(p.x * 1000), Math.round(p.y * 1000)];
@@ -79,8 +79,8 @@
       if (!j) continue;
       vus.add(w.id);
       const ops = lv.openings.filter((o) => o.wall === w.id), fl = fills.get(w.id) || [];
-      const spans = { L: M.wallFace(w.id, 'L', i), R: M.wallFace(w.id, 'R', i) };
-      const parts = ['L', 'R'].map((s) => w['zones' + s] && [w['zones' + s], mm(spans[s].x0), mm(spans[s].len)]);
+      const spans = etendues(w, i);
+      const parts = ['L', 'R'].map((s) => M.HABILLAGE.some((k) => w[k + s]) && [M.HABILLAGE.map((k) => w[k + s]), mm(spans[s].x0), mm(spans[s].len), spans[s].trous]);
       const sig = JSON.stringify([
         w.t, w.h, w.colorL, w.colorR, parts, low, slab, r3(w.a), r3(w.b), r3(j.aL), r3(j.aR), r3(j.bL), r3(j.bR), j.aN >= 2, j.bN >= 2,
         ops.map((o) => [o.kind, o.pos, o.w, o.h, o.sill, o.hinge, o.swing, !!o.glass, o.frame, o.open]),

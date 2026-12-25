@@ -56,9 +56,10 @@
   };
   const bouts = (a, b) => Math.min(Math.max(U.dist(a.a, b.a), U.dist(a.b, b.b)), Math.max(U.dist(a.a, b.b), U.dist(a.b, b.a)));
   // Une cloison coupe en deux le mur sur lequel elle bute : on recolle les morceaux semblables, sinon ce mur aurait l'air changé.
+  const FACES = ['color', ...M.HABILLAGE];
   function recoller(walls) {
-    const l = walls.map((w) => Object.assign({}, w)), semblables = (x, y) => ['t', 'h', 'colorL', 'colorR', 'zonesL', 'zonesR'].every((k) => pareil(x[k], y[k]));
-    const retourne = (w) => Object.assign({}, w, { a: w.b, b: w.a, colorL: w.colorR, colorR: w.colorL, zonesL: w.zonesR, zonesR: w.zonesL });
+    const l = walls.map((w) => Object.assign({}, w)), semblables = (x, y) => ['t', 'h', ...FACES.flatMap((k) => [k + 'L', k + 'R'])].every((k) => pareil(x[k], y[k]));
+    const retourne = (w) => Object.assign({}, w, { a: w.b, b: w.a }, ...FACES.map((k) => ({ [k + 'L']: w[k + 'R'], [k + 'R']: w[k + 'L'] })));
     // les deux murs mis bout à bout, dans un sens ou dans l'autre ; faux s'ils ne se suivent pas
     const suite = (x, y) => U.key(x.b) === U.key(y.a) && U.dot(M.wallDir(x), M.wallDir(y)) > 0.9999 && semblables(x, y) && Object.assign({}, x, { b: y.b });
     const joindre = (x, y) => suite(x, y) || suite(x, retourne(y)) || suite(retourne(x), y) || suite(retourne(x), retourne(y));
@@ -78,7 +79,7 @@
     regles: [(a, b) => siPres(bouts(a, b), PRES), memeId, (a, b) => siPres(bouts(a, b), 0.5)],
     bouge: (a, b) => [bouts(a, b) > 0.005 && longueur(bouts(a, b))],
     change(a, b) {
-      const peint = (w) => [w.colorL, w.colorR].sort().concat([w.zonesL, w.zonesR].filter(Boolean));
+      const peint = (w) => [w.colorL, w.colorR].sort().concat(M.HABILLAGE.flatMap((k) => [w[k + 'L'], w[k + 'R']]).filter(Boolean));
       return [cm(a.t) !== cm(b.t) && 'épaisseur ' + cm(a.t) + ' → ' + cm(b.t) + ' cm', cm(a.h) !== cm(b.h) && 'hauteur ' + cm(a.h) + ' → ' + cm(b.h) + ' cm', !pareil(peint(a), peint(b)) && 'peinture'];
     },
   };

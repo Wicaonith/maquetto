@@ -1,6 +1,7 @@
 /* Parties peintes d'un mur (soubassement, moitié, bande, rectangle, diagonale).
    Une face de mur garde sa couleur ; ses parties sont rangées à côté (wall.zonesL, wall.zonesR), dans l'ordre où elles se recouvrent :
-   { f, c, ... } avec f la forme, c la couleur '#rrggbb', et les cotes de la forme en mètres (voir FORMES).
+   { f, c, ... } avec f la forme, c la couleur '#rrggbb', et les cotes de la forme en mètres (voir FORMES). Une partie peut aussi porter
+   un papier peint : m, c2 et k, comme dans habillage.js.
    Les cotes se comptent sur le mur entier vu de face, de coin à coin : un mur coupé en deux par une cloison de l'autre côté reste peint pareil. */
 (function () {
   'use strict';
@@ -57,8 +58,29 @@
   }
   const aire = (p) => Math.abs(p.reduce((s, [x, y], i) => s + x * p[(i + 1) % p.length][1] - p[(i + 1) % p.length][0] * y, 0)) / 2;
 
-  // répartit les polygones d'une face entre ses couleurs → Map couleur → polygones ; la dernière partie ajoutée recouvre les autres
-  P.repartir = function (polys, couleur, zones, len, H) {
+  /** Ce qui reste d'un polygone convexe une fois ôté le rectangle { x0, x1, y0, y1 }. */
+  P.retirer = function (poly, t) {
+    const entier = poly, reste = [];
+    for (const d of [[-1, 0, -t.x0], [1, 0, t.x1], [0, -1, -t.y0], [0, 1, t.y1]]) {
+      const [dedans, dehors] = couper(poly, d);
+      if (dehors.length > 2 && aire(dehors) > 1e-9) reste.push(dehors);
+      poly = dedans;
+    }
+    // le rectangle est à côté : rien à découper
+    return poly.length > 2 && aire(poly) > 1e-9 ? reste : [entier];
+  };
+  /** Garde d'un polygone convexe ce qui est entre x0 et x1, sous la hauteur H. */
+  P.garder = (poly, x0, x1, H) => {
+    for (const d of [[-1, 0, -x0], [1, 0, x1], [0, 1, H]]) poly = couper(poly, d)[0];
+    return poly.length > 2 && aire(poly) > 1e-9 ? poly : null;
+  };
+
+  /**
+   * Répartit les polygones d'une face entre ses revêtements ; la dernière partie ajoutée recouvre les autres.
+   * @param {Object[]} [dessus] parties posées par-dessus celles du mur (le fond du soubassement)
+   * @returns {Map<string, number[][][]>} revêtement (voir Habillage.revetement) → polygones
+   */
+  P.repartir = function (polys, couleur, zones, len, H, dessus) {
     const out = new Map();
     const ranger = (c, p) => {
       if (p.length < 3 || aire(p) < 1e-9) return;
@@ -66,7 +88,7 @@
       out.get(c).push(p);
     };
     let reste = polys;
-    for (const z of P.lire(zones).reverse()) {
+    for (const z of P.lire(zones).concat(dessus || []).reverse()) {
       const plans = demiPlans(z, len, H), suite = [];
       for (let p of reste) {
         for (const d of plans) {
@@ -74,7 +96,7 @@
           if (dehors.length > 2) suite.push(dehors);
           p = dedans;
         }
-        ranger(z.c, p);
+        ranger(S3D.Habillage.revetement(z.c, z), p);
       }
       reste = suite;
     }

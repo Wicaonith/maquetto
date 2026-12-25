@@ -1,7 +1,7 @@
 /* Vue 3D : géométrie des sols, des murs, des portes et des fenêtres. Ne dépend que de ce qu'on lui donne */
 (function () {
   'use strict';
-  const S3D = window.S3D, U = S3D.U, V = S3D.View3D, T = window.THREE, mat = S3D.mat;
+  const S3D = window.S3D, U = S3D.U, M = S3D.Model, V = S3D.View3D, T = window.THREE, mat = S3D.mat, Ha = S3D.Habillage, PE = S3D.Peinture;
   const LOW_H = 1.0, EDGE = '#e9e5de', EPS = 1e-4; // LOW_H : hauteur des murs en vue « murs bas »
 
   // polygone horizontal (sol / plafond), avec trous éventuels
@@ -152,7 +152,7 @@
     return ops;
   }
 
-  // une face : ses triangles, répartis entre la couleur du mur et celles de ses parties peintes
+  // une face : ses triangles, répartis entre le revêtement du mur et ceux de ses parties peintes, puis les reliefs du soubassement
   function buildFace(g, w, j, side, ops, H, Y0, fills, span) {
     const s = (p) => U.dot(U.sub(p, w.a), j.d), tris = [];
     // vue de face, la droite se lit à l'envers
@@ -171,19 +171,46 @@
     }
     const k = side === 'L' ? 1 : -1, x = new T.Vector3(j.d.x * k, 0, j.d.y * k), z = new T.Vector3(j.n.x * k, 0, j.n.y * k);
     const m4 = new T.Matrix4().makeBasis(x, new T.Vector3(0, 1, 0), z).setPosition(new T.Vector3(w.a.x, 0, w.a.y).addScaledVector(z, w.t / 2));
-    const locaux = tris.map((t) => t.map(([x, y]) => [x - span.x0, y]));
-    S3D.Peinture.repartir(locaux, w['color' + side], w['zones' + side], span.len, w.h).forEach((polys, color) => {
-      const pos = [];
-      for (const p of polys) for (let i = 2; i < p.length; i++) for (const [x, y] of [p[0], p[i - 1], p[i]]) pos.push(x + span.x0, y, 0);
+    const ajouter = (pos, uv, matiere) => {
       const geo = new T.BufferGeometry();
       geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+      if (uv) geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
       geo.applyMatrix4(m4);
       geo.computeVertexNormals();
-      const mesh = new T.Mesh(geo, mat(color, 0.92));
+      const mesh = new T.Mesh(geo, matiere);
       mesh.castShadow = mesh.receiveShadow = true;
       mesh.userData.side = side;
       g.add(mesh);
+    };
+    const locaux = tris.map((t) => t.map(([x, y]) => [x - span.x0, y])), bas = Ha.lireSoubassement(w['soubas' + side]);
+    PE.repartir(locaux, Ha.revetement(w['color' + side], w['papier' + side]), w['zones' + side], span.len, w.h, Ha.fond(bas, span.len)).forEach((polys, revetement) => {
+      const pos = [], uv = [];
+      for (const p of polys) for (let i = 2; i < p.length; i++) for (const [x, y] of [p[0], p[i - 1], p[i]]) {
+        pos.push(x + span.x0, y, 0);
+        uv.push(x, y);
+      }
+      const motif = revetement.includes('|');
+      ajouter(pos, motif && uv, motif ? S3D.Tex.papier(revetement) : mat(revetement, 0.92));
     });
+    if (!bas) return;
+    // à un angle saillant, les reliefs débordent de leur épaisseur pour rejoindre ceux de l'autre mur
+    const L = U.dist(w.a, w.b), [g0, g1] = side === 'L' ? [0, L] : [-L, 0], bouts = [s0 - span.x0, s1 - span.x0], saillants = [s0 < g0 - 0.001, s1 > g1 + 0.001];
+    const parCouleur = new Map();
+    for (const { c, ep, poly } of Ha.reliefs(bas, span.len, span.trous)) {
+      const p = PE.garder(poly, bouts[0], bouts[1], H);
+      if (!p) continue;
+      if (!parCouleur.has(c)) parCouleur.set(c, []);
+      relief(parCouleur.get(c), p.map(([x, y]) => [x + span.x0 + (saillants[0] && x < bouts[0] + EPS ? -ep : saillants[1] && x > bouts[1] - EPS ? ep : 0), y]), ep);
+    }
+    parCouleur.forEach((pos, c) => ajouter(pos, null, mat(c, 0.7)));
+  }
+  // polygone convexe en relief : sa face avant et ses côtés, ajoutés à la liste de sommets pos
+  function relief(pos, poly, ep) {
+    for (let i = 0; i < poly.length; i++) {
+      const [a, b] = [poly[i], poly[(i + 1) % poly.length]];
+      if (i > 1) pos.push(...poly[0], ep, ...poly[i - 1], ep, ...a, ep);
+      pos.push(...a, 0, ...b, 0, ...b, ep, ...a, 0, ...b, ep, ...a, ep);
+    }
   }
 
   // tranches d'un mur : dessus, abouts, tableaux des ouvertures
@@ -241,7 +268,7 @@
    * Un mur en 3D : ses deux faces, ses tranches, ses portes et ses fenêtres.
    * @param {Object} w mur du plan @param {Object} j sa jonction (M.derived.joints)
    * @param {{openings: Object[], low: boolean, slab: number, fills: Object[], spans: Object}} o low : murs bas ; slab : épaisseur de plancher
-   *   à couvrir sous le mur ; fills : entailles à reboucher (wallFills) ; spans : étendue de chaque face pour la peinture (M.wallFace)
+   *   à couvrir sous le mur ; fills : entailles à reboucher (wallFills) ; spans : étendue de chaque face pour la peinture (etendues)
    */
   function buildWall(w, j, { openings, low, slab, fills, spans }) {
     const g = new T.Group(), H = low ? Math.min(w.h, LOW_H) : w.h, Y0 = -slab, ops = percements(w, j, openings, H, Y0);
@@ -290,5 +317,8 @@
     return out;
   }
 
-  Object.assign(V.base, { polyGeometry, buildWall, wallFills });
+  // étendue des deux faces d'un mur du niveau i, avec leurs portes et fenêtres si un soubassement doit les contourner
+  const etendues = (w, i) => Object.fromEntries(['L', 'R'].map((s) => [s, Object.assign(M.wallFace(w.id, s, i), w['soubas' + s] && { trous: M.wallTrous(w.id, s, i) })]));
+
+  Object.assign(V.base, { polyGeometry, buildWall, wallFills, etendues });
 })();

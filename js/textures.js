@@ -16,6 +16,7 @@
   ];
   X.floor = (id) => X.FLOORS.find((f) => f.id === id) || X.FLOORS[0];
 
+  X.hasard = rng;
   function rng(seed) {
     return () => {
       seed = (seed + 0x6d2b79f5) | 0;

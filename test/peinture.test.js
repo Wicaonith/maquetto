@@ -56,7 +56,7 @@ test('un mur coupé par une cloison de l’autre côté reste un seul mur à pei
   rectangle(4, 3);
   M.commit();
   const [haut] = mursDuHaut(), cote = M.wallSideRoom(haut.id, 'L') ? 'L' : 'R';
-  M.setWallZones(haut.id, cote, [{ f: 'gauche', l: 1, c: BLEU }]);
+  M.setWallHabit(haut.id, cote, 'zones', [{ f: 'gauche', l: 1, c: BLEU }]);
   M.addWall({ x: 1.5, y: 0 }, { x: 1.5, y: -2 }); // cloison dehors : le mur du haut devient deux murs
   M.commit();
   const murs = mursDuHaut();
@@ -69,9 +69,9 @@ test('un mur coupé par une cloison de l’autre côté reste un seul mur à pei
     presque(coins[1], 3.9);
     assert.deepEqual(w['zones' + cote], [{ f: 'gauche', l: 1, c: BLEU }]);
   }
-  M.setWallZones(murs[1].id, cote, [{ f: 'bas', h: 1, c: ROUGE }]);
+  M.setWallHabit(murs[1].id, cote, 'zones', [{ f: 'bas', h: 1, c: ROUGE }]);
   for (const w of mursDuHaut()) assert.equal(w['zones' + cote][0].c, ROUGE);
-  M.setWallZones(murs[0].id, cote, []);
+  M.setWallHabit(murs[0].id, cote, 'zones', []);
   for (const w of mursDuHaut()) assert.ok(!('zones' + cote in w));
 });
 
@@ -80,7 +80,7 @@ test('des murs alignés mais dessinés en sens contraire sont peints du même c�
   M.commit();
   const [un, deux] = mursDuHaut(), dedans = (w) => (M.wallSideRoom(w.id, 'L') ? 'L' : 'R');
   assert.notEqual(dedans(un), dedans(deux));
-  M.setWallZones(un.id, dedans(un), [{ f: 'bas', h: 1, c: BLEU }]);
+  M.setWallHabit(un.id, dedans(un), 'zones', [{ f: 'bas', h: 1, c: BLEU }]);
   assert.equal(deux['zones' + dedans(deux)].length, 1);
   assert.ok(!deux['zones' + (dedans(deux) === 'L' ? 'R' : 'L')]);
 });
@@ -90,7 +90,7 @@ test('le côté extérieur se peint mur par mur, sur toute sa face', () => {
   M.commit();
   const dehors = M.wallSideRoom(haut.id, 'L') ? 'R' : 'L';
   presque(M.wallFace(haut.id, dehors).len, 4.2);
-  M.setWallZones(haut.id, dehors, [{ f: 'bas', h: 1, c: BLEU }]);
+  M.setWallHabit(haut.id, dehors, 'zones', [{ f: 'bas', h: 1, c: BLEU }]);
   assert.equal(M.walls.filter((w) => w['zones' + dehors]).length, 1);
 });
 
@@ -98,7 +98,7 @@ test('peindre pareil toute la pièce, puis monter un étage aux murs nus', () =>
   rectangle(4, 3);
   M.commit();
   const piece = M.derived.rooms[0];
-  M.setRoomZones(piece, [{ f: 'bas', h: 1, c: BLEU }]);
+  M.setRoomHabit(piece, 'zones', [{ f: 'bas', h: 1, c: BLEU }]);
   M.ensureSeed(piece).ceilColor = ROUGE;
   M.commit();
   for (const w of M.walls) assert.equal(['zonesL', 'zonesR'].filter((k) => w[k]).length, 1);
@@ -121,7 +121,7 @@ test('un muret qui bute sur le mur ne le coupe pas, une cloison entière si', ()
   const cote = (w) => (M.wallSideRoom(w.id, 'L') ? 'L' : 'R'), murs = mursDuHaut();
   assert.equal(murs.length, 3);
   for (const w of murs) presque(M.wallFace(w.id, cote(w)).len, 3.8);
-  M.setWallZones(murs[1].id, cote(murs[1]), [{ f: 'bande', y: 1.2, h: 0.5, c: BLEU }]);
+  M.setWallHabit(murs[1].id, cote(murs[1]), 'zones', [{ f: 'bande', y: 1.2, h: 0.5, c: BLEU }]);
   assert.ok(mursDuHaut().every((w) => w['zones' + cote(w)].length === 1));
   muret.h = 2.5;
   M.commit();

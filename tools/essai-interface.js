@@ -417,6 +417,28 @@ const ESSAIS = [
     egal(await lire('S3D.Model.selFurn().some((f) => f.type === "eau_deux")'), false, 'masquée, elle ne se choisit plus');
     egal(await lire(`(() => { const n = (x) => (new TextDecoder('latin1').decode(S3D.Editor.toPDF([0], 'A4', 50, x)).match(/Type \\/Page /g) || []).length; return [n({}), n({ eau: false })]; })()`), [2, 1], 'page des quantités');
   }],
+  ['poser un papier peint et un soubassement, annuler et rétablir', async () => {
+    await lire(`(() => { const M = S3D.Model; M.load(M.blank()); [[0, 0], [4, 0], [4, 3], [0, 3]].forEach(([x, y], i, l) => M.addWall({ x, y }, { x: l[(i + 1) % 4][0], y: l[(i + 1) % 4][1] })); M.commit(); const w = M.walls[0]; M.select({ kind: 'wall', id: w.id, side: M.wallSideRoom(w.id, 'L') ? 'L' : 'R' }); })()`);
+    const habit = () => lire(`(() => { const M = S3D.Model, w = M.walls[0], s = M.sel.side; return [(w['papier' + s] || {}).m || '', (w['soubas' + s] || {}).m || '']; })()`);
+    const choisir = (modele) => lire(`(() => { const s = [...document.querySelectorAll('#props .row')].find((r) => r.querySelector('.lab').textContent === 'Soubassement').querySelector('select'); s.value = '${modele}'; s.dispatchEvent(new Event('change')); })()`);
+    await sleep(80);
+    await clic(await centre(`document.querySelector('.motif[title="Fleurs"]')`));
+    egal(await habit(), ['fleurs', ''], 'papier choisi');
+    await remplir('Taille du motif', '150');
+    egal(await lire(`S3D.Model.walls[0]['papier' + S3D.Model.sel.side].k`), 1.5, 'taille du motif');
+    await choisir('panneaux');
+    await remplir('Hauteur de la plinthe', '12');
+    egal(await lire(`S3D.Model.walls[0]['soubas' + S3D.Model.sel.side].ph`), 0.12, 'plinthe');
+    await clic(await bouton('Pareil sur toute la pièce'));
+    egal(await lire(`S3D.Model.walls.filter((w) => (w.papierL || w.papierR) && (w.soubasL || w.soubasR)).length`), 4, 'murs habillés');
+    await lire('S3D.Model.undo()');
+    await lire('S3D.Model.undo()');
+    await lire('S3D.Model.undo()');
+    await sleep(80);
+    egal([await habit(), !!(await champ('Hauteur de la plinthe'))], [['fleurs', ''], false], 'soubassement annulé, ses champs partis');
+    await clic(await centre(`document.querySelector('.motif[title="Sans papier peint"]')`));
+    egal(await habit(), ['', ''], 'papier retiré');
+  }],
   ['aligner des meubles, les ranger dans « Mes groupes » et les reposer', async () => {
     await lire(`(() => { const M = S3D.Model; M.load(M.blank()); const l = [[1, 1], [2, 1.3], [4, 1.1]].map(([x, y]) => M.addFurniture('pouf', x, y)); M.commit(); M.selectFurn(l.map((f) => f.id)); })()`);
     await clic(await bouton('En haut'));

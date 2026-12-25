@@ -1,7 +1,7 @@
 /* Interface, panneau de droite : réglages du projet, d’un mur, d’une ouverture ou d’une pièce. Ceux d’un meuble sont dans ui-meuble.js. */
 (function () {
   'use strict';
-  const S3D = window.S3D, U = S3D.U, M = S3D.Model, X = S3D.Tex, E = S3D.Editor, V = S3D.View3D, UI = S3D.UI, el = U.el, cm = U.cm;
+  const S3D = window.S3D, U = S3D.U, M = S3D.Model, X = S3D.Tex, Ha = S3D.Habillage, E = S3D.Editor, V = S3D.View3D, UI = S3D.UI, el = U.el, cm = U.cm;
   const { $, WALL_COLORS, FLOOR_COLORS } = UI.base, { refreshers, vider, ajoute, cadre, head, sect, note, row, actions, btn, num, text, select, check, color } = UI.champs;
 
   const ROOM_NAMES = ['Séjour', 'Salon', 'Cuisine', 'Chambre', 'Chambre 2', 'Salle de bain', 'Salle d’eau', 'WC', 'Entrée', 'Couloir', 'Bureau', 'Dressing', 'Cellier', 'Buanderie', 'Balcon', 'Terrasse', 'Garage', 'Mezzanine'];
@@ -241,13 +241,17 @@
     num('Hauteur', () => cm(W().h), (v) => {
       W().h = v / 100;
     }, { min: 20, max: 600 });
-    sect('Peinture');
+    sect('Peinture et papier peint');
     for (const side of sel.side === 'R' ? ['R', 'L'] : ['L', 'R']) {
       const r = color(sideLabel(id, side), () => W()['color' + side], (c) => {
         W()['color' + side] = c;
-      }, WALL_COLORS);
+      }, WALL_COLORS, { noLive: !!W()['papier' + side] });
       if (sel.side === side) r.querySelector('.lab').append(' ', el('span', { class: 'badge' }, 'face cliquée'));
+      const habit = (quoi) => ({ lire: () => W()[quoi + side], ecrire: (v) => M.setWallHabit(id, side, quoi, v) });
+      papierPanel(habit('papier'));
+      soubassementPanel({ ...habit('soubas'), len: () => M.wallFace(id, side).len, pente: true });
       zonesPanel(id, side);
+      if (M.wallSideRoom(id, side) && M.HABILLAGE.some((k) => W()[k + side])) actions(btn('Pareil sur toute la pièce', () => copierHabillage(id, side)));
     }
     note('Vous pouvez aussi cliquer la face à peindre en 3D. Gauche et droite sont vues de face.');
     const recollable = (w) => (w.a ? [w.a, w.b].filter((q) => M.joinable(q)) : []), noeuds = recollable(W()).length;
@@ -265,13 +269,78 @@
     note('Un double-clic sur un mur y ajoute un nœud. Glissez-le ensuite pour faire un décrochement. Un double-clic sur le nœud le retire.');
   }
 
+  // reconstruit le panneau quand annuler ou rétablir change la liste des champs à montrer ; forme : ce dont elle dépend
+  function surveiller(forme) {
+    const avant = forme();
+    refreshers.push(() => {
+      if (forme() !== avant) setTimeout(rebuild, 0);
+    });
+  }
+  // choix d'un papier peint ; son fond est la couleur du mur
+  function papierPanel({ lire, ecrire }) {
+    const P = () => Ha.lirePapier(lire()), boite = el('div', { class: 'motifs' });
+    const choisir = (id) => () => {
+      const p = P();
+      ecrire(id && Object.assign(Ha.papier(id), p && { k: p.k }));
+      M.commit();
+      rebuild();
+    };
+    const choix = (id, nom, contenu) => el('button', { type: 'button', class: 'motif' + ((P() || {}).m === id ? ' on' : ''), title: nom, 'aria-label': nom, onclick: choisir(id) }, contenu);
+    boite.append(choix(undefined, 'Sans papier peint', 'Aucun'), ...Ha.MOTIFS.map((m) => choix(m.id, m.nom, el('img', { src: X.vignettePapier(m.id), alt: '' }))));
+    surveiller(() => (P() || {}).m);
+    row('Papier peint' + (P() ? ' : ' + Ha.motif(P().m).nom.toLowerCase() : ''), boite, true);
+    if (!P()) return;
+    const change = (v) => P() && ecrire(Object.assign(P(), v));
+    color('Couleur du motif', () => (P() || {}).c2, (c2) => change({ c2 }), WALL_COLORS, { noLive: true });
+    num('Taille du motif', () => (P() || {}).k * 100, (v) => change({ k: v / 100 }), { min: 20, max: 500, step: 10, unit: '%' });
+  }
+  // soubassement et plinthe ; o = { lire, ecrire, len, pente } : pente si on peut le faire suivre un escalier
+  function soubassementPanel({ lire, ecrire, len, pente }) {
+    const S = () => Ha.lireSoubassement(lire()), v = (k) => () => (S() || {})[k], enPente = () => !!(S() && (S().g || S().d));
+    const change = (x) => S() && ecrire(Object.assign(S(), x)), cote = (k, libelle, min, max) => num(libelle, () => cm(v(k)()), (n) => change({ [k]: n / 100 }), { min, max });
+    surveiller(() => (S() ? S().m + enPente() : ''));
+    select('Soubassement', [['', 'Aucun'], ...Ha.MODELES], () => (S() || {}).m || '', (m) => {
+      const s = S();
+      ecrire(m ? Object.assign(Ha.soubassement(m, s ? s.c : '#f4f3f0'), s && { h: s.h, g: s.g, d: s.d, ph: s.ph, pc: s.pc }) : null);
+    }, { rebuild: true });
+    const s0 = S();
+    if (!s0) return;
+    cadre(() => {
+      if (s0.m !== 'plinthe') {
+        cote('h', 'Hauteur', 10, 600);
+        if (Ha.largeur(s0.m)) cote('l', s0.m === 'lames' ? 'Largeur d’une lame' : 'Largeur d’un panneau', s0.m === 'lames' ? 3 : 25, 500);
+        color('Couleur du soubassement', v('c'), (c) => change({ c }), WALL_COLORS);
+      }
+      cote('ph', 'Hauteur de la plinthe', 0, 50);
+      color('Couleur de la plinthe', v('pc'), (pc) => change({ pc }), WALL_COLORS);
+      if (!pente) return;
+      check('En pente, le long d’un escalier', enPente, (oui) => {
+        change({ g: 0, d: oui ? U.r3(Math.min(2.5, len() * 0.8)) : 0 });
+        setTimeout(rebuild, 0);
+      });
+      if (!enPente()) return;
+      cote('g', 'Bas du soubassement à gauche', 0, 600);
+      cote('d', 'Bas du soubassement à droite', 0, 600);
+    });
+  }
+  // la pente ne suit que l'escalier de ce mur : elle n'est pas copiée
+  function copierHabillage(id, side) {
+    const w = M.wallById(id), room = M.wallSideRoom(id, side), couleur = w['color' + side], plat = w['soubas' + side] && Object.assign({}, w['soubas' + side], { g: 0, d: 0 });
+    if (w['papier' + side]) M.paintRoom(room, couleur);
+    M.setRoomHabit(room, 'zones', w['zones' + side]);
+    M.setRoomHabit(room, 'papier', w['papier' + side]);
+    M.setRoomHabit(room, 'soubas', plat);
+    M.commit();
+    UI.toast('Copié sur tous les murs de la pièce');
+  }
+
   // parties d'une face peintes d'une autre couleur (moitié, soubassement, bande…)
   function zonesPanel(id, side) {
     const PE = S3D.Peinture, key = 'zones' + side, zones = () => PE.lire((M.wallById(id) || {})[key]);
     const change = (fn) => {
       const l = JSON.parse(JSON.stringify(zones()));
       fn(l);
-      M.setWallZones(id, side, l);
+      M.setWallHabit(id, side, 'zones', l);
     };
     const redo = (fn) => {
       change(fn);
@@ -279,32 +348,26 @@
       rebuild();
     };
     const make = (f, c) => PE.nouvelle(f, M.wallFace(id, side).len, M.wallById(id).h, c);
-    // annuler / rétablir peut changer le nombre ou la forme des parties
-    const shape = () => zones().map((z) => z.f).join(), before = shape();
-    refreshers.push(() => {
-      if (M.wallById(id) && shape() !== before) setTimeout(rebuild, 0);
-    });
+    surveiller(() => zones().map((z) => z.f).join());
     zones().forEach((z0, i) => cadre(() => {
       const Z = () => zones()[i] || {};
       select('Partie peinte', PE.FORMES.map((f) => [f.id, f.nom]), () => Z().f, (f) => change((l) => {
-        l[i] = make(f, l[i].c);
+        l[i] = Object.assign({}, l[i], make(f, l[i].c));
       }), { rebuild: true });
       for (const [k, label, , sur] of PE.FORMES.find((f) => f.id === z0.f).cotes) num(label, () => cm(Z()[k]), (v) => change((l) => {
         l[i][k] = v / 100;
       }), { min: 0, max: sur === 'l' ? 9000 : 600 });
       color('Couleur de cette partie', () => Z().c, (c) => change((l) => {
         l[i].c = c;
-      }), WALL_COLORS);
+      }), WALL_COLORS, { noLive: !!Z().m });
+      papierPanel({ lire: Z, ecrire: (p) => change((l) => {
+        for (const k of ['m', 'c2', 'k']) delete l[i][k];
+        Object.assign(l[i], p);
+      }) });
       actions(btn('Retirer cette partie', () => redo((l) => l.splice(i, 1))));
     }));
-    const room = M.wallSideRoom(id, side), n = zones().length;
-    actions(
-      n < PE.MAX ? btn(n ? '＋ Une autre partie' : '＋ Peindre une partie du mur', () => redo((l) => l.push(make('bas', '#486d8a')))) : null,
-      n && room ? btn('Pareil sur toute la pièce', () => {
-        M.setRoomZones(M.wallSideRoom(id, side), zones());
-        M.commit();
-        UI.toast('Parties peintes copiées sur tous les murs de la pièce');
-      }) : null);
+    const n = zones().length;
+    if (n < PE.MAX) actions(btn(n ? '＋ Une autre partie' : '＋ Peindre une partie du mur', () => redo((l) => l.push(make('bas', '#486d8a')))));
   }
 
   // --- ouverture
@@ -434,6 +497,16 @@
       const r = R();
       if (r) M.paintRoom(r, c);
     }, WALL_COLORS);
+    // ce que tous les murs de la pièce ont en commun, null sinon
+    const habit = (quoi) => ({
+      lire: () => {
+        const l = (R() || { edges: [] }).edges.map((e) => (M.wallById(e.wall) || {})[quoi + e.side]);
+        return l.length && l.every((v) => JSON.stringify(v) === JSON.stringify(l[0])) ? l[0] : null;
+      },
+      ecrire: (v) => R() && M.setRoomHabit(R(), quoi, v),
+    });
+    papierPanel(habit('papier'));
+    soubassementPanel(habit('soubas'));
     note('Pour un seul mur, cliquez-le dans le plan ou en 3D.');
     actions(btn('Visiter cette pièce en 3D', () => {
       const r = R();

@@ -643,8 +643,7 @@
       const ext = !!wr.L !== !!wr.R;
       if (mode !== 'all' && !ext) continue;
       const nw = Object.assign(JSON.parse(JSON.stringify(w)), { id: U.uid(), h: lv.height, colorL: s.settings.wallColor, colorR: s.settings.wallColor });
-      delete nw.zonesL;
-      delete nw.zonesR;
+      for (const k of M.HABILLAGE) for (const c of 'LR') delete nw[k + c];
       lv.walls.push(nw);
     }
     s.levels.push(lv);
@@ -970,9 +969,12 @@
   // retourne un mur bout pour bout ; ses faces, ses ouvertures et leurs gonds restent où ils sont
   function retourner(w) {
     const L = M.wallLen(w);
-    [w.a, w.b, w.colorL, w.colorR, w.zonesL, w.zonesR] = [w.b, w.a, w.colorR, w.colorL, w.zonesR, w.zonesL];
-    if (!w.zonesL) delete w.zonesL;
-    if (!w.zonesR) delete w.zonesR;
+    [w.a, w.b] = [w.b, w.a];
+    for (const k of ['color', ...M.HABILLAGE]) {
+      const [l, r] = [w[k + 'L'], w[k + 'R']];
+      poserHabit(w, k + 'L', r);
+      poserHabit(w, k + 'R', l);
+    }
     for (const o of M.openings) if (o.wall === w.id) {
       o.pos = U.r3(L - o.pos);
       o.hinge = o.hinge === 'b' ? 'a' : 'b';
@@ -1032,19 +1034,32 @@
     const xs = [p, q].map((c) => U.dot(U.sub(c, w.a), d) * sensDe(side));
     return { x0: Math.min(...xs), len: Math.abs(xs[1] - xs[0]) };
   };
-  // parties peintes d'une face : les mêmes sur tous les murs alignés du même côté de la pièce
-  function setZones(id, side, zones) {
-    const w = M.wallById(id), k = 'zones' + side;
-    if (zones.length) w[k] = JSON.parse(JSON.stringify(zones));
-    else delete w[k];
-  }
-  M.setWallZones = function (wallId, side, zones) {
-    const pan = wallPan(wallId, side, M.state.cur);
-    if (!pan.length) return setZones(wallId, side, zones);
-    for (const run of pan) for (const id of run.wallIds) setZones(id, U.dot(run.dir, M.wallDir(M.wallById(id))) > 0 ? 'L' : 'R', zones);
+  /** Portes et fenêtres du mur vu de face : { x0, x1, y0, y1 }, comptées depuis son coin gauche et depuis le sol. */
+  M.wallTrous = function (wallId, side, i) {
+    const lv = M.state.levels[i], w = M.wallById(wallId, lv), d = M.wallDir(w), pan = wallPan(wallId, side, i), { x0 } = M.wallFace(wallId, side, i);
+    const murs = new Set(pan.length ? pan.flatMap((r) => r.wallIds) : [wallId]);
+    return lv.openings.filter((o) => murs.has(o.wall)).map((o) => {
+      const m = M.wallById(o.wall, lv), x = U.dot(U.sub(U.add(m.a, U.mul(M.wallDir(m), o.pos)), w.a), d) * sensDe(side) - x0;
+      return { x0: x - o.w / 2, x1: x + o.w / 2, y0: o.sill, y1: o.sill + o.h };
+    });
   };
-  M.setRoomZones = function (room, zones) {
-    for (const e of room.edges) setZones(e.wall, e.side, zones);
+  // Habillage d'une face : parties peintes, papier peint et soubassement. Le même sur tous les murs alignés du même côté de la pièce.
+  M.HABILLAGE = ['zones', 'papier', 'soubas'];
+  function poserHabit(w, cle, v) {
+    if (v && v.length !== 0) w[cle] = JSON.parse(JSON.stringify(v));
+    else delete w[cle];
+  }
+  /** @param {string} quoi une clé de M.HABILLAGE @param {?Object} v null ou [] pour retirer */
+  M.setWallHabit = function (wallId, side, quoi, v) {
+    const pan = wallPan(wallId, side, M.state.cur);
+    if (!pan.length) return poserHabit(M.wallById(wallId), quoi + side, v);
+    for (const run of pan) for (const id of run.wallIds) {
+      const w = M.wallById(id);
+      poserHabit(w, quoi + (U.dot(run.dir, M.wallDir(w)) > 0 ? 'L' : 'R'), v);
+    }
+  };
+  M.setRoomHabit = function (room, quoi, v) {
+    for (const e of room.edges) poserHabit(M.wallById(e.wall), quoi + e.side, v);
   };
   // écart d'un mur à l'horizontale ou à la verticale la plus proche, en mètres sur sa longueur
   M.wallSkew = function (w) {
