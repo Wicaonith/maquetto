@@ -36,6 +36,11 @@
     im.src = url;
   });
   const aiBaseList = () => C.photoBases().map((d) => ({ id: d.id, name: d.name }));
+  // prix d'une réponse, en dollars, d'après les tokens comptés et le modèle qui a répondu (model : celui demandé, s'il n'est pas reconnu)
+  const cout = (rep, model) => {
+    const used = AI_MODELS.find((m) => m.id === rep.model) || model, u = rep.usage || {};
+    return ((u.input_tokens || 0) * used.pin + (u.output_tokens || 0) * used.pout) / 1e6;
+  };
   // site en ligne avec relais (server.js) : la photo passe par le serveur, qui garde la clé
   async function aiRelay(url, kind, jpeg, hint) {
     let r;
@@ -52,8 +57,7 @@
   async function aiApp(app, kind, model, jpeg, hint) {
     const r = await app.analyse({ kind, model: model.id, image: jpeg, hint, bases: kind === 'plan' ? undefined : aiBaseList() });
     if (!r || !r.out) throw new Error((r && r.error) || 'L’analyse a échoué.');
-    const used = AI_MODELS.find((m) => m.id === r.model) || model, us = r.usage || {};
-    return { out: r.out, cost: ((us.input_tokens || 0) * used.pin + (us.output_tokens || 0) * used.pout) / 1e6 };
+    return { out: r.out, cost: cout(r, model) };
   }
   const aiError = (status, j) => {
     const msg = (j && j.error && j.error.message) || '';
@@ -91,8 +95,7 @@
     } catch (e) {
       throw new Error('La réponse de Claude est illisible. Réessayez.');
     }
-    const used = AI_MODELS.find((m) => m.id === j.model) || model, u = j.usage || {};
-    return { out, cost: ((u.input_tokens || 0) * used.pin + (u.output_tokens || 0) * used.pout) / 1e6 };
+    return { out, cost: cout(j, model) };
   }
   // Clé protégée par mot de passe, pour une mise en ligne : la clé est chiffrée (AES-GCM, clé dérivée du mot de passe par PBKDF2)
   // dans js/cle-protegee.js. Un mot de passe trop simple se devine et donne la clé.
