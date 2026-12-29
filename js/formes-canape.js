@@ -56,77 +56,92 @@
   }
 
   // ---------------------------------------------------------------- 3D
-  function dessiner(g, o, q, m) {
-    const { w, d, h } = o, k = h / 0.8, y = assise(q, h), ep = Math.min(0.14 * k, y * 0.45), pied = Math.min(q.pieds === 'hauts' ? 0.15 : q.pieds === 'sol' ? 0.02 : 0.07 * k, (y - ep) * 0.7);
-    const tissu = mat(o.c1, 0.95), clair = mat(U.shade(o.c1, 0.07), 0.95), socle = y - ep - pied, zd = -d / 2, bloc = q.dossier === 'bloc' || q.dossier === 'capitonne';
-    const hautDos = Math.max(y + 0.05, q.dossier === 'tetieres' ? h - 0.16 * k : bloc ? h : h - 0.04), places = []; // places : où poser les petits coussins
-
-    /* Rangée de n places, dans un repère à elle : x de gauche à droite pour qui la regarde de face, z du dos vers l'avant.
-       a et b : bords de l'assise ; da et db : bords du dossier ; p : profondeur, dossier compris */
-    const rangee = (s, a, b, n, da, db, p) => {
-      const l = (b - a) / n;
-      box(s, db - da, hautDos - pied, m.dos, (da + db) / 2, pied, m.dos / 2, tissu, 0.04);
-      if (q.dossier === 'capitonne') for (let r = 0, nl = Math.max(1, Math.round((db - da) / 0.16)); r < 3; r++) for (let i = 0; i < nl; i++)
-        ball(s, 0.011, da + ((i + (r % 2 ? 0.5 : 0.25)) * (db - da)) / nl, y + 0.06 + (r * (hautDos - y - 0.1)) / 2.6, m.dos, mat(U.shade(o.c1, -0.25), 0.8));
-      for (let i = 0; i < n; i++) place(s, a + i * l, a + (i + 1) * l, p);
-    };
-    // une place : son coussin d'assise, et ce qui dépasse du dossier
-    const place = (s, a, b, p) => {
-      const x = (a + b) / 2, l = b - a;
-      box(s, l - 0.012, ep, p - m.dos - 0.01, x, y - ep, m.dos + (p - m.dos) / 2, clair, Math.min(0.04, ep * 0.4));
-      dosseret(s, x, l, m.dos);
-      places.push([s, x, l]);
-    };
-    const dosseret = (s, x, l, z) => {
-      if (bloc) return;
-      box(s, l - 0.03, Math.max(0.05, hautDos + 0.02 - y), 0.14, x, y, z + 0.06, clair, 0.05);
-      if (q.dossier === 'tetieres') box(s, Math.min(l - 0.06, 0.55), h - hautDos + 0.03, 0.12, x, hautDos - 0.03, z - 0.02, clair, 0.04);
-    };
-    const pan = (x, z, tourne) => {
-      const s = new T.Group();
-      s.position.set(x, 0, z);
-      s.rotation.y = tourne;
-      g.add(s);
-      return s;
-    };
-
-    // partie droite
-    const fond = pan(0, zd, 0), cotes = [[-1, m.g, m.xa], [1, m.dr, m.xb]];
-    box(g, w, socle, m.p, 0, pied, zd + m.p / 2, tissu, 0.03);
-    rangee(fond, m.xa, m.xb, m.n, -w / 2, w / 2, m.p);
-    const hautBras = Math.min(h - 0.02, y + 0.19 * k), bras = (s, x, z, prof) => {
-      box(s, m.bras, hautBras - pied, prof, x, pied, z, tissu, q.bras === 'ronds' ? m.bras * 0.48 : Math.min(0.04, m.bras * 0.3));
-      if (q.bras === 'ronds') box(s, m.bras - 0.004, (hautBras - pied) * 0.7, prof - 0.004, x, pied, z, tissu, 0.03);
-    };
-    const points = [[-w / 2 + 0.07, zd + 0.07], [w / 2 - 0.07, zd + 0.07]];
-    for (const [c, cote, bord] of cotes) {
-      const { genre, l } = cote, x = c * (w / 2 - l / 2);
-      if (genre === 'acc') bras(g, x, zd + m.p / 2, m.p);
-      points.push([c * (w / 2 - 0.07), profond(genre) ? d / 2 - 0.07 : m.zf - 0.07]);
-      if (!profond(genre)) continue;
-      points.push([bord + c * 0.07, d / 2 - 0.07]);
-      box(g, l, socle, d - m.p + 0.04, x, pied, m.zf + (d - m.p) / 2 - 0.02, tissu, 0.03);
-      if (genre === 'mer') place(fond, x - l / 2, x + l / 2, d);
-      else {
-        // retour : une deuxième rangée, tournée vers le milieu, avec son accoudoir au bout ; l'angle a son propre coussin
-        const s = c < 0 ? pan(-w / 2, d / 2, Math.PI / 2) : pan(w / 2, zd, -Math.PI / 2), long = d - m.p, a = c < 0 ? m.bras : m.p, b = c < 0 ? long : d - m.bras;
-        rangee(s, a, b, Math.max(1, Math.round((b - a) / 0.75)), 0, d, l);
-        box(s, m.bras, hautBras - pied, l, c < 0 ? m.bras / 2 : d - m.bras / 2, pied, l / 2, tissu, Math.min(0.04, m.bras * 0.3));
-        box(g, l - m.dos - 0.012, ep, m.p - m.dos - 0.012, c * (w / 2 - m.dos - (l - m.dos) / 2), y - ep, zd + m.dos + (m.p - m.dos) / 2, clair, Math.min(0.04, ep * 0.4));
-        dosseret(fond, c * (w / 2 - m.dos - (l - m.dos) / 2 - 0.06), l - m.dos - 0.12, m.dos);
-        dosseret(s, c < 0 ? d - m.dos - (m.p - m.dos) / 2 : m.dos + (m.p - m.dos) / 2, m.p - m.dos - 0.04, m.dos);
-      }
-    }
+  // ce que tout le dessin partage : hauteurs, matières, et les places où poser les petits coussins
+  function contexte(g, o, q, m) {
+    const { w, d, h } = o, ech = h / 0.8, y = assise(q, h), ep = Math.min(0.14 * ech, y * 0.45), pied = Math.min(q.pieds === 'hauts' ? 0.15 : q.pieds === 'sol' ? 0.02 : 0.07 * ech, (y - ep) * 0.7);
+    const tissu = mat(o.c1, 0.95), clair = mat(U.shade(o.c1, 0.07), 0.95), bloc = q.dossier === 'bloc' || q.dossier === 'capitonne';
+    const hautDos = Math.max(y + 0.05, q.dossier === 'tetieres' ? h - 0.16 * ech : bloc ? h : h - 0.04);
+    return { g, o, q, m, w, d, h, y, ep, pied, tissu, clair, bloc, hautDos, socle: y - ep - pied, zd: -d / 2, hautBras: Math.min(h - 0.02, y + 0.19 * ech), places: [] };
+  }
+  /* Rangée de n places, dans un repère à elle : x de gauche à droite pour qui la regarde de face, z du dos vers l'avant.
+     a et b : bords de l'assise ; da et db : bords du dossier ; p : profondeur, dossier compris */
+  function rangee(k, s, a, b, n, da, db, p) {
+    const { q, m, y, hautDos, pied } = k, l = (b - a) / n;
+    box(s, db - da, hautDos - pied, m.dos, (da + db) / 2, pied, m.dos / 2, k.tissu, 0.04);
+    if (q.dossier === 'capitonne') for (let r = 0, nl = Math.max(1, Math.round((db - da) / 0.16)); r < 3; r++) for (let i = 0; i < nl; i++)
+      ball(s, 0.011, da + ((i + (r % 2 ? 0.5 : 0.25)) * (db - da)) / nl, y + 0.06 + (r * (hautDos - y - 0.1)) / 2.6, m.dos, mat(U.shade(k.o.c1, -0.25), 0.8));
+    for (let i = 0; i < n; i++) place(k, s, a + i * l, a + (i + 1) * l, p);
+  }
+  // une place : son coussin d'assise, et ce qui dépasse du dossier
+  function place(k, s, a, b, p) {
+    const { m, y, ep } = k, x = (a + b) / 2, l = b - a;
+    box(s, l - 0.012, ep, p - m.dos - 0.01, x, y - ep, m.dos + (p - m.dos) / 2, k.clair, Math.min(0.04, ep * 0.4));
+    dosseret(k, s, x, l, m.dos);
+    k.places.push([s, x, l]);
+  }
+  // coussin de dossier d'une place, et sa têtière
+  function dosseret(k, s, x, l, z) {
+    const { q, h, y, hautDos } = k;
+    if (k.bloc) return;
+    box(s, l - 0.03, Math.max(0.05, hautDos + 0.02 - y), 0.14, x, y, z + 0.06, k.clair, 0.05);
+    if (q.dossier === 'tetieres') box(s, Math.min(l - 0.06, 0.55), h - hautDos + 0.03, 0.12, x, hautDos - 0.03, z - 0.02, k.clair, 0.04);
+  }
+  // sous-groupe de g, posé au sol en (x, z) et tourné autour de la verticale
+  function pan(g, x, z, tourne) {
+    const s = new T.Group();
+    s.position.set(x, 0, z);
+    s.rotation.y = tourne;
+    g.add(s);
+    return s;
+  }
+  function accoudoir(k, x, z, prof) {
+    const { g, q, m, pied, hautBras, tissu } = k;
+    box(g, m.bras, hautBras - pied, prof, x, pied, z, tissu, q.bras === 'ronds' ? m.bras * 0.48 : Math.min(0.04, m.bras * 0.3));
+    if (q.bras === 'ronds') box(g, m.bras - 0.004, (hautBras - pied) * 0.7, prof - 0.004, x, pied, z, tissu, 0.03);
+  }
+  // un bout du canapé (c : -1 à gauche, 1 à droite) : accoudoir, rien, méridienne ou retour d'angle ; points reçoit la place de ses pieds
+  function bout(k, fond, points, c, cote, bord) {
+    const { g, m, w, d, zd } = k, { genre, l } = cote, x = c * (w / 2 - l / 2);
+    if (genre === 'acc') accoudoir(k, x, zd + m.p / 2, m.p);
+    points.push([c * (w / 2 - 0.07), profond(genre) ? d / 2 - 0.07 : m.zf - 0.07]);
+    if (!profond(genre)) return;
+    points.push([bord + c * 0.07, d / 2 - 0.07]);
+    box(g, l, k.socle, d - m.p + 0.04, x, k.pied, m.zf + (d - m.p) / 2 - 0.02, k.tissu, 0.03);
+    if (genre === 'mer') place(k, fond, x - l / 2, x + l / 2, d);
+    else retour(k, fond, c, l);
+  }
+  // retour d'angle : une deuxième rangée, tournée vers le milieu, avec son accoudoir au bout ; l'angle a son propre coussin
+  function retour(k, fond, c, l) {
+    const { g, m, w, d, zd, y, ep, pied } = k;
+    const s = c < 0 ? pan(g, -w / 2, d / 2, Math.PI / 2) : pan(g, w / 2, zd, -Math.PI / 2), a = c < 0 ? m.bras : m.p, b = c < 0 ? d - m.p : d - m.bras;
+    rangee(k, s, a, b, Math.max(1, Math.round((b - a) / 0.75)), 0, d, l);
+    box(s, m.bras, k.hautBras - pied, l, c < 0 ? m.bras / 2 : d - m.bras / 2, pied, l / 2, k.tissu, Math.min(0.04, m.bras * 0.3));
+    box(g, l - m.dos - 0.012, ep, m.p - m.dos - 0.012, c * (w / 2 - m.dos - (l - m.dos) / 2), y - ep, zd + m.dos + (m.p - m.dos) / 2, k.clair, Math.min(0.04, ep * 0.4));
+    dosseret(k, fond, c * (w / 2 - m.dos - (l - m.dos) / 2 - 0.06), l - m.dos - 0.12, m.dos);
+    dosseret(k, s, c < 0 ? d - m.dos - (m.p - m.dos) / 2 : m.dos + (m.p - m.dos) / 2, m.p - m.dos - 0.04, m.dos);
+  }
+  // posé au sol : une plinthe sombre ; sinon un pied à chaque point
+  function pieds({ g, o, q, m, w, pied, zd }, points) {
     if (q.pieds === 'sol') box(g, w - 0.1, pied, m.p - 0.1, 0, 0, zd + m.p / 2, mat('#1d1e20', 0.9));
     else for (const [x, z] of points) cyl(g, q.pieds === 'hauts' ? 0.016 : 0.022, q.pieds === 'hauts' ? 0.01 : 0.018, pied + 0.01, x, 0, z, mat(o.c2, 0.5), 12);
-
-    // déplié : le couchage avance devant l'assise, ou remplit le creux d'un L ; relax : un repose-pieds à chaque bout
+  }
+  // déplié : le couchage avance devant l'assise, ou remplit le creux d'un L ; relax : un repose-pieds à chaque bout
+  function deplie({ g, q, m, d, y, ep, tissu, clair }) {
     for (const [x0, x1, z0, z1] of ouverture(q, m, d)) {
       const lit = q.ouvert === 'lit', x = (x0 + x1) / 2, z = (z0 + z1) / 2, e = lit ? ep : Math.min(0.12, ep);
       if (lit) box(g, x1 - x0 - 0.02, y - ep - 0.05, z1 - z0 - 0.02, x, 0.05, z, tissu, 0.02);
       box(g, x1 - x0 - 0.012, e, z1 - z0, x, y - ep + (lit ? 0 : 0.02), z, clair, Math.min(0.04, e * 0.4));
     }
-    garnir(g, q, m, { y, ep, h, hautBras, places, d, w });
+  }
+  function dessiner(g, o, q, m) {
+    const k = contexte(g, o, q, m), { w, zd } = k, fond = pan(g, 0, zd, 0), points = [[-w / 2 + 0.07, zd + 0.07], [w / 2 - 0.07, zd + 0.07]];
+    box(g, w, k.socle, m.p, 0, k.pied, zd + m.p / 2, k.tissu, 0.03);
+    rangee(k, fond, m.xa, m.xb, m.n, -w / 2, w / 2, m.p);
+    for (const [c, cote, bord] of [[-1, m.g, m.xa], [1, m.dr, m.xb]]) bout(k, fond, points, c, cote, bord);
+    pieds(k, points);
+    deplie(k);
+    coussins(k);
+    if (q.plaid) plaid(k);
   }
   // rectangles [x0, x1, z0, z1] occupés en plus quand le canapé est ouvert
   function ouverture(q, m, d) {
@@ -135,9 +150,9 @@
     const l = (m.xb - m.xa) / m.n, bouts = m.n > 1 ? [m.xa, m.xb - l] : [m.xa];
     return bouts.map((x) => [x, x + l, m.zf, m.zf + 0.45]);
   }
-  function garnir(g, q, m, { y, h, hautBras, places, d, w }) {
+  // petits coussins, d'un bout à l'autre, puis vers le milieu ; au second tour, un deuxième coussin sur la même place
+  function coussins({ q, m, y, h, places }) {
     const tons = DECO[q.ton], n = Math.min(places.length * 2, U.clamp(Math.round(q.deco), 0, 10));
-    // d'un bout à l'autre, puis vers le milieu ; au second tour, un deuxième coussin sur la même place
     const ordre = places.map((p, i) => [i % 2 ? places.length - 1 - (i >> 1) : i >> 1]).map(([i]) => places[i]);
     for (let i = 0; i < n; i++) {
       const [s, x, l] = ordre[i % ordre.length], tour = i >= ordre.length, c = Math.min(0.42, l * 0.75, Math.max(0.15, h - y)), dz = m.dos + (q.dossier === 'coussins' || q.dossier === 'tetieres' ? 0.13 : 0);
@@ -145,9 +160,10 @@
       b.position.set(x + (tour ? -1 : 1) * (i % 2 ? 1 : -1) * Math.max(0, l / 2 - c / 2 - 0.03) * 0.8, y + c / 2 - 0.01, dz + 0.1 + (tour ? 0.07 : 0));
       b.rotation.set(-0.28, 0, (i % 3 - 1) * 0.09);
     }
-    if (!q.plaid) return;
-    // le plaid pend sur un accoudoir, ou se pose au bout d'une méridienne ou d'une assise
-    const laine = mat(tons[1], 1), c = q.droite === 'acc' ? 1 : q.gauche === 'acc' ? -1 : 0, lp = Math.min(0.5, m.p * 0.5);
+  }
+  // le plaid pend sur un accoudoir, ou se pose au bout d'une méridienne ou d'une assise
+  function plaid({ g, q, m, w, d, y, hautBras }) {
+    const laine = mat(DECO[q.ton][1], 1), c = q.droite === 'acc' ? 1 : q.gauche === 'acc' ? -1 : 0, lp = Math.min(0.5, m.p * 0.5);
     if (c) {
       const x = c * (w / 2 - m.bras / 2), z = m.zf - lp / 2 - 0.1;
       box(g, m.bras + 0.02, 0.014, lp, x, hautBras, z, laine, 0.005);
