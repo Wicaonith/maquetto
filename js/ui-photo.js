@@ -146,18 +146,10 @@
         } },
       ]);
   };
-  function aiDialog(cfg) {
-    const relay = window.S3D_RELAIS || '', appMode = window.S3D_APP || null;
-    let shot = null, busy = false, hasKey = false;
-    const form = el('div');
-    const frow = (label, ctl) => form.append(el('div', { class: 'row' }, el('span', { class: 'lab' }, label), el('div', { class: 'ctl' }, ctl)));
-    const img = el('img', { class: 'preview', alt: 'Photo choisie' });
-    const status = el('p', { class: 'ai-status', role: 'status' }, cfg.empty);
-    const say = (t, bad) => {
-      status.textContent = t;
-      status.classList.toggle('bad', !!bad);
-    };
-    const file = el('input', { type: 'file', accept: 'image/*' });
+  // champ de la photo et son aperçu ; lire() rend l'image prête à l'envoi, ou null si aucune n'est choisie
+  function champPhoto(cfg, say) {
+    let shot = null;
+    const img = el('img', { class: 'preview', alt: 'Photo choisie' }), file = el('input', { type: 'file', accept: 'image/*' });
     file.addEventListener('change', async () => {
       shot = null;
       img.removeAttribute('src');
@@ -170,18 +162,18 @@
         say(e.message, true);
       }
     });
-    frow(cfg.fileLabel, file);
-    const hint = el('input', { type: 'text', placeholder: cfg.hintPh, spellcheck: 'false' });
-    frow('Cote connue', hint);
-    const sel = el('select', null, AI_MODELS.map((m) => el('option', { value: m.id }, m.name)));
-    sel.value = AI_MODELS.some((m) => m.id === lire(AI_MODEL)) ? lire(AI_MODEL) : AI_MODELS[0].id;
-    if (!relay) frow('Modèle', sel);
-    const locked = window.S3D_CLE || null; // clé chiffrée fournie avec le site : on demande le mot de passe
+    return { file, img, lire: () => shot };
+  }
+  // rangée de la clé : « Enregistrée » et le bouton pour en changer, sinon le champ où la taper.
+  // locked : la clé chiffrée fournie avec le site, on tape alors son mot de passe. Dans l'application (appMode), c'est elle qui garde la clé.
+  function champCle(appMode, locked) {
+    let hasKey = false;
     const key = el('input', { type: 'password', placeholder: locked ? 'mot de passe' : 'sk-ant-…', autocomplete: 'off', spellcheck: 'false' });
     const keyRow = el('div', { class: 'ai-key' });
+    const gardee = () => (appMode ? (hasKey ? 'app' : '') : lire(AI_KEY));
     const drawKey = () => {
       keyRow.textContent = '';
-      if (appMode ? hasKey : lire(AI_KEY)) keyRow.append(el('span', null, 'Enregistrée sur cet ordinateur'), el('button', { type: 'button', class: 'mini', onclick: () => {
+      if (gardee()) keyRow.append(el('span', null, 'Enregistrée sur cet ordinateur'), el('button', { type: 'button', class: 'mini', onclick: () => {
         if (appMode) {
           hasKey = false;
           appMode.forgetKey();
@@ -190,82 +182,120 @@
       } }, locked ? 'Oublier' : 'Changer la clé'));
       else keyRow.append(key, locked || appMode ? null : el('button', { type: 'button', class: 'mini', title: 'Chiffrer la clé avec un mot de passe', onclick: () => UI.lockDialog() }, 'Protéger…'));
     };
+    // fait accepter ce qu'on vient de taper : l'application range la clé, ou le mot de passe ouvre celle du site
+    const accepter = async (typed) => {
+      if (!appMode) return unlockKey(locked, typed);
+      try {
+        await appMode.setKey(typed);
+        hasKey = true;
+        drawKey();
+      } catch (e) {
+        throw new Error('La clé n’a pas pu être enregistrée.');
+      }
+      return 'app';
+    };
     drawKey();
     if (appMode) appMode.keyState().then((st) => {
       hasKey = !!(st && st.has);
       drawKey();
     });
-    if (!relay) frow(locked ? 'Mot de passe' : 'Clé API Claude', keyRow);
-    form.append(status);
-    // pendant l'analyse : le bouton tourne et compte le temps, le reste est bloqué, et un clic à côté ne ferme pas la fenêtre
-    const patienter = () => {
-      const fenetre = status.closest('.dialog'), go = fenetre.querySelector('button.primary'), champs = [...form.querySelectorAll('input, select, button'), go], dehors = $('modal').onpointerdown, debut = Date.now();
-      const temps = el('span'), compter = () => {
-        const s = Math.floor((Date.now() - debut) / 1000);
-        temps.textContent = 'Analyse… ' + (s < 60 ? s + ' s' : Math.floor(s / 60) + ' min ' + String(s % 60).padStart(2, '0'));
-      };
-      compter();
-      const horloge = setInterval(compter, 1000);
-      champs.forEach((c) => (c.disabled = true));
-      go.classList.add('attente');
-      go.replaceChildren(el('i', { class: 'roue', 'aria-hidden': 'true' }), temps);
-      $('modal').onpointerdown = null;
-      return () => {
-        clearInterval(horloge);
-        champs.forEach((c) => (c.disabled = false));
-        go.classList.remove('attente');
-        go.textContent = cfg.go;
-        if (!$('modal').onpointerdown) $('modal').onpointerdown = dehors;
-      };
+    return { rangee: keyRow, gardee, tapee: () => (locked ? key.value : key.value.trim()), accepter: appMode || locked ? accepter : null };
+  }
+  // pendant l'analyse : le bouton tourne et compte le temps, le reste est bloqué, et un clic à côté ne ferme pas la fenêtre.
+  // Rend de quoi tout remettre en place ; libelle : le texte du bouton
+  function patienter(form, status, libelle) {
+    const fenetre = status.closest('.dialog'), go = fenetre.querySelector('button.primary'), champs = [...form.querySelectorAll('input, select, button'), go], dehors = $('modal').onpointerdown, debut = Date.now();
+    const temps = el('span'), compter = () => {
+      const s = Math.floor((Date.now() - debut) / 1000);
+      temps.textContent = 'Analyse… ' + (s < 60 ? s + ' s' : Math.floor(s / 60) + ' min ' + String(s % 60).padStart(2, '0'));
     };
-    const run = async () => {
-      if (busy) return;
-      if (!shot) return say('Choisissez d’abord une image.', true);
-      let k = relay ? 'relais' : appMode ? (hasKey ? 'app' : '') : lire(AI_KEY);
-      if (!k) {
-        const typed = locked ? key.value : key.value.trim();
-        if (!typed) return say(locked ? 'Tapez le mot de passe.' : 'Collez votre clé API Claude (Console Claude, rubrique API keys).', true);
-        if (appMode) try {
-          await appMode.setKey(typed);
-          hasKey = true;
-          k = 'app';
-          drawKey();
-        } catch (e) {
-          return say('La clé n’a pas pu être enregistrée.', true);
-        }
-        else if (locked) try {
-          k = await unlockKey(locked, typed);
-        } catch (e) {
-          return say(e.message, true);
-        }
-        else k = typed;
-      }
-      const model = AI_MODELS.find((m) => m.id === sel.value) || AI_MODELS[0];
-      busy = true;
-      say(cfg.wait);
-      const fini = patienter();
+    compter();
+    const horloge = setInterval(compter, 1000);
+    champs.forEach((c) => (c.disabled = true));
+    go.classList.add('attente');
+    go.replaceChildren(el('i', { class: 'roue', 'aria-hidden': 'true' }), temps);
+    $('modal').onpointerdown = null;
+    return () => {
+      clearInterval(horloge);
+      champs.forEach((c) => (c.disabled = false));
+      go.classList.remove('attente');
+      go.textContent = libelle;
+      if (!$('modal').onpointerdown) $('modal').onpointerdown = dehors;
+    };
+  }
+  // prix d'une analyse, à la suite du message de fin ; rien quand c'est le site qui paie
+  const prix = (cost) => (cost == null ? '' : ' (' + (cost < 0.01 ? 'moins de 0,01' : 'environ ' + cost.toFixed(2).replace('.', ',')) + ' $)');
+  // lance l'analyse de la photo choisie, s'il y a une photo et une clé ; d : la fenêtre, voir aiDialog
+  async function analyser(d) {
+    const { relay, locked, cle, say } = d;
+    if (d.busy) return;
+    if (!d.photo.lire()) return say('Choisissez d’abord une image.', true);
+    let k = relay ? 'relais' : cle.gardee();
+    if (!k) {
+      const typed = cle.tapee();
+      if (!typed) return say(locked ? 'Tapez le mot de passe.' : 'Collez votre clé API Claude (Console Claude, rubrique API keys).', true);
       try {
-        const { out, cost } = relay ? await aiRelay(relay, cfg.kind, shot.data, hint.value.trim()) : appMode ? await aiApp(appMode, cfg.kind, model, shot.data, hint.value.trim()) : await aiFurniture(k, model, cfg.kind, shot.data, hint.value.trim());
-        if (!relay) {
-          if (!appMode) garder(AI_KEY, k);
-          garder(AI_MODEL, model.id);
-        }
-        if (!UI.modalOpen() || !status.isConnected) return; // fenêtre fermée entre-temps
-        const done = await cfg.onResult(out);
-        UI.toast(cost == null ? done : done + ' (' + (cost < 0.01 ? 'moins de 0,01' : 'environ ' + cost.toFixed(2).replace('.', ',')) + ' $)');
+        k = cle.accepter ? await cle.accepter(typed) : typed;
       } catch (e) {
-        say(e.message, true);
-      } finally {
-        fini();
-        busy = false;
+        return say(e.message, true);
       }
+    }
+    return envoyer(d, k);
+  }
+  // envoie la photo à Claude avec la clé k et donne sa réponse à cfg.onResult
+  async function envoyer(d, k) {
+    const { cfg, relay, appMode, say } = d, model = AI_MODELS.find((m) => m.id === d.sel.value) || AI_MODELS[0];
+    d.busy = true;
+    say(cfg.wait);
+    const fini = patienter(d.form, d.status, cfg.go);
+    try {
+      const jpeg = d.photo.lire().data, cote = d.hint.value.trim();
+      const { out, cost } = relay ? await aiRelay(relay, cfg.kind, jpeg, cote) : appMode ? await aiApp(appMode, cfg.kind, model, jpeg, cote) : await aiFurniture(k, model, cfg.kind, jpeg, cote);
+      // ce qui a servi est gardé pour la prochaine fois
+      if (!relay && !appMode) garder(AI_KEY, k);
+      if (!relay) garder(AI_MODEL, model.id);
+      if (!UI.modalOpen() || !d.status.isConnected) return; // fenêtre fermée entre-temps
+      const done = await cfg.onResult(out);
+      UI.toast(done + prix(cost));
+    } catch (e) {
+      say(e.message, true);
+    } finally {
+      fini();
+      d.busy = false;
+    }
+  }
+  /**
+   * Fenêtre d'analyse d'une image par Claude.
+   * @param {Object} cfg kind ('meuble' ou 'plan'), title, sub, costNote, go (texte du bouton), fileLabel, hintPh, maxSide, empty et wait (messages),
+   *   onResult(out) : fait quelque chose de la réponse et rend le message de fin
+   */
+  function aiDialog(cfg) {
+    // relay : site en ligne avec relais ; appMode : application de bureau ; locked : clé chiffrée fournie avec le site, on demande son mot de passe
+    const relay = window.S3D_RELAIS || '', appMode = window.S3D_APP || null, locked = window.S3D_CLE || null;
+    const form = el('div'), status = el('p', { class: 'ai-status', role: 'status' }, cfg.empty);
+    const frow = (label, ctl) => form.append(el('div', { class: 'row' }, el('span', { class: 'lab' }, label), el('div', { class: 'ctl' }, ctl)));
+    const say = (t, bad) => {
+      status.textContent = t;
+      status.classList.toggle('bad', !!bad);
     };
+    const photo = champPhoto(cfg, say), hint = el('input', { type: 'text', placeholder: cfg.hintPh, spellcheck: 'false' });
+    frow(cfg.fileLabel, photo.file);
+    frow('Cote connue', hint);
+    const sel = el('select', null, AI_MODELS.map((m) => el('option', { value: m.id }, m.name)));
+    sel.value = AI_MODELS.some((m) => m.id === lire(AI_MODEL)) ? lire(AI_MODEL) : AI_MODELS[0].id;
+    const cle = champCle(appMode, locked);
+    if (!relay) {
+      frow('Modèle', sel);
+      frow(locked ? 'Mot de passe' : 'Clé API Claude', cle.rangee);
+    }
+    form.append(status);
+    const d = { cfg, relay, appMode, locked, form, status, say, photo, hint, sel, cle, busy: false };
     UI.modal(cfg.title,
       cfg.sub + (relay ? '' : ' ' + cfg.costNote),
-      el('div', { class: 'furn-form' }, form, img), [
+      el('div', { class: 'furn-form' }, form, photo.img), [
         { label: 'Annuler' },
         { label: cfg.go, primary: true, action: () => {
-          run();
+          analyser(d);
           return false;
         } },
       ]);
