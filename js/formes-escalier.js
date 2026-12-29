@@ -30,7 +30,15 @@
    *   marche : poly [x, z], y (dessus), nez (bord qu'on enjambe), milieu (passage), volee (vrai sur une volée droite)
    */
   function plan(q, f) {
-    const { w, d, h } = f, n = nombre(q, f), mont = h / n, p = { marches: [], volees: [], cotes: { gauche: [], droite: [] }, poteaux: [], centre: null, n, avant: 0 };
+    const { w, d, h } = f, n = nombre(q, f), t = traceur(n, h / n);
+    if (q.forme === 'colimacon') marchesEnColimacon(t, q, f, n, h / n);
+    else if (!tournant(q)) t.volee([-w / 2, d / 2], [0, -1], d, w, n);
+    else deuxVolees(t, q, f, n);
+    return q.sens === 'gauche' && q.forme !== 'droit' ? retourner(t.p) : t.p;
+  }
+  /* Ce qui trace un escalier de n marches, hautes de mont. Les marches s'ajoutent l'une après l'autre dans p, chacune une hauteur au-dessus de la précédente. */
+  function traceur(n, mont) {
+    const p = { marches: [], volees: [], cotes: { gauche: [], droite: [] }, poteaux: [], centre: null, n, avant: 0 };
     const marche = (poly, nez, milieu, volee) => p.marches.push({ poly, nez, milieu, volee, y: (p.marches.length + 1) * mont });
     const hauteur = () => p.marches.length * mont;
     // volée droite de k marches : o coin de départ à gauche, u sens de la montée, r vers la droite, longueur l, largeur e
@@ -61,43 +69,49 @@
       });
       interieur.forEach((c, i) => p.cotes.droite.push([c[0], c[1], y0 + ((hauteur() - y0) * i) / Math.max(1, interieur.length - 1)]));
     };
-
-    if (q.forme === 'colimacon') {
-      const R = Math.min(w, d) / 2, pas = -U.rad(q.rotation) / n, arc = Math.max(2, Math.ceil(-pas / (Math.PI / 16))), dir = (a, r) => [Math.sin(a) * r, Math.cos(a) * r];
-      p.centre = [0, 0, Math.min(0.05, R * 0.3)];
-      for (let i = 0; i < n; i++) {
-        const a0 = i * pas, pts = [];
-        for (let k = 0; k <= arc; k++) pts.push(dir(a0 + (k * pas) / arc, R));
-        marche([[0, 0], ...pts], [pts[0], [0, 0]], dir(a0 + pas / 2, R * 0.6));
-        p.cotes.gauche.push([...dir(a0 + pas / 2, R - 0.04), (i + 1) * mont]);
-      }
-    } else if (!tournant(q)) volee([-w / 2, d / 2], [0, -1], d, w, n);
-    else {
-      const e = largeur(q, f), m = q.tournant === 'marches' ? VIRAGE[q.forme] : 1, reste = n - m;
-      const l1 = d - e, l2 = q.forme === 'L' ? w - e : d - e, n1 = q.avant > 0 ? Math.min(Math.round(q.avant), reste) : Math.round((reste * l1) / (l1 + l2 || 1));
-      p.avant = n1;
-      const zp = -d / 2 + e, A = [-w / 2, zp];
-      volee([-w / 2, d / 2], [0, -1], l1, e, n1);
-      if (q.forme === 'L') {
-        const P = [-w / 2 + e, zp], O = [-w / 2, -d / 2], B = [-w / 2 + e, -d / 2];
-        if (m === 1) marche([A, O, B, P], [A, P], [-w / 2 + e / 2, -d / 2 + e / 2]);
-        else eventail(P, [A, O, B], m, [P]);
-        if (m === 1) p.cotes.gauche.push([O[0] + 0.03, O[1] + 0.03, hauteur()]);
-        p.poteaux.push([...O, hauteur()]);
-        volee(B, [1, 0], l2, e, reste - n1);
-      } else {
-        const O1 = [-w / 2, -d / 2], O2 = [w / 2, -d / 2], B = [w / 2, zp], I1 = [-w / 2 + e, zp], I2 = [w / 2 - e, zp];
-        if (m === 1) marche([A, O1, O2, B], [A, I1], [0, (zp - d / 2) / 2]);
-        else eventail([0, zp], [A, O1, O2, B], m, [I1, I2]);
-        if (m === 1) {
-          p.cotes.gauche.push([O1[0] + 0.03, O1[1] + 0.03, hauteur()], [O2[0] - 0.03, O2[1] + 0.03, hauteur()]);
-          p.cotes.droite.push([I1[0] - 0.03, zp - 0.03, hauteur()], [I2[0] + 0.03, zp - 0.03, hauteur()]);
-        }
-        p.poteaux.push([...O1, hauteur()], [...O2, hauteur()]);
-        volee(B, [0, 1], l2, e, reste - n1);
-      }
+    return { p, marche, hauteur, volee, eventail };
+  }
+  // colimaçon : des marches en part de gâteau autour du centre
+  function marchesEnColimacon(t, q, f, n, mont) {
+    const { w, d } = f, R = Math.min(w, d) / 2, pas = -U.rad(q.rotation) / n, arc = Math.max(2, Math.ceil(-pas / (Math.PI / 16))), dir = (a, r) => [Math.sin(a) * r, Math.cos(a) * r];
+    t.p.centre = [0, 0, Math.min(0.05, R * 0.3)];
+    for (let i = 0; i < n; i++) {
+      const a0 = i * pas, pts = [];
+      for (let k = 0; k <= arc; k++) pts.push(dir(a0 + (k * pas) / arc, R));
+      t.marche([[0, 0], ...pts], [pts[0], [0, 0]], dir(a0 + pas / 2, R * 0.6));
+      t.p.cotes.gauche.push([...dir(a0 + pas / 2, R - 0.04), (i + 1) * mont]);
     }
-    return q.sens === 'gauche' && q.forme !== 'droit' ? retourner(p) : p;
+  }
+  // escalier en L ou en U : une volée, le virage, puis une seconde volée
+  function deuxVolees(t, q, f, n) {
+    const { w, d } = f, e = largeur(q, f), m = q.tournant === 'marches' ? VIRAGE[q.forme] : 1, reste = n - m;
+    const l1 = d - e, l2 = q.forme === 'L' ? w - e : d - e, n1 = q.avant > 0 ? Math.min(Math.round(q.avant), reste) : Math.round((reste * l1) / (l1 + l2 || 1));
+    t.p.avant = n1;
+    t.volee([-w / 2, d / 2], [0, -1], l1, e, n1);
+    const [depart, sens] = (q.forme === 'L' ? virageL : virageU)(t, w, d, e, m);
+    t.volee(depart, sens, l2, e, reste - n1);
+  }
+  /* Virage, large de e : un palier (m = 1) ou m marches en éventail. Rend le coin de départ et le sens de la volée suivante. */
+  // quart de tour
+  function virageL(t, w, d, e, m) {
+    const zp = -d / 2 + e, A = [-w / 2, zp], P = [-w / 2 + e, zp], O = [-w / 2, -d / 2], B = [-w / 2 + e, -d / 2];
+    if (m === 1) t.marche([A, O, B, P], [A, P], [-w / 2 + e / 2, -d / 2 + e / 2]);
+    else t.eventail(P, [A, O, B], m, [P]);
+    if (m === 1) t.p.cotes.gauche.push([O[0] + 0.03, O[1] + 0.03, t.hauteur()]);
+    t.p.poteaux.push([...O, t.hauteur()]);
+    return [B, [1, 0]];
+  }
+  // demi-tour
+  function virageU(t, w, d, e, m) {
+    const zp = -d / 2 + e, A = [-w / 2, zp], O1 = [-w / 2, -d / 2], O2 = [w / 2, -d / 2], B = [w / 2, zp], I1 = [-w / 2 + e, zp], I2 = [w / 2 - e, zp];
+    if (m === 1) t.marche([A, O1, O2, B], [A, I1], [0, (zp - d / 2) / 2]);
+    else t.eventail([0, zp], [A, O1, O2, B], m, [I1, I2]);
+    if (m === 1) {
+      t.p.cotes.gauche.push([O1[0] + 0.03, O1[1] + 0.03, t.hauteur()], [O2[0] - 0.03, O2[1] + 0.03, t.hauteur()]);
+      t.p.cotes.droite.push([I1[0] - 0.03, zp - 0.03, t.hauteur()], [I2[0] + 0.03, zp - 0.03, t.hauteur()]);
+    }
+    t.p.poteaux.push([...O1, t.hauteur()], [...O2, t.hauteur()]);
+    return [B, [0, 1]];
   }
   // escalier qui tourne à gauche : le même, vu dans un miroir
   function retourner(p) {
