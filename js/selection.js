@@ -9,6 +9,7 @@
   /** Meubles sélectionnés sur le niveau affiché. */
   M.selFurn = () => ids().map((id) => M.furnById(id)).filter(Boolean);
   const pour = (liste) => (liste.length > 1 ? { kind: 'multi', ids: liste } : liste.length ? { kind: 'furniture', id: liste[0] } : null);
+  /** Sélectionne ces meubles, donnés par leurs identifiants. */
   M.selectFurn = (liste) => M.select(pour([...new Set(liste)]));
   /** Le meuble et ceux de son groupe. */
   M.groupe = function (id) {
@@ -44,6 +45,7 @@
     }
     if (s.rot != null) f.rot = s.rot;
   };
+  /** Déplace les meubles sélectionnés, en mètres. */
   M.moveSel = function (dx, dy) {
     for (const f of M.selFurn()) {
       f.x = U.r3(f.x + dx);
@@ -109,6 +111,7 @@
   M.nbBlocs = () => blocs().length;
 
   // ------------------------------------------------------------------ grouper
+  // vrai si ces meubles forment un groupe entier, et lui seul
   M.estGroupe = (liste) => liste.length > 1 && !!liste[0].groupe && liste.every((f) => f.groupe === liste[0].groupe) && M.groupe(liste[0].id).length === liste.length;
   // un groupe dont il ne reste qu'un meuble n'en est plus un
   function rangeGroupes() {
@@ -116,6 +119,7 @@
     for (const f of M.furniture) if (f.groupe) n.set(f.groupe, (n.get(f.groupe) || 0) + 1);
     for (const f of M.furniture) if (n.get(f.groupe) === 1) delete f.groupe;
   }
+  /** Réunit les meubles sélectionnés en un groupe. @returns {boolean} faux s'il y en a moins de deux */
   M.grouper = function () {
     const liste = M.selFurn(), g = U.uid();
     if (liste.length < 2) return false;
@@ -153,6 +157,7 @@
       return c;
     });
   }
+  // ajoute ces meubles au niveau affiché et les sélectionne
   function poser(liste) {
     M.furniture.push(...liste);
     rangeGroupes();
@@ -160,6 +165,7 @@
     M.commit();
     M.emit('select');
   }
+  /** Double la sélection, un peu décalée : des meubles, une note ou une ouverture. */
   M.duplicateSel = function () {
     const s = M.sel, liste = M.selFurn();
     if (liste.length) return poser(copies(liste, { x: 0.3, y: 0.3 }));
@@ -179,6 +185,7 @@
     M.commit();
     M.emit('select');
   };
+  /** Supprime la sélection : un mur part avec ses ouvertures. @returns {boolean} faux s'il n'y avait rien à supprimer */
   M.removeSel = function () {
     const s = M.sel, lv = M.level, eux = ids();
     if (!s) return false;

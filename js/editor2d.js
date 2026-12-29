@@ -36,6 +36,7 @@
 
   const toS = (p) => ({ x: p.x * view.scale + view.ox, y: p.y * view.scale + view.oy });
   const toW = (sx, sy) => ({ x: (sx - view.ox) / view.scale, y: (sy - view.oy) / view.scale });
+  /** Redessine le plan à la prochaine image. Plusieurs demandes ne font qu'un dessin. */
   E.requestDraw = () => {
     if (!raf) raf = requestAnimationFrame(() => {
       raf = 0;
@@ -43,6 +44,7 @@
     });
   };
 
+  /** Pose le plan dans son volet et se branche sur le modèle. */
   E.init = function (container) {
     container.appendChild(canvas);
     new ResizeObserver(resize).observe(container);
@@ -56,6 +58,7 @@
     });
     M.on('load', () => E.fit());
   };
+  // le volet a changé de taille : le dessin suit
   function resize() {
     const { W, H } = etat;
     etat.W = canvas.parentNode.clientWidth;
@@ -115,12 +118,14 @@
   });
 
   // ------------------------------------------------------------------ cadrage
+  // cadre des murs et des meubles du niveau affiché ; null s'il est vide
   function contentBox() {
     const pts = [];
     for (const w of M.walls) pts.push(w.a, w.b);
     for (const f of M.furniture) pts.push(...M.furnCorners(f));
     return pts.length ? U.bbox(pts) : null;
   }
+  /** Cadre tout le plan dans le volet. */
   E.fit = function () {
     if (!etat.W || !etat.H) {
       E._needFit = true;
@@ -141,9 +146,11 @@
     }
     E.requestDraw();
   };
+  // la vue a été choisie à la main : elle ne se recadre plus toute seule
   E.bouge = () => {
     cadre = false;
   };
+  /** Zoome d'un facteur f autour d'un point de l'écran, le milieu du volet par défaut. */
   E.zoom = function (f, sx, sy) {
     E.bouge();
     if (sx == null) {
@@ -156,6 +163,7 @@
     view.oy = sy - p.y * s;
     E.requestDraw();
   };
+  /** Point du plan au milieu du volet : là où poser ce qu'on ajoute sans le glisser. */
   E.centerWorld = function () {
     if (etat.W && etat.H) return toW(etat.W / 2, etat.H / 2);
     const b = contentBox();
@@ -163,6 +171,7 @@
   };
 
   // ------------------------------------------------------------------ outil choisi
+  // oublie ce que l'outil avait commencé
   function cancelTool() {
     etat.draft = null;
     etat.roomDraft = null;
@@ -174,6 +183,7 @@
     etat.typed = '';
     etat.snapInfo = null;
   }
+  /** Change d'outil : 'select', 'wall', 'room', 'door', 'window', 'bay', 'passage', 'measure', 'note' ou 'calib'. */
   E.setTool = function (t) {
     if (etat.draft) E.base.finirTrace();
     cancelTool();
@@ -183,6 +193,7 @@
     M.emit('tool');
     E.requestDraw();
   };
+  /** Phrase d'aide de l'outil en cours, pour la barre du bas. */
   E.hint = function () {
     switch (E.tool) {
       case 'wall':

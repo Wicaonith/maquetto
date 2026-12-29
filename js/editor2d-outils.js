@@ -3,6 +3,7 @@
   'use strict';
   const S3D = window.S3D, U = S3D.U, M = S3D.Model, E = S3D.Editor, { canvas, etat, mouse, keys, snapPoint } = E.base;
 
+  /** Pose au point p un modèle du catalogue, ou un ensemble de meubles gardé (groupes.js), et le sélectionne. */
   E.place = function (type, p) {
     const g = S3D.Groupes.get(type);
     if (g) {
@@ -23,6 +24,7 @@
   };
 
   // ------------------------------------------------------------------ mur
+  // point où irait le mur : aimanté, ou à la longueur tapée dans la direction du curseur
   function wallSnap(p) {
     const s = snapPoint(p, { from: etat.draft && etat.draft.from });
     if (etat.draft && etat.typed) {
@@ -38,12 +40,14 @@
     return s;
   }
   const interieur = () => M.state.settings.wallLength === 'interieur';
+  // longueur tapée, en mètres ; 0 si elle ne se lit pas
   function typedLength() {
     if (!etat.typed) return 0;
     const v = parseFloat(etat.typed.replace(',', '.'));
     if (!(v > 0)) return 0;
     return /[.,]/.test(etat.typed) ? v : v / 100; // « 3,5 » = mètres ; « 350 » = centimètres
   }
+  // clic de l'outil mur : le premier commence le tracé, les suivants posent un mur chacun
   function wallClick(p) {
     const s = wallSnap(p);
     if (!etat.draft) {
@@ -56,6 +60,7 @@
     }
     placeWallPoint(s);
   }
+  // pose le mur du dernier point à s. Le tracé s'arrête s'il arrive sur un nœud ou sur un mur, ou si s est le dernier point.
   function placeWallPoint(s) {
     if (U.dist(etat.draft.from, s) < 0.03) {
       endDraft();
@@ -104,6 +109,7 @@
   }
 
   // ------------------------------------------------------------------ pièce
+  // pose les quatre murs de la pièce tracée : le rectangle donne l'intérieur, les murs sont autour
   function finishRoom() {
     const a = etat.roomDraft.a, b = etat.roomDraft.b;
     etat.roomDraft = null;
@@ -133,6 +139,7 @@
   }
 
   // ------------------------------------------------------------------ ouvertures
+  // ouverture prête à poser sur le mur le plus proche ; elle rétrécit si le mur est trop court
   function updateGhost(p) {
     const w = M.nearestWall(p, 0.6);
     etat.ghost = null;
@@ -161,6 +168,7 @@
   }
 
   // ------------------------------------------------------------------ échelle de l'image à décalquer
+  // deux points cliqués sur l'image, puis leur vraie distance : l'image prend la bonne échelle
   function calibClick(p) {
     etat.calib.pts.push({ x: p.x, y: p.y });
     if (etat.calib.pts.length < 2) return;
@@ -199,6 +207,7 @@
     etat.dimInput = null;
     if (inp && inp.parentNode) inp.parentNode.removeChild(inp);
   }
+  // champ posé sur une cote : Entrée change la longueur du côté, Échap ou un clic ailleurs abandonne
   function editDim(hit) {
     closeDimInput();
     const cur = hit.run.len;
