@@ -6,15 +6,20 @@
 
   const ROOM_NAMES = ['Séjour', 'Salon', 'Cuisine', 'Chambre', 'Chambre 2', 'Salle de bain', 'Salle d’eau', 'WC', 'Entrée', 'Couloir', 'Bureau', 'Dressing', 'Cellier', 'Buanderie', 'Balcon', 'Terrasse', 'Garage', 'Mezzanine'];
 
+  // panneau de chaque sorte de sélection : [ce qui est choisi existe encore, panneau à montrer]
+  const PANNEAUX = {
+    wall: [(s) => M.wallById(s.id), (s) => wallPanel(s)],
+    opening: [(s) => M.openingById(s.id), (s) => openingPanel(s.id)],
+    furniture: [(s) => M.furnById(s.id), (s) => UI.furniturePanel(s.id)],
+    note: [(s) => M.noteById(s.id), (s) => notePanel(s.id)],
+    multi: [() => M.selFurn().length, () => UI.multiPanel()],
+    room: [() => M.selRoom(), () => roomPanel()],
+  };
+  /** Refait le panneau de droite d'après la sélection. Sans sélection, ou si l'objet choisi n'existe plus : les réglages du projet. */
   function rebuild() {
     vider();
-    const s = M.sel;
-    if (s && s.kind === 'wall' && M.wallById(s.id)) wallPanel(s);
-    else if (s && s.kind === 'opening' && M.openingById(s.id)) openingPanel(s.id);
-    else if (s && s.kind === 'furniture' && M.furnById(s.id)) UI.furniturePanel(s.id);
-    else if (s && s.kind === 'note' && M.noteById(s.id)) notePanel(s.id);
-    else if (s && s.kind === 'multi' && M.selFurn().length) UI.multiPanel();
-    else if (s && s.kind === 'room' && M.selRoom()) roomPanel();
+    const s = M.sel, p = s && PANNEAUX[s.kind];
+    if (p && p[0](s)) p[1](s);
     else projectPanel();
   }
   UI.rebuildProps = rebuild;
@@ -53,22 +58,34 @@
   }
 
   // --- projet (aucune sélection)
+  const st = () => M.state.settings;
+  const AFFICHAGES = [['Cotes', 'showDims'], ['Électricité', 'showElec'], ['Plomberie', 'showEau'], ['Notes', 'showNotes'], ['Chevauchements', 'showClash']];
   function projectPanel() {
-    const st = () => M.state.settings;
     head('Projet', 'Réglages généraux');
+    niveauAffiche();
+    nouveauxMurs();
+    grilleEtAffichage();
+    planADecalquer();
+    sect('Échelle du plan');
+    note('Agrandit ou réduit tout le plan, tous niveaux compris.');
+    actions(btn('Ajuster l’échelle…', scaleDialog));
+    surfaces();
+  }
+  function niveauAffiche() {
     sect('Niveau affiché');
     text('Nom', () => M.level.name, (v) => {
       M.level.name = v || 'Niveau';
     }, { after: UI.renderLevels });
     num('Hauteur sous plafond', () => cm(M.level.height), (v) => M.setLevelHeight(v / 100), { min: 150, max: 600 });
-    if (M.state.levels.length > 1)
-      actions(btn('Supprimer ce niveau', () => {
-        UI.modal('Supprimer « ' + M.level.name + ' » ?', 'Ses murs, ouvertures et meubles seront supprimés. Ctrl+Z pour annuler.', null, [
-          { label: 'Annuler' },
-          { label: 'Supprimer', danger: true, action: () => M.removeLevel(M.state.cur) },
-        ]);
-      }, 'danger'));
-
+    if (M.state.levels.length < 2) return;
+    actions(btn('Supprimer ce niveau', () => {
+      UI.modal('Supprimer « ' + M.level.name + ' » ?', 'Ses murs, ouvertures et meubles seront supprimés. Ctrl+Z pour annuler.', null, [
+        { label: 'Annuler' },
+        { label: 'Supprimer', danger: true, action: () => M.removeLevel(M.state.cur) },
+      ]);
+    }, 'danger'));
+  }
+  function nouveauxMurs() {
     sect('Nouveaux murs');
     num('Épaisseur', () => cm(st().wallThickness), (v) => {
       st().wallThickness = v / 100;
@@ -79,7 +96,8 @@
     color('Peinture par défaut', () => st().wallColor, (c) => {
       st().wallColor = c;
     }, WALL_COLORS.slice(0, 12), { noLive: true });
-
+  }
+  function grilleEtAffichage() {
     sect('Grille et aimantation');
     select('Pas de la grille', [['0.01', '1 cm'], ['0.05', '5 cm'], ['0.1', '10 cm'], ['0.25', '25 cm'], ['0.5', '50 cm']], () => st().grid, (v) => {
       st().grid = parseFloat(v);
@@ -88,61 +106,60 @@
       st().snap = v;
     });
     note('Alt coupe l’aimantation pendant un déplacement.');
-
     sect('Affichage du plan');
-    for (const [texte, k] of [['Cotes', 'showDims'], ['Électricité', 'showElec'], ['Plomberie', 'showEau'], ['Notes', 'showNotes'], ['Chevauchements', 'showClash']]) check(texte, () => st()[k], (v) => {
+    for (const [texte, k] of AFFICHAGES) check(texte, () => st()[k], (v) => {
       st()[k] = v;
     });
-
+  }
+  // image d'un plan posée sous le tracé : son opacité, son échelle
+  function planADecalquer() {
     sect('Plan à décalquer');
     const bg = M.bg;
     if (!bg) {
       note('Importez l’image d’un plan, réglez son échelle et tracez vos murs par-dessus.');
       actions(btn('Importer une image…', () => $('fileBg').click()));
-    } else {
-      const rg = el('input', { type: 'range', min: 0.05, max: 1, step: 0.05, value: bg.opacity == null ? 0.5 : bg.opacity });
-      rg.addEventListener('input', () => {
-        const b = M.bg;
-        if (!b) return;
-        b.opacity = parseFloat(rg.value);
-        M.emit('change', { transient: true });
-      });
-      rg.addEventListener('change', () => M.persist());
-      row('Opacité', rg);
-      actions(btn('Calibrer l’échelle', () => {
-        E.setTool('calib');
-        UI.toast('Cliquez deux points dont vous connaissez la distance');
-      }), btn('Retirer', () => M.setBg(null), 'danger'));
+      return;
     }
-
-    sect('Échelle du plan');
-    note('Agrandit ou réduit tout le plan, tous niveaux compris.');
-    actions(btn('Ajuster l’échelle…', scaleDialog));
-
+    const rg = el('input', { type: 'range', min: 0.05, max: 1, step: 0.05, value: bg.opacity == null ? 0.5 : bg.opacity });
+    rg.addEventListener('input', () => {
+      const b = M.bg;
+      if (!b) return;
+      b.opacity = parseFloat(rg.value);
+      M.emit('change', { transient: true });
+    });
+    rg.addEventListener('change', () => M.persist());
+    row('Opacité', rg);
+    actions(btn('Calibrer l’échelle', () => {
+      E.setTool('calib');
+      UI.toast('Cliquez deux points dont vous connaissez la distance');
+    }), btn('Retirer', () => M.setBg(null), 'danger'));
+  }
+  // surfaces pièce par pièce, niveau par niveau ; une pièce hors total est grisée et ne compte pas
+  function tableSurfaces() {
+    const t = el('table', { class: 'sum' }, el('tr', null, el('th'), el('th', null, 'Totale'), el('th', null, 'Loi Carrez')));
+    let total = 0, carrez = 0;
+    const multi = M.state.levels.length > 1;
+    M.state.levels.forEach((lv, i) => {
+      const rooms = M.derivedOf(i).rooms;
+      if (multi) t.append(el('tr', { class: 'lv' }, el('td', { colspan: 3 }, lv.name)));
+      if (!rooms.length) t.append(el('tr', null, el('td', { colspan: 3, style: { color: 'var(--muted)' } }, 'Aucune pièce fermée')));
+      for (const r of rooms) {
+        const ext = M.isExt(r);
+        if (!ext) {
+          total += r.area;
+          carrez += r.carrez;
+        }
+        t.append(el('tr', ext ? { style: { color: 'var(--muted)' } } : null, el('td', null, ((r.seed && r.seed.name) || 'Pièce sans nom') + (ext ? ' (hors total)' : '')), el('td', null, U.fmtArea(r.area)), el('td', null, ext ? '' : U.fmtArea(r.carrez))));
+      }
+    });
+    t.append(el('tr', { class: 'tot' }, el('td', null, 'Total'), el('td', null, U.fmtArea(total)), el('td', null, U.fmtArea(carrez))));
+    return t;
+  }
+  function surfaces() {
     sect('Surfaces');
     const box = el('div');
     ajoute(box);
-    const sync = () => {
-      box.textContent = '';
-      const t = el('table', { class: 'sum' }, el('tr', null, el('th'), el('th', null, 'Totale'), el('th', null, 'Loi Carrez')));
-      let total = 0, carrez = 0;
-      const multi = M.state.levels.length > 1;
-      M.state.levels.forEach((lv, i) => {
-        const rooms = M.derivedOf(i).rooms;
-        if (multi) t.append(el('tr', { class: 'lv' }, el('td', { colspan: 3 }, lv.name)));
-        if (!rooms.length) t.append(el('tr', null, el('td', { colspan: 3, style: { color: 'var(--muted)' } }, 'Aucune pièce fermée')));
-        for (const r of rooms) {
-          const ext = M.isExt(r);
-          if (!ext) {
-            total += r.area;
-            carrez += r.carrez;
-          }
-          t.append(el('tr', ext ? { style: { color: 'var(--muted)' } } : null, el('td', null, ((r.seed && r.seed.name) || 'Pièce sans nom') + (ext ? ' (hors total)' : '')), el('td', null, U.fmtArea(r.area)), el('td', null, ext ? '' : U.fmtArea(r.carrez))));
-        }
-      });
-      t.append(el('tr', { class: 'tot' }, el('td', null, 'Total'), el('td', null, U.fmtArea(total)), el('td', null, U.fmtArea(carrez))));
-      box.append(t);
-    };
+    const sync = () => box.replaceChildren(tableSurfaces());
     sync();
     refreshers.push(sync);
     note('Loi Carrez : le sol sous moins de 1,80 m de plafond et les marches ne comptent pas. C’est une estimation. Pour une vente, faites mesurer.');
@@ -184,15 +201,30 @@
     return Math.abs(n.y) >= Math.abs(n.x) ? (n.y < 0 ? 'Côté haut' : 'Côté bas') : n.x < 0 ? 'Côté gauche' : 'Côté droit';
   }
   let wallEnd = 'end', wallEndFor = null; // bout qui bouge quand on saisit une longueur ('end' = droite / bas), choisi mur par mur
+  const autreBout = () => wallEnd === 'start';
+  const mur = (id) => M.wallById(id) || {};
+  // vrai si le mur va plutôt de gauche à droite sur le plan
+  const couche = (id) => {
+    const w = mur(id);
+    return !w.a || Math.abs(w.b.x - w.a.x) >= Math.abs(w.b.y - w.a.y);
+  };
   function wallPanel(sel) {
-    const id = sel.id, W = () => M.wallById(id) || {};
+    const id = sel.id;
     head('Mur', 'Glissez le mur, ou ses extrémités, dans le plan');
-    // longueurs : la cote intérieure de chaque côté (celle du mètre ruban), puis l'axe du mur
     if (wallEndFor !== id) {
       wallEndFor = id;
       wallEnd = 'end';
     }
-    const other = () => wallEnd === 'start';
+    longueursMur(id);
+    redressementMur(id);
+    facesMur(sel);
+    dimensionsMur(id);
+    habillageMur(sel);
+    noeudsMur(id);
+  }
+  // longueurs : la cote intérieure de chaque côté (celle du mètre ruban), puis l'axe du mur
+  function longueursMur(id) {
+    const W = () => mur(id);
     sect('Longueur');
     // un mur sans pièce se mesure aussi de face à face, d'un coin à l'autre
     const cote = (side) => M.wallRun(id, side) || (M.derived.wallRooms.has(id) ? null : M.faceRun(id, side));
@@ -203,37 +235,39 @@
         return r ? cm(r.len) : null;
       }, (v) => {
         const r = cote(side);
-        if (r) M.setRunLength(r, v / 100, other());
+        if (r) M.setRunLength(r, v / 100, autreBout());
       }, { min: 5, max: 9000 });
     }
-    num('Axe du mur', () => (W().a ? cm(M.wallLen(W())) : null), (v) => W().a && M.setWallLength(W(), v / 100, other()), { min: 5, max: 9000 });
-    const flat = () => {
-      const w = W();
-      return !w.a || Math.abs(w.b.x - w.a.x) >= Math.abs(w.b.y - w.a.y);
-    };
-    select('Bout qui bouge', flat() ? [['end', 'À droite'], ['start', 'À gauche']] : [['end', 'En bas'], ['start', 'En haut']], () => wallEnd, (v) => {
+    num('Axe du mur', () => (W().a ? cm(M.wallLen(W())) : null), (v) => W().a && M.setWallLength(W(), v / 100, autreBout()), { min: 5, max: 9000 });
+    select('Bout qui bouge', couche(id) ? [['end', 'À droite'], ['start', 'À gauche']] : [['end', 'En bas'], ['start', 'En haut']], () => wallEnd, (v) => {
       wallEnd = v;
     });
     note('« Côté… » est la mesure intérieure, de mur à mur. L’axe passe au milieu de l’épaisseur. Les murs voisins suivent.');
-    // le bouton de redressement apparaît ou disparaît dès que le mur change d'état, sans attendre une nouvelle sélection
-    const skewed = !!W().a && M.wallSkew(W()) > 0.002;
+  }
+  // le bouton de redressement apparaît ou disparaît dès que le mur change d'état, sans attendre une nouvelle sélection
+  function redressementMur(id) {
+    const W = () => mur(id), skewed = !!W().a && M.wallSkew(W()) > 0.002;
     refreshers.push(() => {
       const w = W();
       if (w.a && M.wallSkew(w) > 0.002 !== skewed) setTimeout(rebuild, 0);
     });
-    if (skewed) {
-      actions(btn(flat() ? 'Remettre à l’horizontale' : 'Remettre à la verticale', () => {
-        M.squareWall(W(), other());
-        M.commit();
-        rebuild();
-      }));
-      note('Ce mur est un peu de travers. Le bouton le redresse en déplaçant le bout choisi ci-dessus.');
-    }
-    // une face par côté qui donne dans une pièce ; pour un mur isolé, les deux
-    const cotes = ['L', 'R'].filter((s) => M.wallSideRoom(id, s) || !M.derived.wallRooms.has(id));
+    if (!skewed) return;
+    actions(btn(couche(id) ? 'Remettre à l’horizontale' : 'Remettre à la verticale', () => {
+      M.squareWall(W(), autreBout());
+      M.commit();
+      rebuild();
+    }));
+    note('Ce mur est un peu de travers. Le bouton le redresse en déplaçant le bout choisi ci-dessus.');
+  }
+  // une face par côté qui donne dans une pièce ; pour un mur isolé, les deux
+  function facesMur(sel) {
+    const id = sel.id, cotes = ['L', 'R'].filter((s) => M.wallSideRoom(id, s) || !M.derived.wallRooms.has(id));
     sect('Vue de face');
     actions(...(sel.side === 'R' ? cotes.reverse() : cotes).map((s) => btn(cotes.length > 1 ? sideLabel(id, s) : 'Voir ce mur de face', () => UI.faceDialog(id, s))));
     note('Les meubles, les prises et les ouvertures avec leurs cotes, à imprimer à l’échelle.');
+  }
+  function dimensionsMur(id) {
+    const W = () => mur(id);
     sect('Dimensions');
     num('Épaisseur', () => cm(W().t), (v) => {
       W().t = v / 100;
@@ -241,6 +275,10 @@
     num('Hauteur', () => cm(W().h), (v) => {
       W().h = v / 100;
     }, { min: 20, max: 600 });
+  }
+  // peinture, papier peint, soubassement et parties peintes de chaque face ; la face cliquée vient en premier
+  function habillageMur(sel) {
+    const id = sel.id, W = () => mur(id);
     sect('Peinture et papier peint');
     for (const side of sel.side === 'R' ? ['R', 'L'] : ['L', 'R']) {
       const r = color(sideLabel(id, side), () => W()['color' + side], (c) => {
@@ -254,7 +292,10 @@
       if (M.wallSideRoom(id, side) && M.HABILLAGE.some((k) => W()[k + side])) actions(btn('Pareil sur toute la pièce', () => copierHabillage(id, side)));
     }
     note('Vous pouvez aussi cliquer la face à peindre en 3D. Gauche et droite sont vues de face.');
-    const recollable = (w) => (w.a ? [w.a, w.b].filter((q) => M.joinable(q)) : []), noeuds = recollable(W()).length;
+  }
+  // nœud à ajouter ou à retirer, suppression du mur
+  function noeudsMur(id) {
+    const W = () => mur(id), recollable = (w) => (w.a ? [w.a, w.b].filter((q) => M.joinable(q)) : []), noeuds = recollable(W()).length;
     refreshers.push(() => {
       if (recollable(W()).length !== noeuds) setTimeout(rebuild, 0);
     });
@@ -431,85 +472,94 @@
     if (!swatchCache.has(k)) swatchCache.set(k, X.swatch(type, col, 72));
     return swatchCache.get(k);
   }
+  const piece = () => M.selRoom(), style = () => M.roomStyle(piece());
+  // réglages propres à la pièce choisie, créés au besoin
+  const graine = () => {
+    const r = piece();
+    return r ? M.ensureSeed(r) : {};
+  };
   function roomPanel() {
-    const R = () => M.selRoom(), S = () => M.roomStyle(R()), seed = () => {
-      const r = R();
-      return r ? M.ensureSeed(r) : {};
-    };
-    const r0 = R();
+    entetePiece();
+    solPiece();
+    if (!style().ext) {
+      sect('Plafond');
+      color('Peinture', () => style().ceilColor || M.DEFAULT_CEIL, (c) => {
+        graine().ceilColor = c;
+      }, WALL_COLORS);
+      note('Le plafond se voit en mode « Visite ».');
+    }
+    mursPiece();
+  }
+  // nom et surface, et la case qui sort la pièce des totaux
+  function entetePiece() {
     const surfaces = (r) => 'Surface : ' + U.fmtArea(r.area) + (M.isExt(r) ? '' : ' · loi Carrez : ' + U.fmtArea(r.carrez));
-    head(S().name || 'Pièce', surfaces(r0));
+    head(style().name || 'Pièce', surfaces(piece()));
     const areaP = $('props').querySelector('.p-head p');
     refreshers.push(() => {
-      const r = R();
+      const r = piece();
       if (r && areaP) areaP.textContent = surfaces(r);
     });
-    const nameInp = text('Nom', () => S().name, (v) => {
-      seed().name = v;
+    const nameInp = text('Nom', () => style().name, (v) => {
+      graine().name = v;
     }, { list: ROOM_NAMES, placeholder: 'Séjour, Chambre…', after: rebuild });
     UI._focusName = () => nameInp.focus();
-
-    check('Ne pas compter la surface', () => S().ext, (v) => {
-      const s = seed();
+    check('Ne pas compter la surface', () => style().ext, (v) => {
+      const s = graine();
       if (v) s.ext = true;
       else delete s.ext;
     });
     note('Pour un balcon, une terrasse ou une gaine. La pièce n’a pas de plafond et ne compte pas dans les totaux.');
-
+  }
+  function solPiece() {
     sect('Sol');
     const chips = el('div', { class: 'chips' });
     for (const fl of X.FLOORS)
-      chips.append(el('button', { type: 'button', class: 'chip' + (S().floor === fl.id ? ' on' : ''), title: fl.name, onclick: () => {
-        const s = seed();
+      chips.append(el('button', { type: 'button', class: 'chip' + (style().floor === fl.id ? ' on' : ''), title: fl.name, onclick: () => {
+        const s = graine();
         s.floor = fl.id;
         s.floorColor = fl.color;
         M.commit();
         rebuild();
       } }, el('img', { src: floorSwatch(fl.id, fl.color), alt: '' }), fl.name));
     ajoute(chips);
-    color('Teinte', () => S().floorColor, (c) => {
-      seed().floorColor = c;
+    color('Teinte', () => style().floorColor, (c) => {
+      graine().floorColor = c;
     }, FLOOR_COLORS, { noLive: true });
-    check('Tourner le motif de 90°', () => S().floorRot, (v) => {
-      seed().floorRot = v;
+    check('Tourner le motif de 90°', () => style().floorRot, (v) => {
+      graine().floorRot = v;
     });
-
-    if (!S().ext) {
-      sect('Plafond');
-      color('Peinture', () => S().ceilColor || M.DEFAULT_CEIL, (c) => {
-        seed().ceilColor = c;
-      }, WALL_COLORS);
-      note('Le plafond se voit en mode « Visite ».');
+  }
+  // la couleur que tous les murs de la pièce ont en commun, null s'ils diffèrent
+  function couleurDesMurs() {
+    const r = piece();
+    if (!r) return null;
+    let c = null;
+    for (const e of r.edges) {
+      const w = M.wallById(e.wall), v = w && w['color' + e.side];
+      if (c === null) c = v;
+      else if (c !== v) return null;
     }
-
+    return c;
+  }
+  function mursPiece() {
     sect('Murs de la pièce');
-    color('Repeindre tous les murs', () => {
-      const r = R();
-      if (!r) return null;
-      let c = null;
-      for (const e of r.edges) {
-        const w = M.wallById(e.wall), v = w && w['color' + e.side];
-        if (c === null) c = v;
-        else if (c !== v) return null;
-      }
-      return c;
-    }, (c) => {
-      const r = R();
+    color('Repeindre tous les murs', couleurDesMurs, (c) => {
+      const r = piece();
       if (r) M.paintRoom(r, c);
     }, WALL_COLORS);
     // ce que tous les murs de la pièce ont en commun, null sinon
     const habit = (quoi) => ({
       lire: () => {
-        const l = (R() || { edges: [] }).edges.map((e) => (M.wallById(e.wall) || {})[quoi + e.side]);
+        const l = (piece() || { edges: [] }).edges.map((e) => (M.wallById(e.wall) || {})[quoi + e.side]);
         return l.length && l.every((v) => JSON.stringify(v) === JSON.stringify(l[0])) ? l[0] : null;
       },
-      ecrire: (v) => R() && M.setRoomHabit(R(), quoi, v),
+      ecrire: (v) => piece() && M.setRoomHabit(piece(), quoi, v),
     });
     papierPanel(habit('papier'));
     soubassementPanel(habit('soubas'));
     note('Pour un seul mur, cliquez-le dans le plan ou en 3D.');
     actions(btn('Visiter cette pièce en 3D', () => {
-      const r = R();
+      const r = piece();
       if (!r || !V.ok) return;
       if (UI.view === '2d') UI.setView('split');
       V.setMode('walk', r.label);
