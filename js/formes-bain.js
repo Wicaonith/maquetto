@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, C = S3D.Catalog, T = window.THREE;
-  const { SYM, EP, mat, chrome, box, cyl, legs, ln, ell, rectangle, pointilles, battantes, battantesPlan, tiroir, listeDeChoix, longueurAuto, nombreAuto, reglable, decaler } = C.atelier;
+  const { SYM, EP, mat, chrome, box, cyl, legs, ln, ell, rectangle, pointilles, battantes, battantesPlan, tiroir, listeDeChoix, longueurAuto, nombreAuto, reglable, symboleRegle, decaler } = C.atelier;
   const MAX = 6, SORTIE = 0.32; // longueur dont un tiroir ouvert avance
 
   const CONTENUS = { t: '1 tiroir', d: '2 tiroirs', r: '3 tiroirs', p: 'Portes', n: 'Serviettes', '-': 'Vide' };
@@ -222,10 +222,8 @@
   }
 
   // ---------------------------------------------------------------- plan
-  SYM.meubleVasque = (ctx, f, px, d) => {
-    const q = C.opt(f, d);
-    if (d.intact(q)) return SYM[d.symAncien](ctx, f, px, d);
-    const m = d.mesures(q, f), y0 = -f.d / 2, y1 = f.d / 2;
+  SYM.meubleVasque = symboleRegle((ctx, f, px, q, m) => {
+    const y0 = -f.d / 2, y1 = f.d / 2;
     rectangle(ctx, m.xa, y0, m.xb, y1);
     for (const x of m.xv) {
       if (q.vasque === 'rect' || m.moule) rectangle(ctx, x - m.bw / 2, m.bz - m.bd / 2, x + m.bw / 2, m.bz + m.bd / 2);
@@ -257,7 +255,7 @@
       });
       if (m.lc) battantesPlan(ctx, xa, xa + m.lc, y0 + pc, q.colonne === 'g');
     });
-  };
+  });
 
   C.atelier.meubleVasque = meubleVasque;
 })();

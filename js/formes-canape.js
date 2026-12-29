@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, C = S3D.Catalog, T = window.THREE;
-  const { SYM, mat, box, cyl, ball, ln, contour, rectangle, pointilles, LIBELLES, listeDeChoix, longueurAuto, nombreAuto, reglable } = C.atelier;
+  const { SYM, mat, box, cyl, ball, ln, contour, rectangle, pointilles, LIBELLES, listeDeChoix, longueurAuto, nombreAuto, reglable, symboleRegle } = C.atelier;
 
   const COTES = [['acc', 'Accoudoir'], ['sans', 'Sans accoudoir'], ['mer', 'Méridienne'], ['ang', 'Retour d’angle']];
   const ACCOUDOIRS = { droits: 0.17, fins: 0.08, larges: 0.27, ronds: 0.21 };
@@ -176,10 +176,8 @@
   }
 
   // ---------------------------------------------------------------- plan
-  SYM.canape = (ctx, f, px, d) => {
-    const q = C.opt(f, d);
-    if (d.intact(q)) return SYM[d.symAncien](ctx, f, px, d);
-    const m = d.mesures(q, f), w = f.w / 2, p = f.d / 2;
+  SYM.canape = symboleRegle((ctx, f, px, q, m) => {
+    const w = f.w / 2, p = f.d / 2;
     pointilles(ctx, px, () => {
       for (const [x0, x1, y0, y1] of ouverture(q, m, f.d)) rectangle(ctx, x0, y0, x1, y1);
     });
@@ -191,7 +189,7 @@
       ln(ctx, c * w, p - m.bras, bord, p - m.bras);
       ln(ctx, c * (w - m.dos), m.zf, bord, m.zf);
     }
-  };
+  });
 
   C.atelier.canape = canape;
 })();

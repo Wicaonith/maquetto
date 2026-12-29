@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, C = S3D.Catalog, T = window.THREE;
-  const { SYM, EP, mat, box, cyl, ball, legs, ln, rr, rectangle, pointilles, tiroir, NUANCES, nuances, listeDeChoix, reglable, changerProfondeur } = C.atelier;
+  const { SYM, EP, mat, box, cyl, ball, legs, ln, rr, rectangle, pointilles, tiroir, NUANCES, nuances, listeDeChoix, reglable, symboleRegle, changerProfondeur } = C.atelier;
 
   const LARGEURS = [0.6, 0.7, 0.8, 0.9, 1.2, 1.4, 1.6, 1.8, 2], LONGUEURS = [1.2, 1.4, 1.6, 1.9, 2];
   const tailles = (l) => [[0, 'Selon la taille du lit'], ...l.map((x) => [x, Math.round(x * 100) + ' cm'])];
@@ -264,10 +264,8 @@
     }
     ctx.fillStyle = fond;
   }
-  SYM.lit = (ctx, f, px, d) => {
-    const q = C.opt(f, d);
-    if (d.intact(q)) return SYM[d.symAncien](ctx, f, px, d);
-    const m = d.mesures(q, f), x = m.cw / 2, y0 = -f.d / 2, rect = (xa, xb, a, b) => rectangle(ctx, xa, a, xb, b);
+  SYM.lit = symboleRegle((ctx, f, px, q, m) => {
+    const x = m.cw / 2, y0 = -f.d / 2, rect = (xa, xb, a, b) => rectangle(ctx, xa, a, xb, b);
     if (m.ouvert) pointilles(ctx, px, () => ouverturePlan(q, m, f, rect));
     if (m.lc) {
       rect(-f.w / 2, -x, m.z0, m.z0 + CHEVET);
@@ -286,7 +284,7 @@
       ln(ctx, -x, z, x, z);
     }
     if (q.barriere !== 'sans') for (const [c, s] of [['g', -1], ['d', 1]]) if (q.barriere === c || q.barriere === '2') ln(ctx, s * (x - 0.03), m.z0, s * (x - 0.03), m.z0 + m.md * 0.55);
-  };
+  });
 
   C.atelier.lit = lit;
 })();

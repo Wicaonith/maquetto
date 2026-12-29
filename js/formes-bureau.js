@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, C = S3D.Catalog, T = window.THREE;
-  const { SYM, EP, mat, box, rod, seeded, battantes, objets, rangeeDeLivres, coulisse, course, lampe, contour, rectangle, pointilles, listeDeChoix, longueurAuto, reglable, changerProfondeur } = C.atelier;
+  const { SYM, EP, mat, box, rod, seeded, battantes, objets, rangeeDeLivres, coulisse, course, lampe, contour, rectangle, pointilles, listeDeChoix, longueurAuto, reglable, symboleRegle, changerProfondeur } = C.atelier;
 
   const FORMES = [['droit', 'Droit'], ['g', 'En angle, retour à gauche'], ['d', 'En angle, retour à droite']];
   const PIEDS = [['droits', 'Droits'], ['inclines', 'Inclinés'], ['treteaux', 'Tréteaux'], ['cadre', 'Cadre métallique'], ['t', 'En T, réglable en hauteur'], ['panneaux', 'Panneaux pleins'], ['mural', 'Fixé au mur, sans pieds']];
@@ -204,10 +204,8 @@
   }
 
   // ---------------------------------------------------------------- plan
-  SYM.bureau = (ctx, f, px, d) => {
-    const q = C.opt(f, d);
-    if (d.intact(q)) return SYM[d.symAncien](ctx, f, px, d);
-    const m = d.mesures(q, f), w = f.w / 2, h = f.d / 2, s = m.s, y = m.pr - h, E = ecrans(q, f.w), rect = (...a) => rectangle(ctx, ...a);
+  SYM.bureau = symboleRegle((ctx, f, px, q, m) => {
+    const w = f.w / 2, h = f.d / 2, s = m.s, y = m.pr - h, E = ecrans(q, f.w), rect = (...a) => rectangle(ctx, ...a);
     pointilles(ctx, px, () => {
       // la place pour reculer la chaise, puis celle de ce qui s'ouvre
       if (q.recul) {
@@ -228,7 +226,7 @@
     const z = -h + Math.min(0.15, m.pr * 0.3);
     for (const x of E.xs) rect(x - E.l / 2, z, x + E.l / 2, z + 0.03);
     if (q.ecrans === 'portable') rect(-0.17, y - m.pr / 2 - 0.07, 0.17, y - m.pr / 2 + 0.165);
-  };
+  });
 
   C.atelier.bureauRegle = bureauRegle;
 })();

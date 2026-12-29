@@ -64,6 +64,17 @@
     };
   }
 
+  /**
+   * Symbole de plan d'un meuble réglable : celui d'origine tant qu'aucun réglage n'a été touché, sinon `dessin`.
+   * @param {function(CanvasRenderingContext2D, Object, number, Object, Object)} dessin (ctx, meuble, px, réglages, mesures)
+   * @returns {function(CanvasRenderingContext2D, Object, number, Object)} le symbole, à ranger dans SYM
+   */
+  const symboleRegle = (dessin) => (ctx, f, px, d) => {
+    const q = C.opt(f, d);
+    if (d.intact(q)) return C.atelier.SYM[d.symAncien](ctx, f, px, d);
+    return dessin(ctx, f, px, q, d.mesures(q, f));
+  };
+
   // ---------------------------------------------------------------- grilles
   const MAX = 12, entier = (v, auto) => U.clamp(Math.round(v > 0 ? v : auto), 1, MAX), selon = (x, l) => (typeof x === 'function' ? x(l) : x);
   /**
@@ -105,5 +116,5 @@
     decaler(f, 0, (f.d - d0) / 2);
   }
 
-  Object.assign(C.atelier, { TEINTES, NUANCES, nuances, listeDeChoix, longueurAuto, nombreAuto, reglable, decoupe, caler, lecteur, decaler, changerProfondeur });
+  Object.assign(C.atelier, { TEINTES, NUANCES, nuances, listeDeChoix, longueurAuto, nombreAuto, reglable, symboleRegle, decoupe, caler, lecteur, decaler, changerProfondeur });
 })();
