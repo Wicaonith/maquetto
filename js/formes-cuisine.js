@@ -159,15 +159,7 @@
     if (e.bas === 'l') return appareil(B.laveVaisselle, INOX);
     if (e.bas === 'w') return appareil(B.washer, '#f6f6f4');
     box(g, l, S, z - 0.05, x, 0, (z - 0.05) / 2, mat('#2b2d30', 0.8));
-    if (e.bas === 'o' || e.bas === 'b') {
-      const n = e.bas === 'b' ? 4 : 1, pas = h / (n + 1);
-      caissonOuvert(g, e, y, h, z, o.c1, n);
-      for (let i = 0; i <= n; i++) {
-        if (e.bas === 'o') vaisselle(g, e, y + i * pas + EP, pas - EP, z);
-        else for (let j = 0, m = Math.max(1, Math.floor((l - 0.04) / 0.1)); j < m; j++) couche(g, Math.min(0.036, l * 0.3), z * 0.6, e.x0 + 0.02 + ((j + 0.5) * (l - 0.04)) / m, y + i * pas + EP + 0.037, z * 0.62, mat(['#24331f', '#3b1520', '#20272b'][(i + j) % 3], 0.25), 'z');
-      }
-      return;
-    }
+    if (e.bas === 'o' || e.bas === 'b') return basOuvert(g, e, y, h, z, o.c1);
     box(g, l, h, z - EP - 0.001, x, y, (z - EP) / 2, mat(o.c1, 0.7));
     if (e.bas === 'fileur') facade(g, e.x0, e.x1, y, h, z, c);
     else if (e.bas === 'p') portes(g, e, y, h, z, c, st, 'haut');
@@ -181,6 +173,15 @@
         facade(g, e.x0, e.x1, bas, h * part, z, c, st, 'haut');
         bas += h * part;
       }
+    }
+  }
+  // meuble bas ouvert : des étagères de vaisselle, ou un casier à bouteilles
+  function basOuvert(g, e, y, h, z, c1) {
+    const l = e.x1 - e.x0, n = e.bas === 'b' ? 4 : 1, pas = h / (n + 1);
+    caissonOuvert(g, e, y, h, z, c1, n);
+    for (let i = 0; i <= n; i++) {
+      if (e.bas === 'o') vaisselle(g, e, y + i * pas + EP, pas - EP, z);
+      else for (let j = 0, m = Math.max(1, Math.floor((l - 0.04) / 0.1)); j < m; j++) couche(g, Math.min(0.036, l * 0.3), z * 0.6, e.x0 + 0.02 + ((j + 0.5) * (l - 0.04)) / m, y + i * pas + EP + 0.037, z * 0.62, mat(['#24331f', '#3b1520', '#20272b'][(i + j) % 3], 0.25), 'z');
     }
   }
   function grandeColonne(g, e, k) {
