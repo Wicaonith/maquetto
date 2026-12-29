@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, C = S3D.Catalog, T = window.THREE;
-  const { SYM, B, mat, chrome, box, cyl, tube, seeded, BOOKS, ln, pointilles } = C.atelier;
+  const { SYM, B, mat, chrome, box, cyl, tube, seeded, BOOKS, ln, contour, pointilles, emprise } = C.atelier;
 
   // mur avancé sous la pente (dessus parallèle au toit), avec une niche à dessus incliné dans le flanc droit
   B.blocNiche = (g, o) => {
@@ -295,14 +295,7 @@
 
   // symboles : ils suivent les mêmes calculs que la forme 3D
   Object.assign(SYM, {
-    khautangle(ctx, f) {
-      const P = anglePts(f.w, f.d);
-      ctx.beginPath();
-      P.forEach(([x, z], i) => (i ? ctx.lineTo(x, z) : ctx.moveTo(x, z)));
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-    },
+    khautangle: (ctx, f) => contour(ctx, anglePts(f.w, f.d)),
     cachelitiere(ctx, f, px) {
       const q = C.opt(f), L = litLay(f.w), sx = q.left ? -1 : 1, hw = f.w / 2, hd = f.d / 2, bw = Math.min(0.5, L.xs + hw - 0.04), bd = Math.min(0.35, f.d - 0.05), cx = sx * ((L.xs - hw) / 2);
       ctx.fillRect(-hw, -hd, f.w, f.d);
@@ -377,10 +370,7 @@
         ctx.fillRect(-0.14, z0 + 0.22, 0.28, f.d - 0.29);
         ctx.strokeRect(-0.14, z0 + 0.22, 0.28, f.d - 0.29);
       }
-      ctx.save();
-      ctx.setLineDash([3 * px, 3 * px]);
-      ctx.strokeRect(-f.w / 2, -f.d / 2, f.w, f.d);
-      ctx.restore();
+      emprise(ctx, f, px);
     },
   });
   C.atelier.litterTray = litterTray;

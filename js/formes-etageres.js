@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, C = S3D.Catalog, T = window.THREE;
-  const { SYM, B, DARK, mat, box, seeded, objets, rangeeDeLivres, listeDeChoix, nombreAuto, reglable } = C.atelier;
+  const { SYM, B, DARK, mat, box, seeded, objets, rangeeDeLivres, contour, listeDeChoix, nombreAuto, reglable } = C.atelier;
   const MAX = 10, EP = 0.018; // tablettes au plus ; épaisseur d'une tablette
 
   const EQUERRES = [['sans', 'Sans (fixation cachée)'], ['metal', 'En métal'], ['console', 'Consoles, avec renfort']];
@@ -116,13 +116,7 @@
       creux: (f, x, y, d) => !U.inPoly({ x, y }, quart(f, C.opt(f, d).cote).map(([a, b]) => ({ x: a, y: b }))),
     });
   };
-  SYM.tabletteRonde = (ctx, f, px, d) => {
-    ctx.beginPath();
-    quart(f, C.opt(f, d).cote).forEach(([x, z], i) => (i ? ctx.lineTo(x, z) : ctx.moveTo(x, z)));
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-  };
+  SYM.tabletteRonde = (ctx, f, px, d) => contour(ctx, quart(f, C.opt(f, d).cote));
 
   // équerre seule, à mettre sous n'importe quelle planche : son dessus arrive à elev + h
   const equerreSeule = () => ({ sym: 'wall', wall: true, elev: 1.2, horsPhoto: true, labels: ['Métal'], build: (g, o) => {

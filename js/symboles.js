@@ -16,6 +16,11 @@
     ctx.beginPath();
     ctx.ellipse(x, y, Math.max(rx, 0.001), Math.max(ry, 0.001), 0, 0, Math.PI * 2);
   };
+  // les deux diagonales de l'emprise
+  const croix = (ctx, f) => {
+    ln(ctx, -f.w / 2, -f.d / 2, f.w / 2, f.d / 2);
+    ln(ctx, f.w / 2, -f.d / 2, -f.w / 2, f.d / 2);
+  };
   const body = (ctx, f, r) => {
     rr(ctx, -f.w / 2, -f.d / 2, f.w, f.d, r == null ? 0.02 : r);
     ctx.fill();
@@ -136,8 +141,7 @@
     },
     shower(ctx, f) {
       body(ctx, f, 0.02);
-      ln(ctx, -f.w / 2, -f.d / 2, f.w / 2, f.d / 2);
-      ln(ctx, f.w / 2, -f.d / 2, -f.w / 2, f.d / 2);
+      croix(ctx, f);
       ell(ctx, 0, 0, 0.045, 0.045);
       ctx.fill();
       ctx.stroke();
@@ -201,8 +205,7 @@
       ctx.save();
       ctx.setLineDash([6 * px, 4 * px]);
       ctx.strokeRect(-f.w / 2, -f.d / 2, f.w, f.d);
-      ln(ctx, -f.w / 2, -f.d / 2, f.w / 2, f.d / 2);
-      ln(ctx, f.w / 2, -f.d / 2, -f.w / 2, f.d / 2);
+      croix(ctx, f);
       ctx.restore();
     },
   });
@@ -222,5 +225,12 @@
     dessin();
     ctx.restore();
   };
-  Object.assign(C.atelier, { body, ln, ell, rr, contour, rectangle, pointilles });
+  // le tour de la place prise au sol, en tirets : un appareil dont le dessin ne remplit pas son emprise
+  const emprise = (ctx, f, px) => {
+    ctx.save();
+    ctx.setLineDash([3 * px, 3 * px]);
+    ctx.strokeRect(-f.w / 2, -f.d / 2, f.w, f.d);
+    ctx.restore();
+  };
+  Object.assign(C.atelier, { body, ln, ell, rr, contour, rectangle, pointilles, emprise });
 })();

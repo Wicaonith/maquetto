@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, C = S3D.Catalog;
-  const { def, SYM, box, cyl, mat, point } = C.atelier, { trait, rond, ecrit } = point;
+  const { def, SYM, box, cyl, mat, point } = C.atelier, { trait, rond, ecrit, symbole } = point;
   const FROID = '#1f6fd1', CHAUD = '#d13a2f', USEE = '#6d5436', GAZ = '#c99700', LAITON = '#b98f4a', PVC = '#b9bcbe';
 
   // ---------------------------------------------------------------- symboles : le mur est en haut (y = -d/2), la pièce en bas
@@ -73,11 +73,7 @@
       ecrit(ctx, f, px, lettres, 0, y0 + 1.3 * r, r * 0.9, FROID, false);
     },
   };
-  SYM.eau = function (ctx, f, px, d) {
-    ctx.lineWidth = 1.5 * px;
-    ctx.lineCap = 'round';
-    SIGNES[d.signe[0]](ctx, f, px, C.rayonPoint(px), -f.d / 2, d.signe[1]);
-  };
+  SYM.eau = symbole(SIGNES);
 
   // ---------------------------------------------------------------- 3D
   // cylindre qui sort du mur, de son dos (z0) vers la pièce

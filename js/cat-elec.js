@@ -43,7 +43,14 @@
     ctx.fillText(s, 0, 0);
     ctx.restore();
   }
-  C.atelier.point = { trait, rond, ecrit };
+  // symbole d'un point du réseau : le signe du modèle (d.signe : son nom dans `signes`, puis ses lettres), d'un trait fin aux bouts ronds
+  const symbole = (signes, encre) => function (ctx, f, px, d) {
+    if (encre) ctx.strokeStyle = encre;
+    ctx.lineWidth = 1.5 * px;
+    ctx.lineCap = 'round';
+    signes[d.signe[0]](ctx, f, px, C.rayonPoint(px), -f.d / 2, d.signe[1]);
+  };
+  C.atelier.point = { trait, rond, ecrit, symbole };
   const SIGNES = {
     // demi-cercle et trait de terre ; à côté, le nombre de prises ou l'intensité
     prise(ctx, f, px, r, y0, texte) {
@@ -103,12 +110,7 @@
       ctx.fill();
     },
   };
-  SYM.elec = function (ctx, f, px, d) {
-    ctx.strokeStyle = ENCRE;
-    ctx.lineWidth = 1.5 * px;
-    ctx.lineCap = 'round';
-    SIGNES[d.signe[0]](ctx, f, px, C.rayonPoint(px), -f.d / 2, d.signe[1]);
-  };
+  SYM.elec = symbole(SIGNES, ENCRE);
 
   // ---------------------------------------------------------------- 3D
   // plaque murale à n postes ; `poste` dessine chacun, à partir de son milieu

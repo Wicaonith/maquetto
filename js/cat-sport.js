@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const S3D = window.S3D, C = S3D.Catalog, T = window.THREE;
-  const { gamme, FORMES, SYM, mat, chrome, box, cyl, tube, body, ln, ell } = C.atelier;
+  const { gamme, FORMES, SYM, mat, chrome, box, cyl, tube, body, ln, ell, emprise } = C.atelier;
   const NOIR = '#1f2124', ANTHRACITE = '#3a3d42', GRIS = '#8f9499', BLEU = '#2b5c9e', ROUGE = '#c2242b', GOMME = () => mat('#121314', 0.95);
   const cotes = [-1, 1];
 
@@ -302,12 +302,6 @@
   };
 
   // ---------------------------------------------------------------- symboles de plan (vus de dessus)
-  const tirets = (ctx, f, px) => {
-    ctx.save();
-    ctx.setLineDash([3 * px, 3 * px]);
-    ctx.strokeRect(-f.w / 2, -f.d / 2, f.w, f.d);
-    ctx.restore();
-  };
   const pave = (ctx, x, y, w, h) => {
     ctx.fillRect(x - w / 2, y - h / 2, w, h);
     ctx.strokeRect(x - w / 2, y - h / 2, w, h);
@@ -325,19 +319,19 @@
     },
     appareil(ctx, f, px) {
       // vélo, elliptique ou rameur : patins, poutre, guidon et assise
-      tirets(ctx, f, px);
+      emprise(ctx, f, px);
       pave(ctx, 0, 0, 0.12, f.d - 0.08);
       for (const s of cotes) ln(ctx, -f.w / 2, s * (f.d / 2 - 0.035), f.w / 2, s * (f.d / 2 - 0.035));
       ln(ctx, -Math.min(0.24, f.w * 0.42), -f.d / 2 + 0.24, Math.min(0.24, f.w * 0.42), -f.d / 2 + 0.24);
       rond(ctx, 0, f.d / 2 - 0.26, 0.13);
     },
     banc(ctx, f, px) {
-      tirets(ctx, f, px);
+      emprise(ctx, f, px);
       pave(ctx, 0, 0, Math.min(0.3, f.w * 0.85), f.d);
     },
     rack(ctx, f, px) {
       const zp = -f.d / 2 + Math.min(0.5, f.d * 0.4);
-      tirets(ctx, f, px);
+      emprise(ctx, f, px);
       for (const s of cotes) pave(ctx, s * (f.w / 2 - 0.03), 0, 0.06, f.d);
       pave(ctx, 0, zp, f.w, 0.05);
     },
@@ -357,14 +351,14 @@
     },
     panier(ctx, f, px) {
       const r = Math.min(0.225, f.w * 0.24);
-      tirets(ctx, f, px);
+      emprise(ctx, f, px);
       pave(ctx, 0, -f.d / 2 + Math.min(f.d * 0.35, 0.535), Math.min(f.w, 0.5), Math.min(f.d * 0.7, 1.07));
       pave(ctx, 0, f.d / 2 - 2 * r - 0.1, f.w, 0.04);
       ell(ctx, 0, f.d / 2 - r - 0.01, r, r);
       ctx.stroke();
     },
     bicyclette(ctx, f, px) {
-      tirets(ctx, f, px);
+      emprise(ctx, f, px);
       pave(ctx, 0, 0, 0.05, f.d);
       ln(ctx, -f.w / 2, -f.d * 0.2, f.w / 2, -f.d * 0.2);
       rond(ctx, 0, f.d * 0.14, 0.08);

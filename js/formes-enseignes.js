@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, T = window.THREE;
-  const { FORMES, SYM, B, mat, chrome, box, cyl, tube, legs, body, ln, contour, canape, meubleVasque, lit, bureauRegle } = S3D.Catalog.atelier;
+  const { FORMES, SYM, B, mat, chrome, box, cyl, tube, legs, body, ln, contour, mitigeurDeLavabo, canape, meubleVasque, lit, bureauRegle } = S3D.Catalog.atelier;
   const LITERIE = '#e9e6df', noir = () => mat('#141517', 0.2, 0.3), miroir = () => mat('#dfe7ea', 0.05, 0.9);
 
   // ---------------------------------------------------------------- salle de bain et chauffage
@@ -13,8 +13,7 @@
     box(g, w, 0.02, d, 0, h - 0.02, 0, mat('#f3f1ec', 0.25));
     const v = cyl(g, 0.5, 0.42, 0.12, 0, h, 0.02, mat('#f7f6f3', 0.15), 36);
     v.scale.set(Math.min(0.5, w * 0.6), 1, d * 0.68);
-    cyl(g, 0.012, 0.014, 0.22, 0, h, -d / 2 + 0.045, chrome(), 12);
-    box(g, 0.02, 0.016, 0.11, 0, h + 0.2, -d / 2 + 0.09, chrome(), 0.006);
+    mitigeurDeLavabo(g, h, d);
   };
   // armoire de toilette : un corps peu profond et des portes en miroir
   const toilette = (g, o) => {
@@ -79,11 +78,7 @@
   };
   SYM.sofaU = (ctx, f) => {
     const w = f.w / 2, d = f.d / 2, lm = Math.min(0.95, f.w * 0.3), p = Math.min(0.95, f.d * 0.6);
-    ctx.beginPath();
-    [[-w, -d], [w, -d], [w, d], [w - lm, d], [w - lm, p - d], [lm - w, p - d], [lm - w, d], [-w, d]].forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
+    contour(ctx, [[-w, -d], [w, -d], [w, d], [w - lm, d], [w - lm, p - d], [lm - w, p - d], [lm - w, d], [-w, d]]);
     ln(ctx, -w, -d + 0.2, w, -d + 0.2);
     for (const s of [-1, 1]) ln(ctx, s * (w - lm), -d + 0.2, s * (w - lm), p - d);
   };

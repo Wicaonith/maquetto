@@ -259,14 +259,18 @@
     cyl(g, 0.1, 0.1, 0.015, -w / 2 + 0.11, h - 0.09, -d / 2 + 0.34, chrome(), 24);
     cyl(g, 0.04, 0.04, 0.004, 0, 0.06, 0, chrome(), 20);
   };
+  // mitigeur d'un lavabo, au fond d'un plan haut de h et profond de d
+  const mitigeurDeLavabo = (g, h, d) => {
+    cyl(g, 0.012, 0.014, 0.22, 0, h, -d / 2 + 0.045, chrome(), 12);
+    box(g, 0.02, 0.016, 0.11, 0, h + 0.2, -d / 2 + 0.09, chrome(), 0.006);
+  };
   B.vanity = (g, o) => {
     const { w, d, h } = o;
     B.cabinet(g, { w, d, h: h - 0.02, c1: o.c1, c2: o.c2 }, { legs: 0.18, colW: 0.45, handleAt: 'top' });
     box(g, w + 0.01, 0.02, d + 0.01, 0, h - 0.02, 0, mat(WHITE, 0.25));
     const bowl = cyl(g, 0.5, 0.42, 0.12, 0, h, 0.01, mat(WHITE, 0.15), 36);
     bowl.scale.set(Math.min(0.5, w * 0.6), 1, Math.min(0.36, d * 0.72));
-    cyl(g, 0.012, 0.014, 0.22, 0, h, -d / 2 + 0.045, chrome(), 12);
-    box(g, 0.02, 0.016, 0.11, 0, h + 0.2, -d / 2 + 0.09, chrome(), 0.006);
+    mitigeurDeLavabo(g, h, d);
   };
   B.toilet = (g, o) => {
     const { w, d, h } = o, m = mat(o.c1, 0.15);
@@ -439,5 +443,5 @@
     g.add(s);
   };
 
-  Object.assign(C.atelier, { BOOKS, rangeeDeLivres, limon });
+  Object.assign(C.atelier, { BOOKS, rangeeDeLivres, limon, mitigeurDeLavabo });
 })();

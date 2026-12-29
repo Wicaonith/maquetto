@@ -314,14 +314,18 @@
     cyl(g, w * 0.24, w * 0.17, h * 0.1, -w * 0.26, h * 0.46, d * 0.15, m, 20);
   };
 
-  // caisson de bureau : roulettes, petit tiroir en haut, grand tiroir dessous, poignées ovales, serrure
-  B.caissonRoulettes = (g, o) => {
-    const { w, d, h } = o, m = mat(o.c1, 0.5), hm = mat(o.c2, 0.45, 0.3), wheel = Math.min(0.05, h * 0.09), ft = 0.018, gap = 0.006;
+  // quatre roulettes sous un caisson : wheel leur diamètre, large leur épaisseur
+  const roulettes = (g, w, d, wheel, large, teinte) => {
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-      const c = cyl(g, wheel / 2, wheel / 2, 0.025, 0, 0, 0, mat('#1c1d1f', 0.6), 14);
+      const c = cyl(g, wheel / 2, wheel / 2, large, 0, 0, 0, mat(teinte, 0.6), 14);
       c.rotation.z = Math.PI / 2;
       c.position.set(sx * (w / 2 - 0.05), wheel / 2, sz * (d / 2 - 0.06));
     }
+  };
+  // caisson de bureau : roulettes, petit tiroir en haut, grand tiroir dessous, poignées ovales, serrure
+  B.caissonRoulettes = (g, o) => {
+    const { w, d, h } = o, m = mat(o.c1, 0.5), hm = mat(o.c2, 0.45, 0.3), wheel = Math.min(0.05, h * 0.09), ft = 0.018, gap = 0.006;
+    roulettes(g, w, d, wheel, 0.025, '#1c1d1f');
     box(g, w, h - wheel, d - ft, 0, wheel, -ft / 2, m, 0.004);
     const fh = h - wheel - gap, top = fh * 0.27, zf = d / 2 - ft / 2;
     for (const [y, hh] of [[wheel + gap / 2, fh - top - gap], [wheel + gap / 2 + fh - top, top - gap]]) {
@@ -360,11 +364,7 @@
   // caisson en tôle : trois tiroirs à poignée encastrée, serrure, roulettes
   B.caissonMetal = (g, o) => {
     const { w, d, h } = o, m = mat(o.c1, 0.45, 0.55), dark = mat(o.c2, 0.6, 0.3), wheel = Math.min(0.05, h * 0.08), ft = 0.016, gap = 0.008, n = 3;
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-      const c = cyl(g, wheel / 2, wheel / 2, 0.024, 0, 0, 0, mat('#151516', 0.6), 14);
-      c.rotation.z = Math.PI / 2;
-      c.position.set(sx * (w / 2 - 0.05), wheel / 2, sz * (d / 2 - 0.06));
-    }
+    roulettes(g, w, d, wheel, 0.024, '#151516');
     box(g, w, h - wheel, d - ft, 0, wheel, -ft / 2, m, 0.006);
     const top = 0.03, fh = (h - wheel - top - gap) / n, zf = d / 2 - ft / 2;
     for (let i = 0; i < n; i++) {

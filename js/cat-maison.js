@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, T = window.THREE;
-  const { gamme, FORMES, SYM, B, mat, chrome, box, cyl, tube, legs, body, ln, ell, couche, boule, lumiere, decale, miroir, forme, facadeFour, meubleVasque, TEINTES } = S3D.Catalog.atelier;
+  const { gamme, FORMES, SYM, B, mat, chrome, box, cyl, tube, legs, body, ln, ell, contour, couche, boule, lumiere, decale, miroir, forme, facadeFour, meubleVasque, TEINTES } = S3D.Catalog.atelier;
   const { BLANC, CHENE, CHENE_FONCE, NOYER, PIN, NOIR, BEIGE, GRAPHITE, TAUPE, SAUGE, CERAMIQUE } = TEINTES;
   const suspendu = { elev: 0.33, wall: true }, cotes = [-1, 1], INOX = '#c9cdd1', PLAN = '#3b3e42';
   const bois = (c) => mat(c, 0.6), tissu = (c, k) => mat(k ? U.shade(c, k) : c, 0.95), noir = () => mat('#141517', 0.2, 0.3), inox = (c) => mat(c || INOX, 0.35, 0.7), email = (c) => mat(c, 0.15);
@@ -34,11 +34,7 @@
   // contour en L, de profondeur p, l'angle au fond à gauche
   const enL = (ctx, f, p) => {
     const w = f.w / 2, d = f.d / 2;
-    ctx.beginPath();
-    [[-w, -d], [w, -d], [w, p - d], [p - w, p - d], [p - w, d], [-w, d]].forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
+    contour(ctx, [[-w, -d], [w, -d], [w, p - d], [p - w, p - d], [p - w, d], [-w, d]]);
   };
   SYM.angleBas = (ctx, f) => enL(ctx, f, Math.min(0.62, f.w * 0.68, f.d * 0.68));
   // évier à deux cuves et égouttoir
