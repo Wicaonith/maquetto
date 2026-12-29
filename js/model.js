@@ -5,6 +5,8 @@
   const M = (S3D.Model = {});
   const LS_KEY = 'simu3d.projet.v1';
 
+  // Signaux : ce qui affiche le plan écoute 'change' ({ transient: true } pendant un glisser), 'select', 'level', 'load', 'history'…
+  // La liste est dans docs/architecture.md.
   const listeners = {};
   M.on = (e, f) => {
     (listeners[e] = listeners[e] || []).push(f);
@@ -13,6 +15,7 @@
     (listeners[e] || []).forEach((f) => f(d));
   };
 
+  // sortes d'ouvertures, avec leurs dimensions de départ
   M.OPENINGS = {
     // w = largeur hors tout, encadrement compris ; frame = largeur d'un montant de l'encadrement (porte de 83 dans 87)
     door: { name: 'Porte', w: 0.87, h: 2.04, sill: 0, frame: 0.02 },
@@ -21,20 +24,54 @@
     bay: { name: 'Baie vitrée', w: 1.8, h: 2.15, sill: 0 },
   };
   M.CARREZ = 1.8; // hauteur de plafond à partir de laquelle le sol compte dans la surface loi Carrez
+  // plafond et sol d'une pièce qui n'a pas encore son style
   M.DEFAULT_CEIL = '#f6f5f2';
   M.DEFAULT_ROOM = { name: '', floor: 'parquet', floorColor: '#c49a6c', floorRot: false };
 
   const newLevel = (name, height) => ({ id: U.uid(), name, height, walls: [], openings: [], furniture: [], rooms: [], notes: [] });
   const defSettings = () => ({ wallHeight: 2.5, wallThickness: 0.15, wallLength: 'axe', wallColor: '#f4f1ea', slab: 0.2, grid: 0.05, snap: true, showDims: true, showClash: true, showElec: true, showEau: true, showNotes: true });
+  /** Plan vide : un rez-de-chaussée et les réglages de départ. */
   M.blank = () => ({ app: 'simu3d', version: 1, name: 'Mon appartement', settings: defSettings(), levels: [newLevel('Rez-de-chaussée', 2.5)], cur: 0, custom: [] });
 
-  M.state = M.blank();
-  M.sel = null;
-  M.bgs = {}; // plans d'arrière-plan par niveau (hors historique)
-  M.bgImgs = {};
+  M.state = M.blank(); // le plan ouvert : tout ce qui s'enregistre
+  M.sel = null; // la sélection : { kind, id }, { kind: 'multi', ids } (selection.js), { kind: 'room', x, y } ou null
+  M.bgs = {}; // images à décalquer, par niveau : { src, x, y, mpp (mètres par pixel), opacity }. Hors historique
+  M.bgImgs = {}; // les mêmes, une fois chargées
+
+  /**
+   * Ce qui se déduit des murs d'un niveau (M.derived, M.derivedOf). Recalculé à chaque changement, jamais enregistré.
+   * @typedef {Object} Derive
+   * @property {Map<string, Jonction>} joints par identifiant de mur
+   * @property {Piece[]} rooms
+   * @property {Map<string, {L: Piece, R: Piece}>} wallRooms pièce de chaque côté d'un mur, quand il y en a une
+   */
+  /**
+   * Emprise d'un mur une fois raccordé à ses voisins.
+   * @typedef {Object} Jonction
+   * @property {{x: number, y: number}} d direction, du bout a vers le bout b
+   * @property {{x: number, y: number}} n normale, tournée vers le côté L
+   * @property {number} L longueur d'axe
+   * @property {{x: number, y: number}} aL coin du bout a, côté L ; de même aR, bL et bR
+   * @property {number} aN nombre de murs qui se touchent au bout a ; de même bN
+   * @property {{x: number, y: number}[]} poly contour du mur
+   */
+  /**
+   * @typedef {Object} Piece
+   * @property {{x: number, y: number}[]} poly contour par l'axe des murs
+   * @property {{x: number, y: number}[]} inner contour par leurs faces
+   * @property {number} area surface en m², sans les îlots ni les trémies ; rawArea : îlots et trémies compris
+   * @property {number} carrez surface loi Carrez
+   * @property {number} ceil hauteur sous plafond : celle du plus haut de ses murs
+   * @property {Object[]} holes îlots : murs ou pièces isolés au milieu
+   * @property {Object[]} runs côtés, de coin à coin : { p0, p1, len, dir, n, kStart, kEnd, wallIds }
+   * @property {{wall: string, side: string}[]} edges faces de murs qui la bordent
+   * @property {{x: number, y: number}} label où écrire son nom
+   * @property {?Object} seed son nom et son style, gardés dans level.rooms
+   */
   const EMPTY = { joints: new Map(), rooms: [], wallRooms: new Map() };
   let derivedAll = [];
 
+  // raccourcis vers le niveau affiché
   Object.defineProperties(M, {
     level: { get: () => M.state.levels[M.state.cur] },
     walls: { get: () => M.level.walls },
@@ -44,16 +81,20 @@
     bg: { get: () => M.bgs[M.level.id] || null },
     bgImg: { get: () => M.bgImgs[M.level.id] || null },
   });
+  /** @returns {Derive} ce qui se déduit des murs du niveau i */
   M.derivedOf = (i) => derivedAll[i] || EMPTY;
+  /** Hauteur du sol du niveau i, dalles comprises. */
   M.levelBase = (i) => {
     let y = 0;
     for (let j = 0; j < i; j++) y += M.state.levels[j].height + M.state.settings.slab;
     return y;
   };
 
+  // recherche par identifiant, dans le niveau affiché ou dans lv
   M.wallById = (id, lv) => (lv || M.level).walls.find((w) => w.id === id);
   M.openingById = (id, lv) => (lv || M.level).openings.find((o) => o.id === id);
   M.furnById = (id, lv) => (lv || M.level).furniture.find((f) => f.id === id);
+  // direction d'un mur (de longueur 1, du bout a vers le bout b) et longueur de son axe
   M.wallDir = (w) => U.norm(U.sub(w.b, w.a));
   M.wallLen = (w) => U.dist(w.a, w.b);
 
@@ -73,72 +114,70 @@
     }
     return nw;
   }
-  function normalizeLevel(lv) {
-    const EPS = 0.015, walls = lv.walls;
-    for (const w of walls) for (const e of ['a', 'b']) {
+  const EPS = 0.015, BOUTS = ['a', 'b']; // deux bouts de mur plus proches que EPS n'en font qu'un
+
+  // arrondit les bouts au millimètre, puis réunit ceux qui se touchent presque
+  function souderBouts(walls) {
+    for (const w of walls) for (const e of BOUTS) {
       w[e].x = U.r3(w[e].x);
       w[e].y = U.r3(w[e].y);
     }
     const pts = [];
-    for (const w of walls) for (const e of ['a', 'b']) {
-      const p = w[e];
-      let q = null;
-      for (const c of pts) if (Math.abs(c.x - p.x) < EPS && Math.abs(c.y - p.y) < EPS) {
-        q = c;
-        break;
-      }
-      if (q) {
-        p.x = q.x;
-        p.y = q.y;
-      } else pts.push({ x: p.x, y: p.y });
+    for (const w of walls) for (const e of BOUTS) {
+      const p = w[e], q = pts.find((c) => Math.abs(c.x - p.x) < EPS && Math.abs(c.y - p.y) < EPS);
+      if (q) Object.assign(p, q);
+      else pts.push({ x: p.x, y: p.y });
     }
-    const drop = (pred) => {
-      for (let i = walls.length - 1; i >= 0; i--) if (pred(walls[i])) {
-        const id = walls[i].id;
-        walls.splice(i, 1);
-        lv.openings = lv.openings.filter((o) => o.wall !== id);
-      }
-    };
-    const split = (w, sp) => couper(lv, w, sp);
-    let guard = 0, again = true;
-    while (again && guard++ < 300) {
-      again = false;
-      drop((w) => U.dist(w.a, w.b) < 0.02);
-      search: for (const w of walls) {
-        const L = U.dist(w.a, w.b);
-        for (const o of walls) {
-          if (o === w) continue;
-          for (const e of ['a', 'b']) {
-            const p = o[e], pr = U.projSeg(p, w.a, w.b);
-            if (pr.d < EPS && pr.t * L > EPS && (1 - pr.t) * L > EPS) {
-              const sp = { x: U.r3(pr.pt.x), y: U.r3(pr.pt.y) }, k = U.key(p);
-              for (const x of walls) for (const ee of ['a', 'b']) if (U.key(x[ee]) === k) {
-                x[ee].x = sp.x;
-                x[ee].y = sp.y;
-              }
-              split(w, sp);
-              again = true;
-              break search;
-            }
-          }
-        }
-      }
-      if (again) continue;
-      cross: for (let i = 0; i < walls.length; i++) for (let j = i + 1; j < walls.length; j++) {
-        const a = walls[i], b = walls[j], r = U.segInter(a.a, a.b, b.a, b.b);
-        if (!r) continue;
-        const La = U.dist(a.a, a.b), Lb = U.dist(b.a, b.b);
-        if (r.t * La > EPS && (1 - r.t) * La > EPS && r.u * Lb > EPS && (1 - r.u) * Lb > EPS) {
-          const sp = { x: U.r3(r.pt.x), y: U.r3(r.pt.y) };
-          split(a, sp);
-          split(b, sp);
-          again = true;
-          break cross;
-        }
+  }
+  // retire les murs de moins de 2 cm, avec leurs ouvertures
+  function retirerCourts(lv) {
+    for (let i = lv.walls.length - 1; i >= 0; i--) if (U.dist(lv.walls[i].a, lv.walls[i].b) < 0.02) {
+      const id = lv.walls[i].id;
+      lv.walls.splice(i, 1);
+      lv.openings = lv.openings.filter((o) => o.wall !== id);
+    }
+  }
+  // bout d'un autre mur posé sur w, ailleurs qu'à ses bouts : { p, sp }, sp étant le point de l'axe de w ; null s'il n'y en a pas
+  function boutPoseSur(w, walls) {
+    const L = U.dist(w.a, w.b);
+    for (const o of walls) if (o !== w) for (const e of BOUTS) {
+      const pr = U.projSeg(o[e], w.a, w.b);
+      if (pr.d < EPS && pr.t * L > EPS && (1 - pr.t) * L > EPS) return { p: o[e], sp: { x: U.r3(pr.pt.x), y: U.r3(pr.pt.y) } };
+    }
+    return null;
+  }
+  // jonction en T : un mur est coupé là où un autre vient buter, et tous les bouts qui étaient là viennent sur son axe.
+  // Vrai si un mur a été coupé.
+  function couperEnT(lv) {
+    for (const w of lv.walls) {
+      const pose = boutPoseSur(w, lv.walls);
+      if (!pose) continue;
+      const k = U.key(pose.p);
+      for (const x of lv.walls) for (const e of BOUTS) if (U.key(x[e]) === k) Object.assign(x[e], pose.sp);
+      couper(lv, w, pose.sp);
+      return true;
+    }
+    return false;
+  }
+  // jonction en X : deux murs qui se croisent sont coupés tous les deux au croisement. Vrai si c'est arrivé.
+  function couperEnX(lv) {
+    const walls = lv.walls;
+    for (let i = 0; i < walls.length; i++) for (let j = i + 1; j < walls.length; j++) {
+      const a = walls[i], b = walls[j], r = U.segInter(a.a, a.b, b.a, b.b);
+      if (!r) continue;
+      const La = U.dist(a.a, a.b), Lb = U.dist(b.a, b.b);
+      if (r.t * La > EPS && (1 - r.t) * La > EPS && r.u * Lb > EPS && (1 - r.u) * Lb > EPS) {
+        const sp = { x: U.r3(r.pt.x), y: U.r3(r.pt.y) };
+        couper(lv, a, sp);
+        couper(lv, b, sp);
+        return true;
       }
     }
-    // doublons (mêmes extrémités)
-    const seen = new Map();
+    return false;
+  }
+  // de deux murs qui ont les mêmes bouts, le premier reste et reprend les ouvertures du second
+  function retirerDoublons(lv) {
+    const walls = lv.walls, seen = new Map();
     for (let i = 0; i < walls.length; i++) {
       const w = walls[i], k1 = U.key(w.a), k2 = U.key(w.b), k = k1 < k2 ? k1 + '|' + k2 : k2 + '|' + k1;
       const first = seen.get(k);
@@ -155,6 +194,16 @@
     }
     const ids = new Set(walls.map((w) => w.id));
     lv.openings = lv.openings.filter((o) => ids.has(o.wall));
+  }
+  /** Remet les murs d'un niveau d'aplomb : bouts soudés, murs coupés à chaque jonction, sans doublon. */
+  function normalizeLevel(lv) {
+    souderBouts(lv.walls);
+    // une coupe peut en appeler d'autres : on recommence tant qu'il y en a
+    for (let tours = 0, encore = true; encore && tours < 300; tours++) {
+      retirerCourts(lv);
+      encore = couperEnT(lv) || couperEnX(lv);
+    }
+    retirerDoublons(lv);
   }
 
   // ------------------------------------------------------------------
@@ -250,7 +299,8 @@
   // ------------------------------------------------------------------
   // Détection des pièces (faces du graphe planaire des murs)
   // ------------------------------------------------------------------
-  function detectRooms(lv, joints) {
+  // demi-arêtes du graphe des murs : chaque mur compte une fois dans chaque sens. nodes : celles qui partent de chaque nœud, triées par angle.
+  function demiAretes(lv, joints) {
     const nodes = new Map(), hes = [];
     const list = (k) => {
       if (!nodes.has(k)) nodes.set(k, []);
@@ -268,23 +318,35 @@
       hes.push(h1, h2);
     }
     nodes.forEach((l) => l.sort((x, y) => x.ang - y.ang));
+    return { nodes, hes };
+  }
+  // boucle qui part d'une demi-arête et prend, à chaque nœud, le mur voisin du même côté ; null si elle ne revient pas au départ
+  function boucle(start, nodes) {
+    const loop = [];
+    let cur = start;
+    for (let n = 0; !cur.used && n < 20000; n++) {
+      cur.used = true;
+      loop.push(cur);
+      const out = nodes.get(cur.to);
+      cur = out[(out.indexOf(cur.twin) - 1 + out.length) % out.length];
+    }
+    return cur === start ? loop : null;
+  }
+  function detectRooms(lv, joints) {
+    const { nodes, hes } = demiAretes(lv, joints);
     const rooms = [], others = [];
     for (const start of hes) {
-      if (start.used) continue;
-      const loop = [];
-      let cur = start, guard = 0;
-      while (!cur.used && guard++ < 20000) {
-        cur.used = true;
-        loop.push(cur);
-        const out = nodes.get(cur.to), i = out.indexOf(cur.twin);
-        cur = out[(i - 1 + out.length) % out.length];
-      }
-      if (cur !== start) continue;
+      const loop = start.used ? null : boucle(start, nodes);
+      if (!loop) continue;
       const poly = loop.map((h) => h.p), A = U.area(poly);
       if (A > 0.25) rooms.push(makeRoom(loop, poly, joints));
       else if (A < 1e-6) others.push({ loop, poly });
     }
-    // îlots : murs ou pièces isolés au milieu d'une pièce → trous dans celle-ci
+    rattacherIlots(rooms, others, joints);
+    return rooms;
+  }
+  // îlots : murs ou pièces isolés au milieu d'une pièce → trous dans celle-ci
+  function rattacherIlots(rooms, others, joints) {
     for (const o of others) {
       const keys = new Set(o.loop.map((h) => h.from));
       let host = null;
@@ -302,17 +364,18 @@
       r.area = Math.max(0, r.rawArea - r.holes.reduce((s, h) => s + h.area, 0));
       r.label = U.labelPoint(r.inner, r.holes.map((h) => h.inner).filter((p) => p.length > 2));
     }
-    return rooms;
   }
 
+  // coin d'un mur du côté de la pièce, pour une demi-arête : à son départ (fin = 0) ou à son arrivée (fin = 1)
+  function coin(joints, h, fin) {
+    const j = joints.get(h.wall.id);
+    return h.dir > 0 ? (fin ? j.bL : j.aL) : fin ? j.aR : j.bR;
+  }
+  // contour d'une boucle par les faces des murs, sans point en double
   function loopCorners(loop, joints) {
-    const corner = (h, end) => {
-      const j = joints.get(h.wall.id);
-      return h.dir > 0 ? (end ? j.bL : j.aL) : end ? j.aR : j.bR;
-    };
     const out = [];
     for (const h of loop) for (const e of [0, 1]) {
-      const c = corner(h, e), l = out[out.length - 1];
+      const c = coin(joints, h, e), l = out[out.length - 1];
       if (!l || U.dist(l, c) > 0.001) out.push(c);
     }
     if (out.length > 1 && U.dist(out[0], out[out.length - 1]) <= 0.001) out.pop();
@@ -321,22 +384,8 @@
   // point dans une pièce (hors îlots fermés)
   M.inRoom = (p, r) => U.inPoly(p, r.poly) && !r.holes.some((h) => h.closed && U.inPoly(p, h.poly));
 
-  function makeRoom(loop, poly, joints) {
-    const corner = (h, end) => {
-      const j = joints.get(h.wall.id);
-      return h.dir > 0 ? (end ? j.bL : j.aL) : end ? j.aR : j.bR;
-    };
-    let inner = [];
-    for (const h of loop) for (const e of [0, 1]) {
-      const c = corner(h, e), l = inner[inner.length - 1];
-      if (!l || U.dist(l, c) > 0.001) inner.push(c);
-    }
-    if (inner.length > 1 && U.dist(inner[0], inner[inner.length - 1]) <= 0.001) inner.pop();
-    let area = U.area(inner);
-    if (!(area > 0.01) || inner.length < 3) {
-      inner = poly;
-      area = U.area(poly);
-    }
+  // côtés d'une pièce, de coin à coin : des murs alignés bout à bout n'en font qu'un
+  function cotes(loop, joints) {
     const n = loop.length;
     let start = 0;
     for (let i = 0; i < n; i++) if (U.angDiff(loop[i].ang, loop[(i - 1 + n) % n].ang) > 0.01) {
@@ -353,13 +402,20 @@
         groups.push(cur);
       }
     }
-    const runs = groups.map((r) => {
+    return groups.map((r) => {
       const f = r.hes[0], l = r.hes[r.hes.length - 1];
-      const p0 = corner(f, 0), p1 = corner(l, 1), dir = { x: Math.cos(r.ang), y: Math.sin(r.ang) };
+      const p0 = coin(joints, f, 0), p1 = coin(joints, l, 1), dir = { x: Math.cos(r.ang), y: Math.sin(r.ang) };
       return { p0, p1, len: U.dist(p0, p1), dir, n: { x: -dir.y, y: dir.x }, kStart: f.from, kEnd: l.to, wallIds: r.hes.map((h) => h.wall.id) };
     });
+  }
+  function makeRoom(loop, poly, joints) {
+    let inner = loopCorners(loop, joints), area = U.area(inner);
+    if (!(area > 0.01) || inner.length < 3) {
+      inner = poly;
+      area = U.area(poly);
+    }
     return {
-      poly, inner, area, rawArea: area, holes: [], keys: loop.map((h) => h.from), label: U.labelPoint(inner), runs, seed: null,
+      poly, inner, area, rawArea: area, holes: [], keys: loop.map((h) => h.from), label: U.labelPoint(inner), runs: cotes(loop, joints), seed: null,
       edges: loop.map((h) => ({ wall: h.wall.id, side: h.dir > 0 ? 'L' : 'R' })),
       ceil: loop.reduce((m, h) => Math.max(m, h.wall.h), 0),
     };
@@ -401,6 +457,7 @@
     return { joints, rooms, wallRooms };
   }
 
+  /** Recalcule ce qui se déduit des murs, pour tous les niveaux. @param {boolean} shrink rétrécir les ouvertures qui ne tiennent plus dans leur mur */
   M.recompute = function (shrink) {
     derivedAll = M.state.levels.map((lv) => computeLevel(lv, shrink));
   };
@@ -408,7 +465,7 @@
   // ------------------------------------------------------------------
   // Historique / persistance
   // ------------------------------------------------------------------
-  let hist = [], hi = -1;
+  let hist = [], hi = -1; // états du plan, en texte, et place de celui qui est affiché ; 150 au plus
   function syncSeeds() {
     M.state.levels.forEach((lv, i) => {
       const keep = [];
@@ -420,6 +477,7 @@
       lv.rooms = keep;
     });
   }
+  // oublie une sélection qui n'existe plus ; une pièce sélectionnée suit sa pièce
   function checkSel() {
     const s = M.sel;
     if (!s) return;
@@ -447,6 +505,7 @@
   M.garde = 'tout'; // ce que la dernière écriture a pu garder : 'tout', 'sansImages' (à décalquer), ou '' si le stockage refuse
   M.gardeLe = 0;
   M.imagesManquantes = false; // vrai tant que des images laissées de côté n'ont pas été retrouvées
+  // écrit le plan ouvert dans localStorage, avec ses images à décalquer s'il y a la place
   function persist() {
     const o = { id: M.planId, date: (M.gardeLe = Date.now()), state: M.state };
     const ecrire = (plus) => {
@@ -496,6 +555,7 @@
     M.emit('select');
     M.emit('history');
   }
+  // annuler, rétablir
   M.undo = () => {
     if (hi > 0) restoreAt(hi - 1);
   };
@@ -505,11 +565,13 @@
   M.canUndo = () => hi > 0;
   M.canRedo = () => hi < hist.length - 1;
 
+  /** Change la sélection et prévient. @param {?Object} sel voir M.sel */
   M.select = function (sel) {
     M.sel = sel || null;
     M.emit('select');
   };
 
+  // complète un plan venu d'un fichier : ce qui manque prend sa valeur de départ
   function sanitize(st) {
     const b = M.blank();
     st.settings = Object.assign(b.settings, st.settings || {});
@@ -552,6 +614,10 @@
     });
     return plan;
   };
+  /**
+   * Ouvre un plan à la place du plan ouvert, avec un historique neuf. Un plan abîmé lève une erreur et laisse l'autre en place.
+   * @param {Object} state @param {Object} [bgs] images à décalquer, par niveau
+   */
   M.load = function (state, bgs) {
     const before = M.state;
     if (!M.planId) M.planId = U.uid();
@@ -575,6 +641,7 @@
     M.emit('level');
     M.emit('select');
   };
+  /** Reprend le plan gardé dans localStorage. @returns {boolean} faux s'il n'y en a pas, ou s'il est illisible */
   M.restore = function () {
     try {
       const raw = localStorage.getItem(LS_KEY);
@@ -590,7 +657,9 @@
       return false;
     }
   };
+  /** Texte du fichier d'un plan, images à décalquer comprises. */
   M.exportJSON = () => JSON.stringify({ app: 'simu3d', version: 1, state: M.state, bgs: M.bgs });
+  /** Ouvre le texte d'un fichier de plan. Lève « Fichier non reconnu » si ce n'en est pas un. */
   M.importJSON = function (text) {
     const o = JSON.parse(text);
     const st = o && o.state ? o.state : o;
@@ -608,6 +677,7 @@
     };
     img.src = bg.src;
   }
+  /** Pose l'image à décalquer du niveau affiché, ou la retire (null). */
   M.setBg = function (bg) {
     const id = M.level.id;
     if (bg) {
@@ -635,6 +705,7 @@
     M.emit('change', {});
     M.emit('select');
   };
+  /** Ajoute un étage et l'affiche. @param {string} mode 'empty' : vide ; 'all' : avec tous les murs du niveau affiché ; sinon ses seuls murs extérieurs */
   M.addLevel = function (mode) {
     const s = M.state, src = M.level, d = M.derived;
     const lv = newLevel('Étage ' + s.levels.length, s.settings.wallHeight);
@@ -653,6 +724,7 @@
     M.emit('level');
     M.emit('select');
   };
+  /** Retire le niveau i. Il en reste toujours un. */
   M.removeLevel = function (i) {
     const s = M.state;
     if (s.levels.length < 2) return;
@@ -666,6 +738,7 @@
     M.emit('level');
     M.emit('select');
   };
+  /** Change la hauteur sous plafond du niveau affiché. Les murs qui avaient l'ancienne hauteur suivent. */
   M.setLevelHeight = function (h) {
     const lv = M.level, old = lv.height;
     lv.height = h;
@@ -678,8 +751,11 @@
   // Requêtes
   // ------------------------------------------------------------------
   M.roomAt = (p) => M.derived.rooms.find((r) => M.inRoom(p, r)) || null;
+  // pièce sélectionnée, ou null
   M.selRoom = () => (M.sel && M.sel.kind === 'room' ? M.roomAt(M.sel) : null);
+  // nom et style d'une pièce : ceux de départ tant qu'elle n'a pas les siens
   M.roomStyle = (room) => (room && room.seed) || M.DEFAULT_ROOM;
+  /** Donne à une pièce un style à elle (level.rooms), pour pouvoir le changer. */
   M.ensureSeed = function (room) {
     if (!room.seed) {
       room.seed = Object.assign({ x: U.r3(room.label.x), y: U.r3(room.label.y) }, M.DEFAULT_ROOM);
@@ -687,13 +763,16 @@
     }
     return room.seed;
   };
+  // pièce qui borde un mur du côté L ou R, ou null
   M.wallSideRoom = (wallId, side) => (M.derived.wallRooms.get(wallId) || {})[side] || null;
   // pièce « hors surface » (balcon, terrasse, gaine) : pas de plafond, pas comptée dans les totaux
   M.isExt = (r) => !!(r && r.seed && r.seed.ext);
+  // surfaces d'un niveau (celui qui est affiché par défaut), sans les pièces hors surface
   const somme = (k, i) => M.derivedOf(i == null ? M.state.cur : i).rooms.reduce((s, r) => s + (M.isExt(r) ? 0 : r[k]), 0);
   M.totalArea = (i) => somme('area', i);
   M.totalCarrez = (i) => somme('carrez', i);
 
+  /** Mur dont l'axe passe à moins de maxD de p : le plus proche, ou null. */
   M.nearestWall = function (p, maxD) {
     let best = null, bd = maxD;
     for (const w of M.walls) {
@@ -726,12 +805,14 @@
     }
     return keys;
   };
+  // bouts de murs posés sur ces nœuds : les objets mêmes, pour les déplacer
   M.endpointsAt = function (keys) {
     const refs = [];
     for (const w of M.walls) for (const e of ['a', 'b']) if (keys.has(U.key(w[e]))) refs.push(w[e]);
     return refs;
   };
 
+  /** Les quatre coins d'un meuble sur le plan. x, y et rot remplacent les siens, pour essayer une autre place. */
   M.furnCorners = function (f, x, y, rot) {
     if (x == null) x = f.x;
     if (y == null) y = f.y;
@@ -739,12 +820,64 @@
     return [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]].map(([lx, ly]) => ({ x: x + lx * c - ly * s, y: y + lx * s + ly * c }));
   };
 
-  // aimantation d'un meuble : grille + plaquage contre les murs
+  // angle qui tourne un objet mural dos au mur le plus proche de p ; null s'il n'y en a pas à moins de 35 cm
+  function dosAuMur(f, p) {
+    let best = null, bd = 0.35;
+    for (const w of M.walls) {
+      const pr = U.projSeg(p, w.a, w.b);
+      if (pr.tRaw < 0 || pr.tRaw > 1) continue;
+      const gap = Math.abs(pr.d - w.t / 2 - f.d / 2);
+      if (gap < bd) {
+        bd = gap;
+        best = w;
+      }
+    }
+    if (!best) return null;
+    const n = U.perp(M.wallDir(best)), side = U.dot(U.sub(p, best.a), n) >= 0 ? 1 : -1;
+    return U.deg(Math.atan2(-n.x * side, n.y * side));
+  }
+  // écart entre les coins d'un meuble et la face du mur tournée vers p : { gap, nn, w }, nn étant la normale de cette face.
+  // null si le meuble n'est pas en face du mur.
+  function ecartAuMur(w, coins, p) {
+    const d = M.wallDir(w), n = U.perp(d), nn = U.mul(n, U.dot(U.sub(p, w.a), n) >= 0 ? 1 : -1);
+    let gap = Infinity, smin = Infinity, smax = -Infinity;
+    for (const c of coins) {
+      const v = U.sub(c, w.a), sc = U.dot(v, d);
+      gap = Math.min(gap, U.dot(v, nn) - w.t / 2);
+      smin = Math.min(smin, sc);
+      smax = Math.max(smax, sc);
+    }
+    return smax < 0 || smin > M.wallLen(w) ? null : { gap, nn, w };
+  }
+  // plaque le meuble contre les murs dont il est à moins de tol : deux au plus, pour un coin de pièce
+  function plaquer(f, res, rot, tol) {
+    const used = new Set();
+    for (let pass = 0; pass < 2; pass++) {
+      const cs = M.furnCorners(f, res.x, res.y, rot);
+      let best = null;
+      for (const w of M.walls) {
+        const e = used.has(w) ? null : ecartAuMur(w, cs, res);
+        if (!e) continue;
+        if (Math.abs(e.gap) < 1e-5) used.add(w);
+        else if (Math.abs(e.gap) < tol && (!best || Math.abs(e.gap) < Math.abs(best.gap))) best = e;
+      }
+      if (!best) break;
+      res.x -= best.nn.x * best.gap;
+      res.y -= best.nn.y * best.gap;
+      used.add(best.w);
+    }
+  }
+  /**
+   * Aimantation d'un meuble qu'on pose en (x, y) : grille, puis plaquage contre les murs. Un objet mural se tourne dos au mur.
+   * @param {Object} f le meuble
+   * @param {{free: boolean, tol: number, garderRot: boolean}} [opts] free : aucune aimantation ; tol : distance de plaquage, 12 cm par défaut ;
+   *   garderRot : ne pas tourner un objet mural
+   * @returns {{x: number, y: number, rot: ?number}} rot : nouvelle orientation en degrés, null si elle ne change pas
+   */
   M.snapFurniture = function (f, x, y, opts) {
     opts = opts || {};
     const st = M.state.settings, res = { x, y, rot: null };
     if (opts.free) return res;
-    const tol = opts.tol || 0.12;
     if (st.snap) {
       res.x = U.snap(x, st.grid);
       res.y = U.snap(y, st.grid);
@@ -752,53 +885,13 @@
     const def = S3D.Catalog && S3D.Catalog.get(f.type);
     let rot = f.rot;
     if (def && def.wall && !opts.garderRot) {
-      // objets muraux : s'orientent dos au mur le plus proche
-      let best = null, bd = 0.35;
-      for (const w of M.walls) {
-        const pr = U.projSeg(res, w.a, w.b);
-        if (pr.tRaw < 0 || pr.tRaw > 1) continue;
-        const gap = pr.d - w.t / 2 - f.d / 2;
-        if (Math.abs(gap) < bd) {
-          bd = Math.abs(gap);
-          best = { w, pr };
-        }
-      }
-      if (best) {
-        const n = U.perp(M.wallDir(best.w));
-        const side = U.dot(U.sub(res, best.w.a), n) >= 0 ? 1 : -1;
-        rot = U.deg(Math.atan2(-n.x * side, n.y * side));
+      const dos = dosAuMur(f, res);
+      if (dos != null) {
+        rot = dos;
         res.rot = Math.round(rot * 100) / 100;
       }
     }
-    const used = new Set();
-    for (let pass = 0; pass < 2; pass++) {
-      const cs = M.furnCorners(f, res.x, res.y, rot);
-      let best = null;
-      for (const w of M.walls) {
-        if (used.has(w)) continue;
-        const d = M.wallDir(w), n = U.perp(d), L = M.wallLen(w);
-        const side = U.dot(U.sub(res, w.a), n) >= 0 ? 1 : -1;
-        const nn = U.mul(n, side);
-        let gap = Infinity, smin = Infinity, smax = -Infinity;
-        for (const c of cs) {
-          const v = U.sub(c, w.a);
-          gap = Math.min(gap, U.dot(v, nn) - w.t / 2);
-          const sc = U.dot(v, d);
-          smin = Math.min(smin, sc);
-          smax = Math.max(smax, sc);
-        }
-        if (smax < 0 || smin > L) continue;
-        if (Math.abs(gap) < 1e-5) {
-          used.add(w);
-          continue;
-        }
-        if (Math.abs(gap) < tol && (!best || Math.abs(gap) < Math.abs(best.gap))) best = { gap, nn, w };
-      }
-      if (!best) break;
-      res.x -= best.nn.x * best.gap;
-      res.y -= best.nn.y * best.gap;
-      used.add(best.w);
-    }
+    plaquer(f, res, rot, opts.tol || 0.12);
     return res;
   };
 
@@ -840,23 +933,27 @@
     M.commit();
     return true;
   };
+  /** Ajoute un mur au niveau affiché, sans valider : appeler M.commit ensuite. De même pour les ajouts qui suivent. */
   M.addWall = function (a, b, opts) {
     const s = M.state.settings;
     const w = Object.assign({ id: U.uid(), a: { x: a.x, y: a.y }, b: { x: b.x, y: b.y }, t: s.wallThickness, h: M.level.height, colorL: s.wallColor, colorR: s.wallColor }, opts || {});
     M.walls.push(w);
     return w;
   };
+  /** @param {Object} wall @param {string} kind clé de M.OPENINGS @param {number} pos du bout a du mur au milieu de l'ouverture, en mètres */
   M.addOpening = function (wall, kind, pos, opts) {
     const d = M.OPENINGS[kind] || M.OPENINGS.door;
     const o = Object.assign({ id: U.uid(), wall: wall.id, kind, pos, w: d.w, h: d.h, sill: d.sill, hinge: 'a', swing: 1 }, kind === 'door' && d.frame ? { frame: d.frame } : null, opts || {});
     M.openings.push(o);
     return o;
   };
+  /** Ouverture posée sur le mur le plus proche de p ; null s'il n'y en a pas à moins de 60 cm. */
   M.addOpeningAt = function (p, kind, opts) {
     const w = M.nearestWall(p, 0.6);
     if (!w) return null;
     return M.addOpening(w, kind, U.dot(U.sub(p, w.a), M.wallDir(w)), opts);
   };
+  /** Pose un meuble du catalogue, à la taille et aux couleurs de son modèle. @returns {?Object} null si le modèle est inconnu */
   M.addFurniture = function (type, x, y, opts) {
     const def = S3D.Catalog.get(type);
     if (!def) return null;
@@ -867,6 +964,7 @@
     M.furniture.push(f);
     return f;
   };
+  /** Peint toutes les faces de murs qui donnent sur la pièce. */
   M.paintRoom = function (room, color) {
     for (const e of room.edges) {
       const w = M.wallById(e.wall);
@@ -1058,6 +1156,7 @@
       poserHabit(w, quoi + (U.dot(run.dir, M.wallDir(w)) > 0 ? 'L' : 'R'), v);
     }
   };
+  /** Le même habillage sur toutes les faces qui donnent sur la pièce. */
   M.setRoomHabit = function (room, quoi, v) {
     for (const e of room.edges) poserHabit(M.wallById(e.wall), quoi + e.side, v);
   };
