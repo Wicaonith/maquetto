@@ -81,51 +81,58 @@
   // ---------------------------------------------------------------- 3D
   function dessiner(g, o, q, m, reg) {
     const { w, d, h } = o, corps = mat(o.c1, 0.7), teinte = { c2: U.shade(o.c1, -0.035) }, fini = metal(q), pied = reg.pieds ? mat(o.c2, 0.5) : fini;
-    // ce qui porte un caisson, entre xa et xb
-    const porter = (xa, xb, prof) => {
-      const s = new T.Group();
-      s.position.set((xa + xb) / 2, 0, -d / 2 + prof / 2);
-      g.add(s);
-      if (q.pose === 'pieds' && m.y0 > 0.01) legs(s, xb - xa, prof, m.y0, pied, 0.04, 0.014);
-      if (q.pose === 'socle') box(s, xb - xa - 0.02, m.y0, prof - 0.07, 0, 0, -0.025, mat('#2b2d30', 0.8));
-    };
-
     // caisson du plan : une colonne vide ne garde que le plan au-dessus d'elle
-    const lc = m.l / m.n, zf = d / 2 - EP - 0.002, prof = zf + d / 2, zc = (zf - d / 2) / 2, t = Math.min(0.018, lc * 0.1);
-    porter(m.xa, m.xb, d);
-    m.mots.forEach((c, i) => {
-      const xa = m.xa + i * lc, xb = xa + lc, x = xa + lc / 2;
-      if (c === '-') {
-        // les côtés portent le plan aux deux bouts, et le siphon reste visible sous la vasque
-        if (i === 0) box(g, t, m.hc, prof, xa + t / 2, m.y0, zc, corps);
-        if (i === m.n - 1) box(g, t, m.hc, prof, xb - t / 2, m.y0, zc, corps);
-        for (const xv of m.xv) if (xv >= xa && xv < xb) siphon(g, xv, h - m.ep, m.bz, d, Math.min(0.2, m.hc), fini);
-        return;
-      }
-      if (c === 'n') {
-        for (const s of [-1, 1]) box(g, t, m.hc, prof, x + s * (lc / 2 - t / 2), m.y0, zc, corps);
-        box(g, lc - 2 * t, m.hc, 0.006, x, m.y0, -d / 2 + 0.003, mat(U.shade(o.c1, -0.08), 0.8));
-        for (let k = 0; k < 3; k++) box(g, lc - 2 * t, t, prof - 0.004, x, m.y0 + (k * (m.hc - t)) / 2, zc - 0.002, corps);
-        for (let k = 0; k < 2; k++) serviettes(g, x, m.y0 + t + (k * (m.hc - t)) / 2, zc, lc - 2 * t, (m.hc - t) / 2 - t, prof, k);
-        return;
-      }
-      box(g, lc, m.hc, prof, x, m.y0, zc, corps);
-      if (c === 'p') battantes(g, teinte, { xa, xb, y: m.y0 + 0.002, h: m.hc - 0.004, z: zf, gauche: i % 2 === 0, genre: () => 'plein', ouvert: q.ouvert, style: q.poignees });
-      else for (let k = 0, n = TIROIRS[c], hf = m.hc / n; k < n; k++) {
-        // ouverts, les tiroirs sortent en escalier : on voit dans chacun
-        const sortie = q.ouvert ? SORTIE * (1 - (k * 0.5) / n) : 0, y = m.y0 + k * hf;
-        tiroir(g, lc - 0.004, hf - 0.004, x, y + 0.002, zf + sortie + 0.002 + EP / 2, teinte, q.poignees);
-        if (sortie) for (const s of [-1, 0, 1]) box(g, s ? 0.012 : lc - 0.04, s ? hf * 0.6 : 0.01, sortie, x + s * (lc / 2 - 0.026), y + 0.02, zf + sortie / 2, mat('#e9e6df', 0.7));
-      }
-    });
-
+    const lc = m.l / m.n, zf = d / 2 - EP - 0.002, k = { g, o, q, m, w, d, h, corps, teinte, fini, pied, lc, zf, prof: zf + d / 2, zc: (zf - d / 2) / 2, t: Math.min(0.018, lc * 0.1) };
+    porter(k, m.xa, m.xb, d);
+    m.mots.forEach((c, i) => caseDuPlan(k, c, i));
     plan(g, o, q, m);
     m.xv.forEach((x) => {
       if (!m.moule) cuve(g, x, h, m, q);
       robinet(g, x, h, m, q, d, fini);
     });
-
-    // miroir : contre le mur, au-dessus des robinets
+    miroir(k);
+    if (m.lc) colonne(k);
+  }
+  // ce qui porte un caisson, entre xa et xb : des pieds ou un socle
+  function porter({ g, q, m, d, pied }, xa, xb, prof) {
+    const s = new T.Group();
+    s.position.set((xa + xb) / 2, 0, -d / 2 + prof / 2);
+    g.add(s);
+    if (q.pose === 'pieds' && m.y0 > 0.01) legs(s, xb - xa, prof, m.y0, pied, 0.04, 0.014);
+    if (q.pose === 'socle') box(s, xb - xa - 0.02, m.y0, prof - 0.07, 0, 0, -0.025, mat('#2b2d30', 0.8));
+  }
+  /* Une case du meuble, sous le plan. k : les mesures prises dans dessiner ; c : son contenu ; i : son rang. */
+  function caseDuPlan(k, c, i) {
+    const { g, q, m, lc, zf, teinte } = k, xa = m.xa + i * lc, xb = xa + lc, x = xa + lc / 2;
+    if (c === '-') return caseVide(k, i, xa, xb);
+    if (c === 'n') return niche(k, x);
+    box(g, lc, m.hc, k.prof, x, m.y0, k.zc, k.corps);
+    if (c === 'p') battantes(g, teinte, { xa, xb, y: m.y0 + 0.002, h: m.hc - 0.004, z: zf, gauche: i % 2 === 0, genre: () => 'plein', ouvert: q.ouvert, style: q.poignees });
+    else tiroirsDeCase(k, x, TIROIRS[c]);
+  }
+  // case vide : les côtés portent le plan aux deux bouts, et le siphon reste visible sous la vasque
+  function caseVide({ g, m, d, h, t, prof, zc, corps, fini }, i, xa, xb) {
+    if (i === 0) box(g, t, m.hc, prof, xa + t / 2, m.y0, zc, corps);
+    if (i === m.n - 1) box(g, t, m.hc, prof, xb - t / 2, m.y0, zc, corps);
+    for (const xv of m.xv) if (xv >= xa && xv < xb) siphon(g, xv, h - m.ep, m.bz, d, Math.min(0.2, m.hc), fini);
+  }
+  // niche ouverte : trois planches et des serviettes
+  function niche({ g, o, m, d, lc, t, prof, zc, corps }, x) {
+    for (const s of [-1, 1]) box(g, t, m.hc, prof, x + s * (lc / 2 - t / 2), m.y0, zc, corps);
+    box(g, lc - 2 * t, m.hc, 0.006, x, m.y0, -d / 2 + 0.003, mat(U.shade(o.c1, -0.08), 0.8));
+    for (let j = 0; j < 3; j++) box(g, lc - 2 * t, t, prof - 0.004, x, m.y0 + (j * (m.hc - t)) / 2, zc - 0.002, corps);
+    for (let j = 0; j < 2; j++) serviettes(g, x, m.y0 + t + (j * (m.hc - t)) / 2, zc, lc - 2 * t, (m.hc - t) / 2 - t, prof, j);
+  }
+  // n tiroirs l'un sur l'autre ; ouverts, ils sortent en escalier : on voit dans chacun
+  function tiroirsDeCase({ g, q, m, lc, zf, teinte }, x, n) {
+    for (let j = 0, hf = m.hc / n; j < n; j++) {
+      const sortie = q.ouvert ? SORTIE * (1 - (j * 0.5) / n) : 0, y = m.y0 + j * hf;
+      tiroir(g, lc - 0.004, hf - 0.004, x, y + 0.002, zf + sortie + 0.002 + EP / 2, teinte, q.poignees);
+      if (sortie) for (const s of [-1, 0, 1]) box(g, s ? 0.012 : lc - 0.04, s ? hf * 0.6 : 0.01, sortie, x + s * (lc / 2 - 0.026), y + 0.02, zf + sortie / 2, mat('#e9e6df', 0.7));
+    }
+  }
+  // miroir : contre le mur, au-dessus des robinets
+  function miroir({ g, q, m, d, h, corps, teinte, fini }) {
     const ym = h + 0.34, xm = (m.xa + m.xb) / 2, lm = m.l - 0.02, zm = -d / 2, glace = mat('#dfe7ea', 0.05, 0.9), lueur = mat('#fff6e2', 0.4, 0, { emissive: '#ffe9bd', emissiveIntensity: 0.9 });
     if (q.miroir === 'simple' || q.miroir === 'lum') {
       box(g, lm, q.hm, 0.02, xm, ym, zm + 0.01, q.miroir === 'lum' ? lueur : fini);
@@ -142,11 +149,11 @@
       box(g, lm, q.hm, 0.13, xm, ym, zm + 0.065, corps);
       for (let i = 0; i < n; i++) battantes(g, teinte, { xa: xm - lm / 2 + i * l, xb: xm - lm / 2 + (i + 1) * l, y: ym + 0.002, h: q.hm - 0.004, z: zm + 0.13, gauche: true, genre: () => 'miroir', ouvert: q.ouvert, style: 'sans' });
     }
-
-    // colonne : deux portes l'une sur l'autre
-    if (!m.lc) return;
-    const xa = q.colonne === 'g' ? -w / 2 : m.xb, xb = xa + m.lc, pc = Math.min(d, 0.38), z = -d / 2 + pc - EP - 0.002, bas = q.hcol * 0.42;
-    porter(xa, xb, pc);
+  }
+  // colonne : deux portes l'une sur l'autre
+  function colonne(k) {
+    const { g, q, m, w, d, corps, teinte } = k, xa = q.colonne === 'g' ? -w / 2 : m.xb, xb = xa + m.lc, pc = Math.min(d, 0.38), z = -d / 2 + pc - EP - 0.002, bas = q.hcol * 0.42;
+    porter(k, xa, xb, pc);
     box(g, m.lc - 0.002, q.hcol, z + d / 2, (xa + xb) / 2, m.y0, (z - d / 2) / 2, corps);
     for (const [y, hp] of [[m.y0, bas], [m.y0 + bas, q.hcol - bas]]) battantes(g, teinte, { xa, xb, y: y + 0.002, h: hp - 0.004, z, gauche: q.colonne === 'g', genre: () => 'plein', ouvert: q.ouvert, style: q.poignees });
   }
