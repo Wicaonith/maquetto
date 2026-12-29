@@ -11,45 +11,48 @@
     const bh = p.base ? Math.min(0.18, h * 0.35) : 0, hb = h - bh;
     const to = Math.min(0.04, w * 0.1, hb * 0.1), ti = Math.min(0.016, to);
     const cw = (w - 2 * to - (cols - 1) * ti) / cols, ch = (hb - 2 * to - (rows - 1) * ti) / rows;
-    if (bh) {
-      // structure inférieure en métal noir : quatre pieds et un cadre
-      const bm = mat('#1b1c1e', 0.5, 0.4), r = 0.025, ins = 0.03;
-      for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(g, r, bh, r, sx * (w / 2 - ins), 0, sz * (d / 2 - ins), bm);
-      for (const sz of [-1, 1]) box(g, w - 2 * ins, r, r, 0, bh - r, sz * (d / 2 - ins), bm);
-      for (const sx of [-1, 1]) box(g, r, r, d - 2 * ins, sx * (w / 2 - ins), bh - r, 0, bm);
-    }
+    if (bh) structureBasse(g, w, d, bh);
     box(g, w, to, d, 0, bh, 0, m);
     box(g, w, to, d, 0, h - to, 0, m);
     for (const s of [-1, 1]) box(g, to, hb - 2 * to, d, s * (w / 2 - to / 2), bh + to, 0, m);
     for (let i = 1; i < rows; i++) box(g, w - 2 * to, ti, d - 0.002, 0, bh + to + i * (ch + ti) - ti, 0, m);
     for (let i = 1; i < cols; i++) box(g, ti, hb - 2 * to, d - 0.004, -w / 2 + to + i * (cw + ti) - ti / 2, bh + to, 0, m);
-    const cells = o.cells || p.cells || [], zf = d / 2 - 0.012, knob = chrome();
+    const cells = o.cells || p.cells || [], k = { g, d, cw, ch, ti, m, fm, zf: d / 2 - 0.012, knob: chrome() };
     for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
       const kind = cells[r * cols + c];
-      if (!kind) continue;
-      const cx = -w / 2 + to + c * (cw + ti) + cw / 2, y0 = bh + to + (rows - 1 - r) * (ch + ti);
-      if (kind === 'shelf') {
-        box(g, cw, ti * 0.8, d - 0.03, cx, y0 + ch / 2 - ti * 0.4, 0, m);
-        continue;
-      }
-      if (kind === 'box') {
-        box(g, cw - 0.012, ch - 0.015, d - 0.02, cx, y0, 0, mat('#6b6f75', 0.95), 0.01);
-        box(g, cw * 0.3, 0.03, 0.004, cx, y0 + ch * 0.72, d / 2 - 0.009, mat('#3c3f44', 0.9));
-        continue;
-      }
-      box(g, cw, ch, 0.006, cx, y0, -d / 2 + 0.02, m); // fond du bloc
-      if (kind === 'door') {
-        box(g, cw - 0.004, ch - 0.004, 0.016, cx, y0 + 0.002, zf, fm);
-        ball(g, 0.011, cx + cw / 2 - Math.min(0.035, cw * 0.2), y0 + ch / 2, zf + 0.012, knob);
-      } else {
-        const dh = (ch - 0.008) / 2;
-        for (let k = 0; k < 2; k++) {
-          box(g, cw - 0.004, dh - 0.002, 0.016, cx, y0 + 0.003 + k * (dh + 0.002), zf, fm);
-          ball(g, 0.011, cx, y0 + 0.003 + k * (dh + 0.002) + dh / 2, zf + 0.012, knob);
-        }
-      }
+      if (kind) blocDeCase(k, kind, -w / 2 + to + c * (cw + ti) + cw / 2, bh + to + (rows - 1 - r) * (ch + ti));
     }
   };
+  // structure inférieure en métal noir : quatre pieds et un cadre
+  function structureBasse(g, w, d, bh) {
+    const bm = mat('#1b1c1e', 0.5, 0.4), r = 0.025, ins = 0.03;
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(g, r, bh, r, sx * (w / 2 - ins), 0, sz * (d / 2 - ins), bm);
+    for (const sz of [-1, 1]) box(g, w - 2 * ins, r, r, 0, bh - r, sz * (d / 2 - ins), bm);
+    for (const sx of [-1, 1]) box(g, r, r, d - 2 * ins, sx * (w / 2 - ins), bh - r, 0, bm);
+  }
+  // ce qui garnit une case : tablette, boîte, bloc porte ou bloc de deux tiroirs ; cx : son milieu, y0 : son bas
+  function blocDeCase({ g, d, cw, ch, ti, m, fm, zf, knob }, kind, cx, y0) {
+    if (kind === 'shelf') {
+      box(g, cw, ti * 0.8, d - 0.03, cx, y0 + ch / 2 - ti * 0.4, 0, m);
+      return;
+    }
+    if (kind === 'box') {
+      box(g, cw - 0.012, ch - 0.015, d - 0.02, cx, y0, 0, mat('#6b6f75', 0.95), 0.01);
+      box(g, cw * 0.3, 0.03, 0.004, cx, y0 + ch * 0.72, d / 2 - 0.009, mat('#3c3f44', 0.9));
+      return;
+    }
+    box(g, cw, ch, 0.006, cx, y0, -d / 2 + 0.02, m); // fond du bloc
+    if (kind === 'door') {
+      box(g, cw - 0.004, ch - 0.004, 0.016, cx, y0 + 0.002, zf, fm);
+      ball(g, 0.011, cx + cw / 2 - Math.min(0.035, cw * 0.2), y0 + ch / 2, zf + 0.012, knob);
+      return;
+    }
+    const dh = (ch - 0.008) / 2;
+    for (let j = 0; j < 2; j++) {
+      box(g, cw - 0.004, dh - 0.002, 0.016, cx, y0 + 0.003 + j * (dh + 0.002), zf, fm);
+      ball(g, 0.011, cx, y0 + 0.003 + j * (dh + 0.002) + dh / 2, zf + 0.012, knob);
+    }
+  }
 
   // KALLAX (IKEA) : toutes les tailles de la gamme, debout et couchées, 39 cm de profondeur ; le contenu de chaque case se règle dans le panneau du meuble
   const KXN = { 42: 1, 77: 2, 112: 3, 147: 4, 182: 5 }, KXW = '#f4f3ef';
