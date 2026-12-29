@@ -243,6 +243,22 @@
       a.remove();
     }, 500);
   };
+  /**
+   * Trace sur un canevas, sans le remplir, un rectangle aux coins arrondis.
+   * @param {CanvasRenderingContext2D} ctx
+   * @param {number} x @param {number} y coin haut gauche
+   * @param {number} w @param {number} h
+   * @param {number} r rayon des coins, à tenir sous la moitié du petit côté
+   */
+  U.rectArrondi = (ctx, x, y, w, h, r) => {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  };
   // texte en minuscules et sans accents, pour comparer ce que l'on cherche
   U.sansAccent = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   // vrai quand la frappe va dans un champ de saisie

@@ -177,6 +177,12 @@ test('U.download enregistre un texte ou une image, puis nettoie', (t) => {
   assert.equal(a.retire && b.retire, true);
 });
 
+test('un rectangle aux coins arrondis : quatre arcs et un chemin fermé', () => {
+  const appels = [], ctx = new Proxy({}, { get: (o, nom) => (...a) => appels.push([nom, ...a]) });
+  U.rectArrondi(ctx, 1, 2, 10, 6, 2);
+  assert.deepEqual(appels, [['beginPath'], ['moveTo', 3, 2], ['arcTo', 11, 2, 11, 8, 2], ['arcTo', 11, 8, 1, 8, 2], ['arcTo', 1, 8, 1, 2, 2], ['arcTo', 1, 2, 11, 2, 2], ['closePath']]);
+});
+
 test('les raccourcis se taisent pendant une saisie', () => {
   page({ activeElement: new Noeud('input') });
   assert.equal(U.isTyping(), true);

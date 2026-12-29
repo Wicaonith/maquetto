@@ -1,19 +1,11 @@
 /* Symboles de plan (2D) : dessinés en mètres dans le repère du meuble ; px = taille d’un pixel */
 (function () {
   'use strict';
-  const S3D = window.S3D, C = S3D.Catalog;
+  const S3D = window.S3D, U = S3D.U, C = S3D.Catalog;
   const { SYM } = C.atelier;
 
-  const rr = (ctx, x, y, w, h, r) => {
-    r = Math.max(0, Math.min(r, w / 2, h / 2));
-    ctx.beginPath();
-    ctx.moveTo(x + r, y);
-    ctx.arcTo(x + w, y, x + w, y + h, r);
-    ctx.arcTo(x + w, y + h, x, y + h, r);
-    ctx.arcTo(x, y + h, x, y, r);
-    ctx.arcTo(x, y, x + w, y, r);
-    ctx.closePath();
-  };
+  // rectangle aux coins arrondis ; le rayon est ramené à ce que le rectangle peut porter
+  const rr = (ctx, x, y, w, h, r) => U.rectArrondi(ctx, x, y, w, h, Math.max(0, Math.min(r, w / 2, h / 2)));
   const ln = (ctx, x1, y1, x2, y2) => {
     ctx.beginPath();
     ctx.moveTo(x1, y1);

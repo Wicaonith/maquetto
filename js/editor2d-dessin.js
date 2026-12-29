@@ -13,15 +13,7 @@
     }
     ctx.closePath();
   }
-  function rrect(x, y, w, h, r) {
-    ctx.beginPath();
-    ctx.moveTo(x + r, y);
-    ctx.arcTo(x + w, y, x + w, y + h, r);
-    ctx.arcTo(x + w, y + h, x, y + h, r);
-    ctx.arcTo(x, y + h, x, y, r);
-    ctx.arcTo(x, y, x + w, y, r);
-    ctx.closePath();
-  }
+  const rrect = (x, y, w, h, r) => U.rectArrondi(ctx, x, y, w, h, r);
   // étiquette centrée sur (sx, sy) ; o : bg, color, size, bold, angle. Rend sa taille à l'écran
   function tag(text, sx, sy, o) {
     o = o || {};
