@@ -3,6 +3,7 @@
   'use strict';
   const S3D = window.S3D, U = S3D.U, M = S3D.Model, C = S3D.Catalog, E = S3D.Editor, { view, keys, toS, visible } = E.base;
 
+  // bouts de murs du niveau du dessous, pour poser un mur à l'aplomb
   function belowNodes() {
     const i = M.state.cur;
     if (i < 1) return [];
@@ -43,6 +44,31 @@
     return st.snap ? { x: U.snap(p.x, st.grid), y: U.snap(p.y, st.grid) } : { x: p.x, y: p.y };
   };
 
+  // tient le trait droit : à moins de 8° de l'horizontale ou de la verticale du départ, pos s'y range. Rend la direction tenue, ou null.
+  function redresser(pos, from) {
+    const a = U.deg(Math.atan2(Math.abs(pos.y - from.y), Math.abs(pos.x - from.x)));
+    if (a < 8) {
+      pos.y = from.y;
+      return { x: 1, y: 0 };
+    }
+    if (a > 82) {
+      pos.x = from.x;
+      return { x: 0, y: 1 };
+    }
+    return null;
+  }
+  // point du mur que touche le curseur : là où le trait tenu droit le coupe, sinon le point du mur le plus proche de pos ; null sans mur touché
+  function surMur(p, pos, o, lock, tol) {
+    for (const w of M.walls) {
+      if (o.skipWalls && o.skipWalls.has(w)) continue;
+      const pr = U.projSeg(p, w.a, w.b);
+      if (!(pr.d < tol * 0.9 && pr.tRaw > 0 && pr.tRaw < 1)) continue;
+      const hit = lock && U.lineInter(o.from, lock, w.a, U.sub(w.b, w.a));
+      const q = hit && U.dist(hit, p) < tol * 3 ? hit : U.projSeg(pos, w.a, w.b).pt;
+      return { x: q.x, y: q.y, wall: w };
+    }
+    return null;
+  }
   /**
    * Aimante un bout de mur, dans l'ordre : bout d'un autre mur, étage du dessous, puis grille, alignements et murs.
    * @param {{x: number, y: number}} p point du plan, en mètres
@@ -53,39 +79,24 @@
     o = o || {};
     const tol = 11 / view.scale, res = { x: p.x, y: p.y, node: false, wall: null, guides: [] };
     if (keys.alt) return res;
-    const nodes = [];
-    for (const w of M.walls) for (const e of ['a', 'b']) if (!(o.skipPts && o.skipPts.has(w[e]))) nodes.push(w[e]);
+    const nodes = M.walls.flatMap((w) => [w.a, w.b]).filter((q) => !(o.skipPts && o.skipPts.has(q)));
     const noeud = plusProche(p, nodes, tol);
     if (noeud) return Object.assign(res, { x: noeud.x, y: noeud.y, node: true });
     const below = belowNodes(), dessous = below.find((q) => U.dist(p, q) < tol * 0.9);
     if (dessous) return Object.assign(res, { x: dessous.x, y: dessous.y, below: true });
 
-    let { x, y } = surGrille(p), { ax, ay } = alignements(p, nodes.concat(below), tol * 0.7), lock = null;
-    if (ax) x = ax.x;
-    if (ay) y = ay.y;
-    if (o.from) {
-      const a = U.deg(Math.atan2(Math.abs(y - o.from.y), Math.abs(x - o.from.x)));
-      if (a < 8) {
-        y = o.from.y;
-        ay = null;
-        lock = { x: 1, y: 0 };
-      } else if (a > 82) {
-        x = o.from.x;
-        ax = null;
-        lock = { x: 0, y: 1 };
-      }
-    }
-    for (const w of M.walls) {
-      if (o.skipWalls && o.skipWalls.has(w)) continue;
-      const pr0 = U.projSeg(p, w.a, w.b);
-      if (!(pr0.d < tol * 0.9 && pr0.tRaw > 0 && pr0.tRaw < 1)) continue;
-      const hit = lock && U.lineInter(o.from, lock, w.a, U.sub(w.b, w.a));
-      const q = hit && U.dist(hit, p) < tol * 3 ? hit : U.projSeg({ x, y }, w.a, w.b).pt;
-      return Object.assign(res, { x: q.x, y: q.y, wall: w });
-    }
-    if (ax) res.guides.push([ax, { x, y }]);
-    if (ay) res.guides.push([ay, { x, y }]);
-    return Object.assign(res, { x, y });
+    const pos = surGrille(p);
+    let { ax, ay } = alignements(p, nodes.concat(below), tol * 0.7);
+    if (ax) pos.x = ax.x;
+    if (ay) pos.y = ay.y;
+    const lock = o.from ? redresser(pos, o.from) : null;
+    // un trait tenu droit ne suit plus l'alignement qu'il vient de quitter
+    if (lock && lock.x) ay = null;
+    if (lock && lock.y) ax = null;
+    const mur = surMur(p, pos, o, lock, tol);
+    if (mur) return Object.assign(res, mur);
+    for (const guide of [ax, ay]) if (guide) res.guides.push([guide, { x: pos.x, y: pos.y }]);
+    return Object.assign(res, pos);
   }
   // aimante un coin de pièce : coin intérieur existant, sinon grille puis faces des murs
   function snapRoomCorner(p) {
@@ -106,46 +117,78 @@
   }
 
   // ------------------------------------------------------------------ objet sous le curseur
+  // les meubles, du plus bas au plus haut
   const sortedFurniture = () => M.furniture.slice().sort((a, b) => a.elev + a.h - (b.elev + b.h));
-  function hitTest(p) {
-    const tol = 6 / view.scale, joints = M.derived.joints;
-    const n = E.base.noteSous(toS(p));
-    if (n) return n;
+  const leMeuble = (f) => ({ kind: 'furniture', id: f.id });
+  // p dans le repère du meuble : x le long de sa largeur, y le long de sa profondeur
+  const dansMeuble = (f, p) => U.rot(U.sub(p, f), -U.rad(f.rot));
+  // prise, arrivée d'eau… : un petit symbole, qu'on attrape avant tout le reste
+  function symboleSous(p) {
+    const rayon = C.rayonPoint(1 / view.scale) * 1.3;
     for (const f of M.furniture.slice().reverse()) {
       const d = C.get(f.type);
-      if (d && d.reseau && visible(d.reseau) && U.dist(p, centreSymbole(f)) <= C.rayonPoint(1 / view.scale) * 1.3) return { kind: 'furniture', id: f.id };
+      if (d && d.reseau && visible(d.reseau) && U.dist(p, centreSymbole(f)) <= rayon) return leMeuble(f);
     }
-    // un tuyau enterré passe sous tout, mais se dessine par-dessus
-    for (const f of M.furniture) if (C.get(f.type)?.enterre && visible('eau')) {
-      const l = U.rot(U.sub(p, f), -U.rad(f.rot));
-      if (!C.get(f.type).creux(f, l.x, l.y)) return { kind: 'furniture', id: f.id };
+    return null;
+  }
+  // un tuyau enterré passe sous tout, mais se dessine par-dessus
+  function enterreSous(p) {
+    if (!visible('eau')) return null;
+    for (const f of M.furniture) {
+      const d = C.get(f.type), l = dansMeuble(f, p);
+      if (d && d.enterre && !d.creux(f, l.x, l.y)) return leMeuble(f);
     }
+    return null;
+  }
+  function ouvertureSous(p, tol) {
     for (const o of M.openings) {
-      const w = M.wallById(o.wall), j = w && joints.get(w.id);
+      const w = M.wallById(o.wall), j = w && M.derived.joints.get(w.id);
       if (!j) continue;
       const v = U.sub(p, w.a), s = U.dot(v, j.d), t = U.dot(v, j.n);
       if (Math.abs(s - o.pos) <= o.w / 2 + tol && Math.abs(t) <= w.t / 2 + tol * 1.5) return { kind: 'opening', id: o.id };
     }
-    for (const w of M.walls) {
-      const j = joints.get(w.id);
-      if (j && U.inPoly(p, j.poly)) return { kind: 'wall', id: w.id };
-    }
-    const fs = sortedFurniture().reverse();
-    for (const f of fs) {
-      const fd = C.get(f.type);
-      if (fd && (fd.reseau || fd.enterre || (fd.tuyau && !visible(fd.tuyau)))) continue;
-      const l = U.rot(U.sub(p, f), -U.rad(f.rot));
-      if (fd && fd.edgeHit && Math.abs(l.x) < f.w / 2 - tol && Math.abs(l.y) < f.d / 2 - tol) continue; // sous-pente : on l'attrape par son bord, pour laisser cliquer ce qui est dessous
-      if (fd && fd.creux && fd.creux(f, l.x, l.y, fd)) continue;
-      if (Math.abs(l.x) <= f.w / 2 + tol * 0.6 && Math.abs(l.y) <= f.d / 2 + tol * 0.6) return { kind: 'furniture', id: f.id };
-    }
-    for (const w of M.walls) if (U.projSeg(p, w.a, w.b).d <= w.t / 2 + tol) return { kind: 'wall', id: w.id };
-    const r = M.roomAt(p);
-    if (r) return { kind: 'room', x: r.label.x, y: r.label.y };
     return null;
+  }
+  // mur dont le contour contient p
+  function murSous(p) {
+    const w = M.walls.find((x) => {
+      const j = M.derived.joints.get(x.id);
+      return j && U.inPoly(p, j.poly);
+    });
+    return w ? { kind: 'wall', id: w.id } : null;
+  }
+  // vrai si p touche le meuble vu de dessus. Un sous-pente s'attrape par son bord, pour laisser cliquer ce qui est dessous.
+  function touche(f, p, tol) {
+    const fd = C.get(f.type) || {}, l = dansMeuble(f, p), dx = Math.abs(l.x), dy = Math.abs(l.y);
+    if (fd.reseau || fd.enterre || (fd.tuyau && !visible(fd.tuyau))) return false;
+    if (fd.edgeHit && dx < f.w / 2 - tol && dy < f.d / 2 - tol) return false;
+    if (fd.creux && fd.creux(f, l.x, l.y, fd)) return false;
+    return dx <= f.w / 2 + tol * 0.6 && dy <= f.d / 2 + tol * 0.6;
+  }
+  function pieceSous(p) {
+    const r = M.roomAt(p);
+    return r ? { kind: 'room', x: r.label.x, y: r.label.y } : null;
+  }
+  /**
+   * Ce que touche un point du plan, du dessus vers le dessous : note, symbole, tuyau enterré, ouverture, mur, meuble le plus haut, puis pièce.
+   * @returns {?Object} { kind, id }, { kind: 'room', x, y } pour une pièce, ou null
+   */
+  function hitTest(p) {
+    const tol = 6 / view.scale;
+    const meuble = () => {
+      const f = sortedFurniture().reverse().find((x) => touche(x, p, tol));
+      return f ? leMeuble(f) : null;
+    };
+    // un mur fin s'attrape aussi à côté de son trait, quand rien d'autre n'est là
+    const murProche = () => {
+      const w = M.walls.find((x) => U.projSeg(p, x.a, x.b).d <= x.t / 2 + tol);
+      return w ? { kind: 'wall', id: w.id } : null;
+    };
+    return E.base.noteSous(toS(p)) || symboleSous(p) || enterreSous(p) || ouvertureSous(p, tol) || murSous(p) || meuble() || murProche() || pieceSous(p);
   }
   /** Milieu, dans le plan, du symbole d'une prise, d'une arrivée d'eau… */
   const centreSymbole = (f) => U.add(f, U.rot(C.centrePoint(f, 1 / view.scale), U.rad(f.rot || 0)));
+  // poignées d'un meuble sélectionné, à l'écran : quatre coins pour sa taille, et une au-dessus pour le tourner
   function furnHandles(f) {
     if ((C.get(f.type) || {}).reseau) return []; // trop petit pour des poignées
     const r = U.rad(f.rot), out = [];

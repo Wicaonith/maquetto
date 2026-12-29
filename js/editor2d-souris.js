@@ -5,6 +5,7 @@
   const { OPEN_TOOLS, canvas, etat, view, mouse, keys, toS, toW, cancelTool, snapPoint, snapRoomCorner, surGrille, hitTest, furnHandles } = E.base;
   const { wallSnap, wallClick, wallKey, endDraft, finishRoom, updateGhost, openingClick, calibClick, closeDimInput, editDim, mesureBouge, mesureClic, noteSous, noteDown, noteUp } = E.base;
 
+  // branche la souris sur le plan
   E.base.ecouter = function () {
     canvas.addEventListener('pointerdown', onDown);
     canvas.addEventListener('pointermove', onMove);
@@ -27,6 +28,7 @@
     canvas.addEventListener('drop', onDrop);
   };
 
+  // place du curseur, à l'écran et dans le plan
   function setMouse(e) {
     const r = canvas.getBoundingClientRect();
     mouse.sx = e.clientX - r.left;
@@ -39,33 +41,76 @@
     etat.drag = { type: 'pan', sx: mouse.sx, sy: mouse.sy, ox: view.ox, oy: view.oy };
     canvas.style.cursor = 'grabbing';
   }
+  // ------------------------------------------------------------------ outils : ce que fait chacun à l'appui, quand le curseur bouge, et au relâcher
+  const OUTILS = {
+    select: {
+      appui: (p, e) => selectDown(p, e.shiftKey || e.ctrlKey || e.metaKey),
+      bouge(p) {
+        etat.hover = hitTest(p);
+        canvas.style.cursor = etat.hover && etat.hover.kind !== 'room' ? 'move' : 'default';
+      },
+    },
+    wall: {
+      appui: (p) => wallClick(p),
+      bouge(p) {
+        etat.snapInfo = wallSnap(p);
+      },
+    },
+    // une pièce se trace en glissant, ou en deux clics
+    room: {
+      appui(p) {
+        if (etat.roomDraft && etat.roomDraft.click) return finishRoom();
+        const c = snapRoomCorner(p);
+        etat.roomDraft = { a: c, b: c, sx: mouse.sx, sy: mouse.sy, click: false };
+      },
+      bouge(p) {
+        if (etat.roomDraft) etat.roomDraft.b = snapRoomCorner(p);
+        else etat.snapInfo = snapRoomCorner(p);
+      },
+      relache() {
+        if (!etat.roomDraft || etat.roomDraft.click) return;
+        if (Math.hypot(mouse.sx - etat.roomDraft.sx, mouse.sy - etat.roomDraft.sy) > 6) finishRoom();
+        else etat.roomDraft.click = true;
+      },
+    },
+    measure: { appui: (p) => mesureClic(p), bouge: (p) => mesureBouge(p) },
+    note: {
+      appui: (p) => noteDown(p),
+      bouge(p) {
+        if (etat.noteDraft) etat.noteDraft.b = p;
+      },
+      relache() {
+        if (etat.noteDraft) noteUp();
+      },
+    },
+    calib: {
+      appui: (p) => calibClick(p),
+      bouge(p) {
+        etat.snapInfo = { x: p.x, y: p.y };
+      },
+    },
+  };
+  // porte, fenêtre, baie et passage se posent de la même façon
+  const OUVERTURE = { appui: () => openingClick(), bouge: (p) => updateGhost(p) };
+  const outil = () => OUTILS[E.tool] || (OPEN_TOOLS[E.tool] ? OUVERTURE : null);
+
   function onDown(e) {
     S3D.activePane = '2d';
     closeDimInput();
     setMouse(e);
     canvas.setPointerCapture(e.pointerId);
-    const p = mouse.w;
+    const p = mouse.w, o = outil();
     if (e.button === 2 && etat.draft) {
       endDraft();
       return;
     }
+    // bouton du milieu, bouton droit ou Espace : on déplace la vue
     if (e.button === 1 || e.button === 2 || keys.space) {
       startPan();
       return;
     }
     if (e.button !== 0) return;
-    if (E.tool === 'select') selectDown(p, e.shiftKey || e.ctrlKey || e.metaKey);
-    else if (E.tool === 'wall') wallClick(p);
-    else if (E.tool === 'room') {
-      if (etat.roomDraft && etat.roomDraft.click) finishRoom();
-      else {
-        const c = snapRoomCorner(p);
-        etat.roomDraft = { a: c, b: c, sx: mouse.sx, sy: mouse.sy, click: false };
-      }
-    } else if (OPEN_TOOLS[E.tool]) openingClick();
-    else if (E.tool === 'measure') mesureClic(p);
-    else if (E.tool === 'note') noteDown(p);
-    else if (E.tool === 'calib') calibClick(p);
+    if (o) o.appui(p, e);
     E.requestDraw();
   }
 
@@ -184,62 +229,52 @@
       if (o.kind === 'door' && Math.abs(t) > w.t / 2 + 0.08) o.swing = t > 0 ? 1 : -1;
     },
   };
-  function onMove(e) {
-    setMouse(e);
-    const p = mouse.w;
-    if (etat.drag) {
-      if (etat.drag.type === 'pan') {
-        E.bouge();
-        view.ox = etat.drag.ox + mouse.sx - etat.drag.sx;
-        view.oy = etat.drag.oy + mouse.sy - etat.drag.sy;
-        E.requestDraw();
-        return;
-      }
-      if (!etat.drag.moved && Math.hypot(mouse.sx - etat.drag.sx, mouse.sy - etat.drag.sy) < 4) return;
-      etat.drag.moved = true;
-      if (etat.drag.type === 'cadre') {
-        etat.drag.b = p;
-        E.requestDraw();
-        return;
-      }
-      const st = M.state.settings;
-      GLISSER[etat.drag.type](etat.drag, p, st.snap && !keys.alt ? st.grid : 0);
-      M.touch();
+  // suite d'un glisser. Sauf pour la vue, rien ne bouge avant 4 pixels : un clic un peu tremblé reste un clic.
+  function glisse(drag, p) {
+    if (drag.type === 'pan') {
+      E.bouge();
+      view.ox = drag.ox + mouse.sx - drag.sx;
+      view.oy = drag.oy + mouse.sy - drag.sy;
+      E.requestDraw();
       return;
     }
-    if (E.tool === 'select') {
-      etat.hover = hitTest(p);
-      canvas.style.cursor = etat.hover && etat.hover.kind !== 'room' ? 'move' : 'default';
-    } else if (E.tool === 'wall') etat.snapInfo = wallSnap(p);
-    else if (E.tool === 'room') {
-      if (etat.roomDraft) etat.roomDraft.b = snapRoomCorner(p);
-      else etat.snapInfo = snapRoomCorner(p);
-    } else if (OPEN_TOOLS[E.tool]) updateGhost(p);
-    else if (E.tool === 'measure') mesureBouge(p);
-    else if (E.tool === 'note') {
-      if (etat.noteDraft) etat.noteDraft.b = p;
+    if (!drag.moved && Math.hypot(mouse.sx - drag.sx, mouse.sy - drag.sy) < 4) return;
+    drag.moved = true;
+    if (drag.type === 'cadre') {
+      drag.b = p;
+      E.requestDraw();
+      return;
     }
-    else if (E.tool === 'calib') etat.snapInfo = { x: p.x, y: p.y };
+    const st = M.state.settings;
+    GLISSER[drag.type](drag, p, st.snap && !keys.alt ? st.grid : 0);
+    M.touch();
+  }
+  // fin d'un glisser : ce qui a bougé est validé
+  function finGlisser(d) {
+    etat.drag = null;
+    etat.snapInfo = null;
+    canvas.style.cursor = E.tool === 'select' ? 'default' : 'crosshair';
+    if (d.type === 'cadre') {
+      if (d.moved) M.selectFurn(d.avant.concat(M.furnInRect(d.a, d.b)));
+    } else if (d.type !== 'pan' && d.moved) M.commit();
+    else if (d.type === 'furn' && M.sel && M.sel.kind === 'multi') M.selectFurn(M.groupe(d.id)); // simple clic dans une sélection : ne garde que lui
+  }
+  function onMove(e) {
+    setMouse(e);
+    const p = mouse.w, o = outil();
+    if (etat.drag) {
+      glisse(etat.drag, p);
+      return;
+    }
+    if (o) o.bouge(p);
     M.emit('cursor', p);
     E.requestDraw();
   }
   function onUp(e) {
     if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
-    if (E.tool === 'room' && etat.roomDraft && !etat.roomDraft.click) {
-      if (Math.hypot(mouse.sx - etat.roomDraft.sx, mouse.sy - etat.roomDraft.sy) > 6) finishRoom();
-      else etat.roomDraft.click = true;
-    }
-    if (E.tool === 'note' && etat.noteDraft) noteUp();
-    if (etat.drag) {
-      const d = etat.drag;
-      etat.drag = null;
-      etat.snapInfo = null;
-      canvas.style.cursor = E.tool === 'select' ? 'default' : 'crosshair';
-      if (d.type === 'cadre') {
-        if (d.moved) M.selectFurn(d.avant.concat(M.furnInRect(d.a, d.b)));
-      } else if (d.type !== 'pan' && d.moved) M.commit();
-      else if (d.type === 'furn' && M.sel && M.sel.kind === 'multi') M.selectFurn(M.groupe(d.id)); // simple clic dans une sélection : ne garde que lui
-    }
+    const o = outil();
+    if (o && o.relache) o.relache();
+    if (etat.drag) finGlisser(etat.drag);
     E.requestDraw();
   }
   function onWheel(e) {
@@ -248,6 +283,7 @@
     const k = e.ctrlKey ? 0.012 : 0.0016;
     E.zoom(Math.exp(-e.deltaY * k), mouse.sx, mouse.sy);
   }
+  // double-clic de l'outil Sélection : une cote s'ouvre, un nœud inutile part, un mur reçoit un nœud, un meuble groupé se prend seul
   function onDbl(e) {
     setMouse(e);
     if (E.tool !== 'select') return;
@@ -291,6 +327,33 @@
   }
 
   // ------------------------------------------------------------------ clavier
+  // Échap : abandonne le tracé ou la mesure en cours, sinon revient à l'outil Sélection, sinon désélectionne
+  function echap() {
+    if (etat.draft || etat.roomDraft || etat.mesureDe || etat.mesures.length || (etat.calib && etat.calib.pts.length)) {
+      if (etat.draft) endDraft();
+      cancelTool();
+      if (E.tool === 'calib') E.setTool('select');
+      M.emit('tool');
+    } else if (E.tool !== 'select') E.setTool('select');
+    else M.select(null);
+    E.requestDraw();
+  }
+  // sur les meubles sélectionnés : R les tourne d'un quart de tour, les flèches les déplacent d'un pas de grille (dix avec Maj). Vrai si la touche a servi.
+  function toucheMeubles(e) {
+    const k = e.key;
+    if (!M.selFurn().length) return false;
+    if ((k === 'r' || k === 'R') && !e.ctrlKey && !e.metaKey) {
+      M.rotateSel(e.shiftKey ? -90 : 90);
+      return true;
+    }
+    if (!k.startsWith('Arrow')) return false;
+    const st = M.state.settings, s = (st.snap ? st.grid : 0.01) * (e.shiftKey ? 10 : 1);
+    M.moveSel(k === 'ArrowLeft' ? -s : k === 'ArrowRight' ? s : 0, k === 'ArrowUp' ? -s : k === 'ArrowDown' ? s : 0);
+    e.preventDefault();
+    return true;
+  }
+  const TOUCHES_OUTILS = { v: 'select', m: 'wall', p: 'room', d: 'measure', n: 'note' };
+  /** Touche enfoncée, quand on n'écrit pas dans un champ. @returns {boolean} vrai si la touche a servi */
   E.handleKey = function (e) {
     const k = e.key;
     if (k === 'Alt') {
@@ -304,36 +367,14 @@
     }
     if (E.tool === 'wall' && etat.draft && wallKey(k)) return true;
     if (k === 'Escape') {
-      if (etat.draft || etat.roomDraft || etat.mesureDe || etat.mesures.length || (etat.calib && etat.calib.pts.length)) {
-        if (etat.draft) endDraft();
-        cancelTool();
-        if (E.tool === 'calib') E.setTool('select');
-        M.emit('tool');
-      } else if (E.tool !== 'select') E.setTool('select');
-      else M.select(null);
-      E.requestDraw();
+      echap();
       return true;
     }
     if (k === 'Delete' || k === 'Backspace') return M.removeSel();
-    const n = M.selFurn().length;
-    if ((k === 'r' || k === 'R') && n && !e.ctrlKey && !e.metaKey) {
-      M.rotateSel(e.shiftKey ? -90 : 90);
-      return true;
-    }
-    if (n && k.startsWith('Arrow')) {
-      const st = M.state.settings, s = (st.snap ? st.grid : 0.01) * (e.shiftKey ? 10 : 1);
-      M.moveSel(k === 'ArrowLeft' ? -s : k === 'ArrowRight' ? s : 0, k === 'ArrowUp' ? -s : k === 'ArrowDown' ? s : 0);
-      e.preventDefault();
-      return true;
-    }
-    if (!e.ctrlKey && !e.metaKey) {
-      const t = { v: 'select', m: 'wall', p: 'room', d: 'measure', n: 'note' }[k.toLowerCase()];
-      if (t) {
-        E.setTool(t);
-        return true;
-      }
-    }
-    return false;
+    if (toucheMeubles(e)) return true;
+    const t = !e.ctrlKey && !e.metaKey && TOUCHES_OUTILS[k.toLowerCase()];
+    if (t) E.setTool(t);
+    return !!t;
   };
   // Ctrl + lettre sur les meubles ; vrai si la touche a servi
   E.handleCtrl = function (k, maj) {
