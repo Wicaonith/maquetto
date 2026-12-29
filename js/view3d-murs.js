@@ -32,52 +32,56 @@
     return g;
   }
 
-  // contour(s) d'une face de mur percée d'ouvertures (coordonnées : s le long du mur, y vertical)
-  function faceShapes(s0, s1, Y0, H, ops) {
-    const shapes = [], isFull = (o) => o.y0 <= Y0 + EPS && o.y1 >= H - EPS;
-    const segs = [];
+  // ------------------------------------------------------------------ contour d'une face percée d'ouvertures (s le long du mur, y vertical)
+  // un trou qui va du bas de la face jusqu'en haut la coupe en deux pans
+  const traverse = (o, Y0, H) => o.y0 <= Y0 + EPS && o.y1 >= H - EPS;
+  // pans de mur entre ces trous : [[début, fin]…]
+  function pansDeFace(s0, s1, Y0, H, ops) {
+    const pans = [];
     let cur = s0;
-    for (const o of ops) if (isFull(o)) {
-      if (o.x0 > cur + 0.005) segs.push([cur, o.x0]);
+    for (const o of ops) if (traverse(o, Y0, H)) {
+      if (o.x0 > cur + 0.005) pans.push([cur, o.x0]);
       cur = Math.max(cur, o.x1);
     }
-    if (s1 > cur + 0.005) segs.push([cur, s1]);
-    for (const [u0, u1] of segs) {
-      const inSeg = ops.filter((o) => !isFull(o) && o.x0 >= u0 - EPS && o.x1 <= u1 + EPS);
-      const sh = new T.Shape();
-      sh.moveTo(u0, Y0);
-      for (const o of inSeg) if (o.y0 <= Y0 + EPS) {
-        sh.lineTo(o.x0, Y0);
-        sh.lineTo(o.x0, o.y1);
-        sh.lineTo(o.x1, o.y1);
-        sh.lineTo(o.x1, Y0);
-      }
-      sh.lineTo(u1, Y0);
-      sh.lineTo(u1, H);
-      for (let i = inSeg.length - 1; i >= 0; i--) {
-        const o = inSeg[i];
-        if (o.y0 > Y0 + EPS && o.y1 >= H - EPS) {
-          sh.lineTo(o.x1, H);
-          sh.lineTo(o.x1, o.y0);
-          sh.lineTo(o.x0, o.y0);
-          sh.lineTo(o.x0, H);
-        }
-      }
-      sh.lineTo(u0, H);
-      sh.closePath();
-      for (const o of inSeg) if (o.y0 > Y0 + EPS && o.y1 < H - EPS) {
-        const hp = new T.Path();
-        hp.moveTo(o.x0, o.y0);
-        hp.lineTo(o.x1, o.y0);
-        hp.lineTo(o.x1, o.y1);
-        hp.lineTo(o.x0, o.y1);
-        hp.closePath();
-        sh.holes.push(hp);
-      }
-      shapes.push(sh);
-    }
-    return shapes;
+    if (s1 > cur + 0.005) pans.push([cur, s1]);
+    return pans;
   }
+  // Contour d'un pan. On le suit par le bas, où les trous posés au sol font des créneaux, puis on revient par le haut, où ceux qui touchent
+  // le plafond en font aussi. Les trous qui ne touchent ni l'un ni l'autre sont percés dans la forme.
+  function contourPan(u0, u1, Y0, H, trous) {
+    const sh = new T.Shape();
+    sh.moveTo(u0, Y0);
+    for (const o of trous) if (o.y0 <= Y0 + EPS) {
+      sh.lineTo(o.x0, Y0);
+      sh.lineTo(o.x0, o.y1);
+      sh.lineTo(o.x1, o.y1);
+      sh.lineTo(o.x1, Y0);
+    }
+    sh.lineTo(u1, Y0);
+    sh.lineTo(u1, H);
+    for (let i = trous.length - 1; i >= 0; i--) {
+      const o = trous[i];
+      if (o.y0 > Y0 + EPS && o.y1 >= H - EPS) {
+        sh.lineTo(o.x1, H);
+        sh.lineTo(o.x1, o.y0);
+        sh.lineTo(o.x0, o.y0);
+        sh.lineTo(o.x0, H);
+      }
+    }
+    sh.lineTo(u0, H);
+    sh.closePath();
+    for (const o of trous) if (o.y0 > Y0 + EPS && o.y1 < H - EPS) {
+      const hp = new T.Path();
+      hp.moveTo(o.x0, o.y0);
+      hp.lineTo(o.x1, o.y0);
+      hp.lineTo(o.x1, o.y1);
+      hp.lineTo(o.x0, o.y1);
+      hp.closePath();
+      sh.holes.push(hp);
+    }
+    return sh;
+  }
+  const faceShapes = (s0, s1, Y0, H, ops) => pansDeFace(s0, s1, Y0, H, ops).map(([u0, u1]) => contourPan(u0, u1, Y0, H, ops.filter((o) => !traverse(o, Y0, H) && o.x0 >= u0 - EPS && o.x1 <= u1 + EPS)));
 
   // ------------------------------------------------------------------ portes et fenêtres, dans le repère de l'ouverture : centre en 0, sol en bas
   function bloc(g, w, h, d, x, y, z, m) {
@@ -104,11 +108,13 @@
     g.add(new T.Mesh(new T.BoxGeometry(lw - 2 * bw, lh - 2 * bw, 0.012), S3D.glassMat()));
     return g;
   }
+  // porte pleine : un simple panneau
   function battantPlein(lw, lh) {
     const m = new T.Mesh(new T.BoxGeometry(lw, lh, 0.04), mat('#e9e4da', 0.6));
     m.castShadow = m.receiveShadow = true;
     return m;
   }
+  // porte : son encadrement, son battant ouvert de l'angle voulu, sa poignée
   function porte(g, o, t, y0, h) {
     const fw = o.frame > 0 ? Math.min(o.frame, o.w / 4) : 0.045;
     encadrement(g, o, y0, h, fw, t + 0.03, mat(o.glass ? '#f4f3f0' : '#f1efea', 0.6));
@@ -123,6 +129,7 @@
     pivot.rotation.y = hs * sg * U.rad(o.open != null ? U.clamp(o.open, 0, 180) : 90); // angle d'ouverture du battant
     g.add(pivot);
   }
+  // fenêtre ou baie : dormant, montants entre les vantaux, vitrage, et un appui pour la fenêtre
   function fenetre(g, o, t, y0, h) {
     const m = mat('#f4f3f0', 0.5), fw = 0.05, fd = Math.min(0.08, t), panes = o.w > 2.4 ? 3 : o.w > 0.95 ? 2 : 1;
     encadrement(g, o, y0, h, fw, fd, m);
@@ -131,6 +138,7 @@
     bloc(g, o.w - 2 * fw, h - 2 * fw, 0.012, 0, y0 + fw, 0, S3D.glassMat());
     if (o.kind === 'window') bloc(g, o.w + 0.06, 0.03, t + 0.08, 0, y0 - 0.03, 0, m);
   }
+  // porte ou fenêtre du mur w ; rien pour un simple passage
   function buildOpening(o, w) {
     if (o.kind === 'passage') return null;
     const g = new T.Group(), y0 = o.sill < 0.011 ? 0 : o.sill, h = Math.min(o.h, w.h - y0 - 0.02);
@@ -152,11 +160,10 @@
     return ops;
   }
 
-  // une face : ses triangles, répartis entre le revêtement du mur et ceux de ses parties peintes, puis les reliefs du soubassement
-  function buildFace(g, w, j, side, ops, H, Y0, fills, span) {
-    const s = (p) => U.dot(U.sub(p, w.a), j.d), tris = [];
+  // triangles d'une face dans son plan, [[x, y] × 3] : le mur percé, puis ce qu'il faut reboucher. s : abscisse d'un point le long du mur
+  function trianglesFace(s, side, s0, s1, ops, H, Y0, fills) {
+    const tris = [];
     // vue de face, la droite se lit à l'envers
-    const [s0, s1] = side === 'L' ? [s(j.aL), s(j.bL)] : [-s(j.bR), -s(j.aR)];
     const list = side === 'L' ? ops : ops.map((o) => ({ x0: -o.x1, x1: -o.x0, y0: o.y0, y1: o.y1 })).reverse();
     const shapes = s1 - s0 < 0.01 ? [] : faceShapes(s0, s1, Y0, H, list);
     if (shapes.length) {
@@ -169,8 +176,30 @@
       const [u, v] = [f.c1, f.c2].map((c) => s(c) * (side === 'L' ? 1 : -1)).sort((a, b) => a - b);
       tris.push([[u, f.y0], [v, f.y0], [v, f.y1]], [[u, f.y0], [v, f.y1], [u, f.y1]]);
     }
+    return tris;
+  }
+  // repère d'une face : x le long du mur, y vers le haut, z vers la pièce
+  function repereFace(w, j, side) {
     const k = side === 'L' ? 1 : -1, x = new T.Vector3(j.d.x * k, 0, j.d.y * k), z = new T.Vector3(j.n.x * k, 0, j.n.y * k);
-    const m4 = new T.Matrix4().makeBasis(x, new T.Vector3(0, 1, 0), z).setPosition(new T.Vector3(w.a.x, 0, w.a.y).addScaledVector(z, w.t / 2));
+    return new T.Matrix4().makeBasis(x, new T.Vector3(0, 1, 0), z).setPosition(new T.Vector3(w.a.x, 0, w.a.y).addScaledVector(z, w.t / 2));
+  }
+  // reliefs du soubassement d'une face, entre s0 et s1 : couleur → sommets
+  function reliefsFace(w, side, bas, span, s0, s1, H) {
+    // à un angle saillant, les reliefs débordent de leur épaisseur pour rejoindre ceux de l'autre mur
+    const L = U.dist(w.a, w.b), [g0, g1] = side === 'L' ? [0, L] : [-L, 0], bouts = [s0 - span.x0, s1 - span.x0], saillants = [s0 < g0 - 0.001, s1 > g1 + 0.001];
+    const parCouleur = new Map();
+    for (const { c, ep, poly } of Ha.reliefs(bas, span.len, span.trous)) {
+      const p = PE.garder(poly, bouts[0], bouts[1], H);
+      if (!p) continue;
+      if (!parCouleur.has(c)) parCouleur.set(c, []);
+      relief(parCouleur.get(c), p.map(([x, y]) => [x + span.x0 + (saillants[0] && x < bouts[0] + EPS ? -ep : saillants[1] && x > bouts[1] - EPS ? ep : 0), y]), ep);
+    }
+    return parCouleur;
+  }
+  // une face : ses triangles, répartis entre le revêtement du mur et ceux de ses parties peintes, puis les reliefs du soubassement
+  function buildFace(g, w, j, side, ops, H, Y0, fills, span) {
+    const s = (p) => U.dot(U.sub(p, w.a), j.d), [s0, s1] = side === 'L' ? [s(j.aL), s(j.bL)] : [-s(j.bR), -s(j.aR)];
+    const tris = trianglesFace(s, side, s0, s1, ops, H, Y0, fills), m4 = repereFace(w, j, side);
     const ajouter = (pos, uv, matiere) => {
       const geo = new T.BufferGeometry();
       geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
@@ -192,17 +221,7 @@
       const motif = revetement.includes('|');
       ajouter(pos, motif && uv, motif ? S3D.Tex.papier(revetement) : mat(revetement, 0.92));
     });
-    if (!bas) return;
-    // à un angle saillant, les reliefs débordent de leur épaisseur pour rejoindre ceux de l'autre mur
-    const L = U.dist(w.a, w.b), [g0, g1] = side === 'L' ? [0, L] : [-L, 0], bouts = [s0 - span.x0, s1 - span.x0], saillants = [s0 < g0 - 0.001, s1 > g1 + 0.001];
-    const parCouleur = new Map();
-    for (const { c, ep, poly } of Ha.reliefs(bas, span.len, span.trous)) {
-      const p = PE.garder(poly, bouts[0], bouts[1], H);
-      if (!p) continue;
-      if (!parCouleur.has(c)) parCouleur.set(c, []);
-      relief(parCouleur.get(c), p.map(([x, y]) => [x + span.x0 + (saillants[0] && x < bouts[0] + EPS ? -ep : saillants[1] && x > bouts[1] - EPS ? ep : 0), y]), ep);
-    }
-    parCouleur.forEach((pos, c) => ajouter(pos, null, mat(c, 0.7)));
+    if (bas) reliefsFace(w, side, bas, span, s0, s1, H).forEach((pos, c) => ajouter(pos, null, mat(c, 0.7)));
   }
   // polygone convexe en relief : sa face avant et ses côtés, ajoutés à la liste de sommets pos
   function relief(pos, poly, ep) {
@@ -213,12 +232,11 @@
     }
   }
 
-  // tranches d'un mur : dessus, abouts, tableaux des ouvertures
-  function buildEdges(w, j, ops, H, Y0, fills) {
-    const P = [], { d, n } = j, hT = w.t / 2, up = new T.Vector3(0, 1, 0), dn = new T.Vector3(0, -1, 0), d3 = new T.Vector3(d.x, 0, d.y), d3n = d3.clone().negate();
-    const pt = (s, side) => ({ x: w.a.x + d.x * s + n.x * hT * side, y: w.a.y + d.y * s + n.y * hT * side });
-    const p3 = (p, y) => new T.Vector3(p.x, y, p.y), v3 = (s, y, side) => p3(pt(s, side), y);
-    // triangle tourné du côté de want
+  // ------------------------------------------------------------------ tranches d'un mur : dessus, abouts, tableaux des ouvertures
+  const HAUT = new T.Vector3(0, 1, 0), BAS = new T.Vector3(0, -1, 0), p3 = (p, y) => new T.Vector3(p.x, y, p.y);
+  // liste de triangles, chacun tourné du côté de `want`
+  function maillage() {
+    const P = [];
     const tri = (a, b, c, want) => {
       if (new T.Vector3().subVectors(b, a).cross(new T.Vector3().subVectors(c, a)).dot(want) < 0) [b, c] = [c, b];
       P.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z);
@@ -227,8 +245,18 @@
       tri(a, b, c, want);
       tri(a, c, e, want);
     };
-    for (const f of fills) tri(p3(f.c1, f.y1), p3(f.p, f.y1), p3(f.c2, f.y1), up);
-    // dessus : un pan entre deux ouvertures qui montent jusqu'en haut
+    return { P, tri, quad };
+  }
+  // tour du dessus entre les abscisses u0 et u1. null : le bout du mur, où le tour suit la jonction
+  function tourDessus(w, j, u0, u1, pt) {
+    const poly = [u0 == null ? j.aR : pt(u0, -1), u1 == null ? j.bR : pt(u1, -1)];
+    if (u1 == null && j.bN >= 2) poly.push(w.b);
+    poly.push(u1 == null ? j.bL : pt(u1, 1), u0 == null ? j.aL : pt(u0, 1));
+    if (u0 == null && j.aN >= 2) poly.push(w.a);
+    return poly;
+  }
+  // dessus du mur : un pan entre deux ouvertures qui montent jusqu'en haut. pt(s, côté) : point du bord du mur à l'abscisse s
+  function dessus(m, w, j, ops, H, pt) {
     const pans = [];
     let start = null;
     for (const o of ops) if (o.y1 >= H - EPS) {
@@ -237,27 +265,32 @@
     }
     pans.push([start, null]);
     for (const [u0, u1] of pans) {
-      const poly = [u0 == null ? j.aR : pt(u0, -1), u1 == null ? j.bR : pt(u1, -1)];
-      if (u1 == null && j.bN >= 2) poly.push(w.b);
-      poly.push(u1 == null ? j.bL : pt(u1, 1), u0 == null ? j.aL : pt(u0, 1));
-      if (u0 == null && j.aN >= 2) poly.push(w.a);
-      const tr = T.ShapeUtils.triangulateShape(poly.map((p) => new T.Vector2(p.x, p.y)), []);
-      for (const t of tr) tri(p3(poly[t[0]], H), p3(poly[t[1]], H), p3(poly[t[2]], H), up);
+      const poly = tourDessus(w, j, u0, u1, pt), tr = T.ShapeUtils.triangulateShape(poly.map((p) => new T.Vector2(p.x, p.y)), []);
+      for (const t of tr) m.tri(p3(poly[t[0]], H), p3(poly[t[1]], H), p3(poly[t[2]], H), HAUT);
     }
-    const cap = (L, mid, R, joint, want) => {
-      const pts = joint ? [L, mid, R] : [L, R];
-      for (let i = 1; i < pts.length; i++) quad(p3(pts[i - 1], Y0), p3(pts[i], Y0), p3(pts[i], H), p3(pts[i - 1], H), want);
-    };
-    cap(j.aL, w.a, j.aR, j.aN >= 2, d3n);
-    cap(j.bL, w.b, j.bR, j.bN >= 2, d3);
-    for (const o of ops) {
-      quad(v3(o.x0, o.y0, 1), v3(o.x0, o.y0, -1), v3(o.x0, o.y1, -1), v3(o.x0, o.y1, 1), d3);
-      quad(v3(o.x1, o.y0, 1), v3(o.x1, o.y0, -1), v3(o.x1, o.y1, -1), v3(o.x1, o.y1, 1), d3n);
-      if (o.y1 < H - EPS) quad(v3(o.x0, o.y1, 1), v3(o.x1, o.y1, 1), v3(o.x1, o.y1, -1), v3(o.x0, o.y1, -1), dn);
-      if (!o.floor) quad(v3(o.x0, o.y0, 1), v3(o.x1, o.y0, 1), v3(o.x1, o.y0, -1), v3(o.x0, o.y0, -1), up);
-    }
+  }
+  // about d'un mur, entre ses deux coins L et R ; à une jonction il passe par le nœud (mid)
+  function about(m, L, mid, R, joint, Y0, H, want) {
+    const pts = joint ? [L, mid, R] : [L, R];
+    for (let i = 1; i < pts.length; i++) m.quad(p3(pts[i - 1], Y0), p3(pts[i], Y0), p3(pts[i], H), p3(pts[i - 1], H), want);
+  }
+  // tableaux d'une ouverture : ses deux côtés, son dessus s'il reste du mur au-dessus, son appui si elle ne descend pas au sol
+  function tableaux(m, o, H, v3, d3, d3n) {
+    m.quad(v3(o.x0, o.y0, 1), v3(o.x0, o.y0, -1), v3(o.x0, o.y1, -1), v3(o.x0, o.y1, 1), d3);
+    m.quad(v3(o.x1, o.y0, 1), v3(o.x1, o.y0, -1), v3(o.x1, o.y1, -1), v3(o.x1, o.y1, 1), d3n);
+    if (o.y1 < H - EPS) m.quad(v3(o.x0, o.y1, 1), v3(o.x1, o.y1, 1), v3(o.x1, o.y1, -1), v3(o.x0, o.y1, -1), BAS);
+    if (!o.floor) m.quad(v3(o.x0, o.y0, 1), v3(o.x1, o.y0, 1), v3(o.x1, o.y0, -1), v3(o.x0, o.y0, -1), HAUT);
+  }
+  function buildEdges(w, j, ops, H, Y0, fills) {
+    const m = maillage(), { d, n } = j, hT = w.t / 2, d3 = new T.Vector3(d.x, 0, d.y), d3n = d3.clone().negate();
+    const pt = (s, side) => ({ x: w.a.x + d.x * s + n.x * hT * side, y: w.a.y + d.y * s + n.y * hT * side }), v3 = (s, y, side) => p3(pt(s, side), y);
+    for (const f of fills) m.tri(p3(f.c1, f.y1), p3(f.p, f.y1), p3(f.c2, f.y1), HAUT);
+    dessus(m, w, j, ops, H, pt);
+    about(m, j.aL, w.a, j.aR, j.aN >= 2, Y0, H, d3n);
+    about(m, j.bL, w.b, j.bR, j.bN >= 2, Y0, H, d3);
+    for (const o of ops) tableaux(m, o, H, v3, d3, d3n);
     const eg = new T.BufferGeometry();
-    eg.setAttribute('position', new T.Float32BufferAttribute(P, 3));
+    eg.setAttribute('position', new T.Float32BufferAttribute(m.P, 3));
     eg.computeVertexNormals();
     const mesh = new T.Mesh(eg, mat(EDGE, 0.9));
     mesh.castShadow = mesh.receiveShadow = true;
@@ -284,8 +317,23 @@
     return g;
   }
 
+  // ------------------------------------------------------------------ murets
   // Un mur bas (muret, garde-corps) qui bute sur un mur filant plus haut : la jonction entaille le mur haut sur toute
-  // sa hauteur pour y loger le muret. Renvoie, par mur haut, les morceaux à reboucher au-dessus du muret.
+  // sa hauteur pour y loger le muret. st bute sur A et B : rend le morceau de A à reboucher au-dessus de st, ou null.
+  function entaille(st, A, B, joints, hOf) {
+    const jA = joints.get(A.w.id), jB = joints.get(B.w.id), jS = joints.get(st.w.id);
+    // A et B doivent filer dans le prolongement l'un de l'autre, de part et d'autre du nœud
+    const away = (x) => (x.e === 'a' ? 1 : -1);
+    if (Math.abs(U.cross(jA.d, jB.d)) > 0.02 || U.dot(jA.d, jB.d) * away(A) * away(B) > 0) return null;
+    if (Math.abs(A.w.t - B.w.t) > 0.001) return null;
+    const y0 = hOf(st.w), y1 = Math.min(hOf(A.w), hOf(B.w));
+    if (y1 - y0 < 0.01) return null;
+    const p = st.w[st.e], far = st.w[st.e === 'a' ? 'b' : 'a'], c1 = jS[st.e + 'L'], c2 = jS[st.e + 'R'];
+    const sg = U.dot(U.sub(far, p), jA.n) > 0 ? 1 : -1, onFace = (c) => Math.abs(U.dot(U.sub(c, p), jA.n) * sg - A.w.t / 2) < 0.002;
+    if (!onFace(c1) || !onFace(c2)) return null;
+    return { c1, c2, p, y0, y1, side: sg > 0 ? 'L' : 'R' };
+  }
+  // Renvoie, par mur haut, les morceaux à reboucher au-dessus des murets qui butent sur lui.
   function wallFills(lv, joints, low) {
     const out = new Map(), nodes = new Map();
     const hOf = (w) => (low ? Math.min(w.h, LOW_H) : w.h);
@@ -300,18 +348,10 @@
     nodes.forEach((list) => {
       if (list.length !== 3) return;
       for (const st of list) {
-        const [A, B] = list.filter((x) => x !== st), jA = joints.get(A.w.id), jB = joints.get(B.w.id), jS = joints.get(st.w.id);
-        // A et B doivent filer dans le prolongement l'un de l'autre, de part et d'autre du nœud
-        const away = (x) => (x.e === 'a' ? 1 : -1);
-        if (Math.abs(U.cross(jA.d, jB.d)) > 0.02 || U.dot(jA.d, jB.d) * away(A) * away(B) > 0) continue;
-        if (Math.abs(A.w.t - B.w.t) > 0.001) continue;
-        const y0 = hOf(st.w), y1 = Math.min(hOf(A.w), hOf(B.w));
-        if (y1 - y0 < 0.01) continue;
-        const p = st.w[st.e], far = st.w[st.e === 'a' ? 'b' : 'a'], c1 = jS[st.e + 'L'], c2 = jS[st.e + 'R'];
-        const sg = U.dot(U.sub(far, p), jA.n) > 0 ? 1 : -1, onFace = (c) => Math.abs(U.dot(U.sub(c, p), jA.n) * sg - A.w.t / 2) < 0.002;
-        if (!onFace(c1) || !onFace(c2)) continue;
+        const [A, B] = list.filter((x) => x !== st), f = entaille(st, A, B, joints, hOf);
+        if (!f) continue;
         if (!out.has(A.w.id)) out.set(A.w.id, []);
-        out.get(A.w.id).push({ c1, c2, p, y0, y1, side: sg > 0 ? 'L' : 'R' });
+        out.get(A.w.id).push(f);
       }
     });
     return out;
