@@ -119,14 +119,16 @@
     if (q.voile) box(g, w - 0.05, h * 0.4, 0.016, 0, y - h * 0.4, -d / 2 + 0.04, m2);
 
     for (const k of m.caissons) caisson(groupe(k.x, k.z, k.retour ? (-s * Math.PI) / 2 : 0), k, q, y, m2, front);
-    if (m.plats) {
-      const l = (m.xb - m.xa) / m.plats, b = Math.min(0.11, y * 0.4), prof = Math.max(0.02, pr - 0.06), xm = (m.xa + m.xb) / 2;
-      for (const x of [m.xa + 0.006, m.xb - 0.006]) box(g, 0.012, b, prof, x, y - b, zc - 0.01, m1);
-      box(g, m.xb - m.xa, b, 0.012, xm, y - b, zc - pr / 2 + 0.03, m1);
-      box(g, m.xb - m.xa, 0.008, prof, xm, y - b, zc - 0.01, m1);
-      for (let i = 0; i < m.plats; i++) coulisse(g, l - 0.006, b - 0.004, m.xa + (i + 0.5) * l, y - b + 0.002, zc + pr / 2 - 0.03, q.ouvert ? course(prof) : 0, prof - 0.03, front, q.poignees);
-    }
+    if (m.plats) tiroirsPlats(g, q, m, y, m1, front);
     garnir(g, o, q, m);
+  }
+  // tiroirs plats sous le plateau, entre les caissons ou les pieds
+  function tiroirsPlats(g, q, m, y, m1, front) {
+    const { pr, zc } = m, l = (m.xb - m.xa) / m.plats, b = Math.min(0.11, y * 0.4), prof = Math.max(0.02, pr - 0.06), xm = (m.xa + m.xb) / 2;
+    for (const x of [m.xa + 0.006, m.xb - 0.006]) box(g, 0.012, b, prof, x, y - b, zc - 0.01, m1);
+    box(g, m.xb - m.xa, b, 0.012, xm, y - b, zc - pr / 2 + 0.03, m1);
+    box(g, m.xb - m.xa, 0.008, prof, xm, y - b, zc - 0.01, m1);
+    for (let i = 0; i < m.plats; i++) coulisse(g, l - 0.006, b - 0.004, m.xa + (i + 0.5) * l, y - b + 0.002, zc + pr / 2 - 0.03, q.ouvert ? course(prof) : 0, prof - 0.03, front, q.poignees);
   }
 
   // caisson de largeur k.l, centré, tourné vers l'avant
@@ -150,23 +152,35 @@
 
   // étagères, écrans et lampe, au-dessus du plateau
   function garnir(g, o, q, m) {
-    const { w, d, h } = o, m1 = mat(o.c1, 0.55), m2 = mat(o.c2, 0.5), noir = mat('#1b1c1f', 0.45), image = mat('#3f77a8', 0.2, 0, { emissive: 0x1b3852 }), E = ecrans(q, w), n = E.xs.length;
+    const { w, d, h } = o, m1 = mat(o.c1, 0.55), m2 = mat(o.c2, 0.5), noir = mat('#1b1c1f', 0.45), image = mat('#3f77a8', 0.2, 0, { emissive: 0x1b3852 }), E = ecrans(q, w);
     const p = profHaut(m), zr = -d / 2 + p / 2 + 0.002, hasard = seeded(Math.round(w * 100) + 3), rehausse = q.haut === 'rehausse';
-    if (rehausse) {
-      const l = Math.min(1.1, w * 0.95);
-      box(g, l, 0.018, p, 0, h + 0.1, zr, m1);
-      for (const s of COTES) box(g, 0.018, 0.1, p, s * (l / 2 - 0.009), h, zr, m1);
-    } else if (q.haut !== 'sans') {
-      // assez haut pour glisser les écrans dessous
-      const l = w * 0.96, premier = n ? 0.52 : 0.32, etages = q.haut === 'etageres' ? 2 : 1;
-      for (const s of COTES) box(g, 0.02, premier + (etages - 1) * 0.3 + 0.018, p, s * (l / 2 - 0.01), h, zr, m2);
-      for (let i = 0; i < etages; i++) {
-        const y = h + premier + i * 0.3 + 0.018;
-        box(g, l - 0.04, 0.018, p, 0, y - 0.018, zr, m1);
-        rangeeDeLivres(g, -l * 0.47, l * 0.45, y, 0.25, -d / 2, p, hasard);
-        objets(g, l * 0.02, l * 0.44, y, 0.25, zr, p, hasard);
-      }
+    const k = { g, q, m, w, d, h, m1, m2, noir, image, E, p, zr, hasard, rehausse };
+    if (rehausse) tablette(k);
+    else if (q.haut !== 'sans') etageresHautes(k);
+    postes(k);
+    if (q.ecrans === 'portable') portable(k);
+    // la lampe se met du côté opposé au retour
+    if (q.lampe) lampe(g, -m.s * (w / 2 - Math.min(0.15, w / 2)), h, q.haut === 'sans' || rehausse ? -d / 2 + Math.min(0.14, m.pr / 2) : m.zc + m.pr * 0.12);
+  }
+  // rehausse : une tablette basse, qui surélève les écrans
+  function tablette({ g, w, h, p, zr, m1 }) {
+    const l = Math.min(1.1, w * 0.95);
+    box(g, l, 0.018, p, 0, h + 0.1, zr, m1);
+    for (const s of COTES) box(g, 0.018, 0.1, p, s * (l / 2 - 0.009), h, zr, m1);
+  }
+  // une ou deux étagères, assez hautes pour glisser les écrans dessous
+  function etageresHautes({ g, q, w, d, h, p, zr, m1, m2, E, hasard }) {
+    const l = w * 0.96, premier = E.xs.length ? 0.52 : 0.32, etages = q.haut === 'etageres' ? 2 : 1;
+    for (const s of COTES) box(g, 0.02, premier + (etages - 1) * 0.3 + 0.018, p, s * (l / 2 - 0.01), h, zr, m2);
+    for (let i = 0; i < etages; i++) {
+      const y = h + premier + i * 0.3 + 0.018;
+      box(g, l - 0.04, 0.018, p, 0, y - 0.018, zr, m1);
+      rangeeDeLivres(g, -l * 0.47, l * 0.45, y, 0.25, -d / 2, p, hasard);
+      objets(g, l * 0.02, l * 0.44, y, 0.25, zr, p, hasard);
     }
+  }
+  // les écrans sur leur pied, puis le clavier et la souris
+  function postes({ g, m, w, d, h, zr, rehausse, noir, image, E }) {
     const ye = h + (rehausse ? 0.118 : 0), ze = rehausse ? zr : -d / 2 + Math.min(0.17, m.pr * 0.3), zd = m.zc + m.pr * 0.22;
     for (const x of E.xs) {
       box(g, 0.2, 0.01, 0.15, x, ye, ze, noir);
@@ -174,21 +188,19 @@
       box(g, E.l, E.h, 0.02, x, ye + 0.09, ze, noir);
       box(g, E.l - 0.02, E.h - 0.02, 0.004, x, ye + 0.1, ze + 0.011, image);
     }
-    if (n) {
-      box(g, Math.min(0.42, w * 0.6), 0.018, 0.13, 0, h, zd, noir, 0.006);
-      box(g, 0.06, 0.025, 0.1, Math.min(0.32, w * 0.4), h, zd, noir, 0.01);
-    }
-    if (q.ecrans === 'portable') {
-      const e = new T.Group();
-      box(g, 0.34, 0.015, 0.23, 0, h, m.zc + 0.05, mat('#b9bcc0', 0.35, 0.6), 0.005);
-      box(e, 0.34, 0.22, 0.008, 0, 0, 0, noir);
-      box(e, 0.32, 0.2, 0.003, 0, 0.01, 0.005, image);
-      e.position.set(0, h + 0.012, m.zc - 0.065);
-      e.rotation.x = -0.3;
-      g.add(e);
-    }
-    // la lampe se met du côté opposé au retour
-    if (q.lampe) lampe(g, -m.s * (w / 2 - Math.min(0.15, w / 2)), h, q.haut === 'sans' || rehausse ? -d / 2 + Math.min(0.14, m.pr / 2) : m.zc + m.pr * 0.12);
+    if (!E.xs.length) return;
+    box(g, Math.min(0.42, w * 0.6), 0.018, 0.13, 0, h, zd, noir, 0.006);
+    box(g, 0.06, 0.025, 0.1, Math.min(0.32, w * 0.4), h, zd, noir, 0.01);
+  }
+  // ordinateur portable, écran relevé
+  function portable({ g, m, h, noir, image }) {
+    const e = new T.Group();
+    box(g, 0.34, 0.015, 0.23, 0, h, m.zc + 0.05, mat('#b9bcc0', 0.35, 0.6), 0.005);
+    box(e, 0.34, 0.22, 0.008, 0, 0, 0, noir);
+    box(e, 0.32, 0.2, 0.003, 0, 0.01, 0.005, image);
+    e.position.set(0, h + 0.012, m.zc - 0.065);
+    e.rotation.x = -0.3;
+    g.add(e);
   }
 
   // ---------------------------------------------------------------- plan
