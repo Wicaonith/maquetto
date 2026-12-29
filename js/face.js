@@ -6,36 +6,57 @@
   const F = (S3D.Face = {});
   const PRES = 0.2, HAUT = 1; // PRES : un meuble à moins de 20 cm du mur est « contre » lui ; HAUT : au-dessus, il se cote en haut
 
+  // repère d'une face : o son coin bas gauche dans le plan, u vers la droite, n vers celui qui regarde.
+  // le(p) : distance de p au coin, le long du mur ; devant(p) : distance au mur ; point(x, e) : le point du plan à x du coin et à e devant le mur
+  function repere(wallId, side, i) {
+    const w = M.wallById(wallId, M.state.levels[i]), sens = side === 'L' ? 1 : -1, { x0, len } = M.wallFace(wallId, side, i);
+    const u = U.mul(M.wallDir(w), sens), n = U.mul(M.derivedOf(i).joints.get(wallId).n, sens), o = U.add(w.a, U.add(U.mul(n, w.t / 2), U.mul(u, x0)));
+    return { o, u, n, len, le: (p) => U.dot(U.sub(p, o), u), devant: (p) => U.dot(U.sub(p, o), n), point: (x, e) => U.add(o, U.add(U.mul(u, x), U.mul(n, e))) };
+  }
+  // les murs alignés qui font la face, et leurs ouvertures
+  function mursEtBaies(ids, lv, joints, r) {
+    const murs = [], ouvertures = [];
+    for (const id of ids) {
+      const w = M.wallById(id, lv), j = joints.get(id), s = U.dot(M.wallDir(w), r.u) > 0 ? 'L' : 'R', xs = [r.le(j['a' + s]), r.le(j['b' + s])];
+      murs.push({ w, x0: Math.max(0, Math.min(...xs)), x1: Math.min(r.len, Math.max(...xs)) });
+      for (const x of lv.openings.filter((q) => q.wall === id)) {
+        const c = r.le(U.add(w.a, U.mul(M.wallDir(w), x.pos)));
+        ouvertures.push({ o: x, x0: c - x.w / 2, x1: c + x.w / 2, y0: x.sill || 0, y1: (x.sill || 0) + x.h });
+      }
+    }
+    return { murs, ouvertures };
+  }
+  // les meubles contre la face, et les toits en pente, qui abaissent le plafond
+  function contre(lv, r) {
+    const meubles = [], pentes = [];
+    for (const f of lv.furniture) {
+      const def = C.get(f.type);
+      if (!def || def.hole || def.flat || def.toiture || def.enterre) continue;
+      if (def.dessous) {
+        pentes.push({ f, def });
+        continue;
+      }
+      const coins = M.furnCorners(f), xs = coins.map((p) => r.le(p)), es = coins.map((p) => r.devant(p)), a = Math.min(...xs), b = Math.max(...xs);
+      if (Math.min(...es) <= PRES && Math.max(...es) > 0.005 && Math.min(b, r.len) - Math.max(a, 0) > 0.02) meubles.push({ f, reseau: def.reseau || null, tuyau: def.tuyau || null, auSol: !!def.auSol, sigle: def.sigle || '', x0: a, x1: b, y0: f.elev || 0, y1: (f.elev || 0) + f.h });
+    }
+    return { meubles, pentes };
+  }
+  // nom d'une face : sa pièce, et le côté du plan où est le mur
+  function nomDe(piece, n) {
+    const cote = Math.abs(n.y) >= Math.abs(n.x) ? (n.y > 0 ? 'en haut' : 'en bas') : n.x > 0 ? 'à gauche' : 'à droite';
+    return (piece ? (piece.seed && piece.seed.name) || 'Pièce sans nom' : 'Dehors') + ', mur ' + cote + ' du plan';
+  }
   /**
    * @param {string} wallId @param {string} side 'L' ou 'R' @param {number} [i] niveau
    * @returns {{i: number, nom: string, len: number, h: number, u: Object, n: Object, o: Object, murs: Object[], ouvertures: Object[], meubles: Object[], plafond: number[][]}}
    *   o : coin bas gauche dans le plan ; u : vers la droite ; n : vers celui qui regarde ; plafond : traits [x1, y1, x2, y2]
    */
   F.lire = function (wallId, side, i = M.state.cur) {
-    const lv = M.state.levels[i], { joints, wallRooms } = M.derivedOf(i), w0 = M.wallById(wallId, lv), sens = side === 'L' ? 1 : -1;
-    const { x0, len } = M.wallFace(wallId, side, i), u = U.mul(M.wallDir(w0), sens), n = U.mul(joints.get(wallId).n, sens);
-    const o = U.add(w0.a, U.add(U.mul(n, w0.t / 2), U.mul(u, x0))), le = (p) => U.dot(U.sub(p, o), u);
-    const pan = M.wallPan(wallId, side, i).flatMap((r) => r.wallIds), murs = [], ouvertures = [];
-    for (const id of pan.length ? pan : [wallId]) {
-      const w = M.wallById(id, lv), j = joints.get(id), s = U.dot(M.wallDir(w), u) > 0 ? 'L' : 'R', xs = [le(j['a' + s]), le(j['b' + s])];
-      murs.push({ w, x0: Math.max(0, Math.min(...xs)), x1: Math.min(len, Math.max(...xs)) });
-      for (const x of lv.openings.filter((q) => q.wall === id)) {
-        const c = le(U.add(w.a, U.mul(M.wallDir(w), x.pos)));
-        ouvertures.push({ o: x, x0: c - x.w / 2, x1: c + x.w / 2, y0: x.sill || 0, y1: (x.sill || 0) + x.h });
-      }
-    }
-    const meubles = [], pentes = [];
-    for (const f of lv.furniture) {
-      const def = C.get(f.type);
-      if (!def || def.hole || def.flat || def.toiture || def.enterre) continue;
-      const coins = M.furnCorners(f), xs = coins.map(le), es = coins.map((p) => U.dot(U.sub(p, o), n)), a = Math.min(...xs), b = Math.max(...xs);
-      if (def.dessous) pentes.push({ f, def });
-      else if (Math.min(...es) <= PRES && Math.max(...es) > 0.005 && Math.min(b, len) - Math.max(a, 0) > 0.02) meubles.push({ f, reseau: def.reseau || null, tuyau: def.tuyau || null, auSol: !!def.auSol, sigle: def.sigle || '', x0: a, x1: b, y0: f.elev || 0, y1: (f.elev || 0) + f.h });
-    }
-    const r = (wallRooms.get(wallId) || {})[side], plafond = profil(murs, r ? r.ceil : 0, pentes, (x, e) => U.add(o, U.add(U.mul(u, x), U.mul(n, e))), len);
-    const cote = Math.abs(n.y) >= Math.abs(n.x) ? (n.y > 0 ? 'en haut' : 'en bas') : n.x > 0 ? 'à gauche' : 'à droite';
-    const nom = (r ? (r.seed && r.seed.name) || 'Pièce sans nom' : 'Dehors') + ', mur ' + cote + ' du plan';
-    return { i, nom, len, h: Math.max(...plafond.flatMap(([, y1, , y2]) => [y1, y2])), u, n, o, murs, ouvertures, meubles, plafond };
+    const lv = M.state.levels[i], { joints, wallRooms } = M.derivedOf(i), r = repere(wallId, side, i);
+    const pan = M.wallPan(wallId, side, i).flatMap((x) => x.wallIds);
+    const { murs, ouvertures } = mursEtBaies(pan.length ? pan : [wallId], lv, joints, r), { meubles, pentes } = contre(lv, r);
+    const piece = (wallRooms.get(wallId) || {})[side], plafond = profil(murs, piece ? piece.ceil : 0, pentes, r.point, r.len);
+    return { i, nom: nomDe(piece, r.n), len: r.len, h: Math.max(...plafond.flatMap(([, y1, , y2]) => [y1, y2])), u: r.u, n: r.n, o: r.o, murs, ouvertures, meubles, plafond };
   };
   // plafond le long du mur, abaissé là où un toit en pente le coupe ; sans pièce, le haut du mur. Un muret laisse voir au-dessus de lui
   // point(x, e) : à x du coin et à e devant le mur
