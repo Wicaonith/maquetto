@@ -26,6 +26,8 @@
     }
     return { murs, ouvertures };
   }
+  // ce que la face retient d'un meuble : sa place le long du mur, de x0 à x1, et en hauteur, de y0 à y1
+  const meubleDeFace = (f, def, x0, x1) => ({ f, reseau: def.reseau || null, tuyau: def.tuyau || null, auSol: !!def.auSol, sigle: def.sigle || '', x0, x1, y0: f.elev || 0, y1: (f.elev || 0) + f.h });
   // les meubles contre la face, et les toits en pente, qui abaissent le plafond
   function contre(lv, r) {
     const meubles = [], pentes = [];
@@ -37,7 +39,7 @@
         continue;
       }
       const coins = M.furnCorners(f), xs = coins.map((p) => r.le(p)), es = coins.map((p) => r.devant(p)), a = Math.min(...xs), b = Math.max(...xs);
-      if (Math.min(...es) <= PRES && Math.max(...es) > 0.005 && Math.min(b, r.len) - Math.max(a, 0) > 0.02) meubles.push({ f, reseau: def.reseau || null, tuyau: def.tuyau || null, auSol: !!def.auSol, sigle: def.sigle || '', x0: a, x1: b, y0: f.elev || 0, y1: (f.elev || 0) + f.h });
+      if (Math.min(...es) <= PRES && Math.max(...es) > 0.005 && Math.min(b, r.len) - Math.max(a, 0) > 0.02) meubles.push(meubleDeFace(f, def, a, b));
     }
     return { meubles, pentes };
   }
