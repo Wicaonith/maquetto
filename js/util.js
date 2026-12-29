@@ -4,12 +4,12 @@
   const S3D = (window.S3D = window.S3D || {});
   const U = (S3D.U = {});
 
-  U.uid = () => Math.random().toString(36).slice(2, 10);
+  U.uid = () => Math.random().toString(36).slice(2, 10); // identifiant tiré au hasard
   U.clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  U.snap = (v, step) => (step > 0 ? Math.round(v / step) * step : v);
-  U.r3 = (v) => Math.round(v * 1000) / 1000;
+  U.snap = (v, step) => (step > 0 ? Math.round(v / step) * step : v); // au multiple de step le plus proche
+  U.r3 = (v) => Math.round(v * 1000) / 1000; // au millimètre
 
-  // --- vecteurs ---
+  // --- vecteurs : des objets { x, y }, jamais modifiés ---
   U.add = (a, b) => ({ x: a.x + b.x, y: a.y + b.y });
   U.sub = (a, b) => ({ x: a.x - b.x, y: a.y - b.y });
   U.mul = (a, k) => ({ x: a.x * k, y: a.y * k });
@@ -27,12 +27,19 @@
     const c = Math.cos(ang), s = Math.sin(ang);
     return { x: p.x * c - p.y * s, y: p.x * s + p.y * c };
   };
+  // clé d'un point, au millimètre : deux bouts de mur au même endroit ont la même
   U.key = (p) => Math.round(p.x * 1000) + ',' + Math.round(p.y * 1000);
+  // écart entre deux angles, de 0 à π
   U.angDiff = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
   U.rad = (deg) => (deg * Math.PI) / 180;
   U.deg = (rad) => (rad * 180) / Math.PI;
 
   // --- segments / droites ---
+  /**
+   * Point du segment ab le plus proche de p.
+   * @returns {{t: number, tRaw: number, pt: {x: number, y: number}, d: number}} t : sa place sur le segment, de 0 (en a) à 1 (en b) ;
+   *   tRaw : la même sur la droite entière, sans borne ; d : distance de p à ce point
+   */
   U.projSeg = (p, a, b) => {
     const ab = U.sub(b, a), l2 = U.dot(ab, ab) || 1e-12;
     const tRaw = U.dot(U.sub(p, a), ab) / l2;
@@ -58,6 +65,7 @@
   };
 
   // --- polygones ---
+  // surface d'un polygone ; son signe dit dans quel sens tourne le contour
   U.area = (poly) => {
     let s = 0;
     for (let i = 0, n = poly.length; i < n; i++) {
@@ -105,6 +113,7 @@
     const k = Math.max(0, poly.findIndex((p, i) => U.cross(U.sub(p, at(i - 1)), U.sub(at(i + 1), p)) * s < -1e-9));
     return Array.from({ length: n - 2 }, (_, i) => [poly[k], at(k + i + 1), at(k + i + 2)]);
   };
+  // vrai si p est dans le polygone
   U.inPoly = (p, poly) => {
     let inside = false;
     for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
@@ -113,6 +122,7 @@
     }
     return inside;
   };
+  // centre de gravité
   U.centroid = (poly) => {
     let cx = 0, cy = 0, s = 0;
     for (let i = 0, n = poly.length; i < n; i++) {
@@ -128,11 +138,13 @@
     }
     return { x: cx / (3 * s), y: cy / (3 * s) };
   };
+  // distance de p au bord du polygone
   U.distToPoly = (p, poly) => {
     let m = Infinity;
     for (let i = 0, n = poly.length; i < n; i++) m = Math.min(m, U.projSeg(p, poly[i], poly[(i + 1) % n]).d);
     return m;
   };
+  // cadre d'une liste de points
   U.bbox = (pts) => {
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     for (const p of pts) {
@@ -169,9 +181,9 @@
   U.fmt = (v, dec = 2) => v.toLocaleString('fr-FR', { minimumFractionDigits: dec, maximumFractionDigits: dec });
   U.fmtM = (m) => U.fmt(m, 2) + ' m';
   U.fmtArea = (a) => U.fmt(a, a < 10 ? 2 : 1) + ' m²';
-  U.cm = (m) => Math.round(m * 1000) / 10;
+  U.cm = (m) => Math.round(m * 1000) / 10; // mètres → centimètres, au millimètre
 
-  // --- couleurs ---
+  // --- couleurs : '#rrggbb' ---
   U.hexToRgb = (hex) => {
     let h = String(hex || '#888888').replace('#', '');
     if (h.length === 3) h = h.split('').map((c) => c + c).join('');
@@ -179,17 +191,27 @@
     return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
   };
   U.rgbToHex = (r, g, b) => '#' + [r, g, b].map((v) => U.clamp(Math.round(v), 0, 255).toString(16).padStart(2, '0')).join('');
+  // mélange : t = 0 donne a, t = 1 donne b
   U.mix = (a, b, t) => {
     const A = U.hexToRgb(a), B = U.hexToRgb(b);
     return U.rgbToHex(A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t, A[2] + (B[2] - A[2]) * t);
   };
+  // éclaircit (amt > 0) ou fonce (amt < 0)
   U.shade = (hex, amt) => (amt >= 0 ? U.mix(hex, '#ffffff', amt) : U.mix(hex, '#000000', -amt));
+  // clarté perçue, de 0 (noir) à 1 (blanc)
   U.luma = (hex) => {
     const [r, g, b] = U.hexToRgb(hex);
     return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
   };
 
   // --- DOM ---
+  /**
+   * Crée un élément de page.
+   * @param {string} tag
+   * @param {?Object} props attributs ; en plus : class, style (un objet), html, value, et les écouteurs (onclick, oninput…).
+   *   false, null et undefined ne posent rien
+   * @param {...*} kids éléments ou textes, en listes au besoin ; null et false sont ignorés
+   */
   U.el = (tag, props, ...kids) => {
     const e = document.createElement(tag);
     if (props)
@@ -208,6 +230,7 @@
     }
     return e;
   };
+  // propose un fichier à enregistrer : data est un texte, des octets, ou une adresse « data: »
   U.download = (name, data, mime) => {
     const a = document.createElement('a');
     if (typeof data === 'string' && data.startsWith('data:')) a.href = data;
@@ -222,6 +245,7 @@
   };
   // texte en minuscules et sans accents, pour comparer ce que l'on cherche
   U.sansAccent = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  // vrai quand la frappe va dans un champ de saisie
   U.isTyping = (e) => {
     const t = (e && e.target) || document.activeElement;
     return !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
