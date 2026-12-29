@@ -67,16 +67,26 @@ const readBody = (req) => new Promise((ok, ko) => {
   req.on('error', ko);
 });
 
+// la demande vient-elle de la page servie ici ? Sans en-tête Origin, oui
+function memeOrigine(req) {
+  const origin = req.headers.origin;
+  if (!origin) return true;
+  let h = '';
+  try {
+    h = new URL(origin).host;
+  } catch (e) { /* origine illisible */ }
+  return h === req.headers.host;
+}
+// note dans le journal pourquoi Claude n'a pas répondu : la page, elle, n'en reçoit pas le détail
+function noterErreur(e) {
+  if (e instanceof Anthropic.AuthenticationError) console.error('Maquetto : clé API refusée par Claude');
+  else if (e instanceof Anthropic.RateLimitError) console.error('Maquetto : limite de débit Claude atteinte');
+  else if (e instanceof Anthropic.APIError) console.error('Maquetto : erreur Claude ' + e.status + ' : ' + e.message);
+  else console.error('Maquetto : ' + (e && e.message));
+}
 async function relay(req, res, kind) {
   if (!client) return json(res, 404, { error: 'Relais non configuré.' });
-  const origin = req.headers.origin;
-  if (origin) {
-    let h = '';
-    try {
-      h = new URL(origin).host;
-    } catch (e) { /* origine illisible */ }
-    if (h !== req.headers.host) return json(res, 403, { error: 'Demande refusée.' });
-  }
+  if (!memeOrigine(req)) return json(res, 403, { error: 'Demande refusée.' });
   if (!/^application\/json/i.test(req.headers['content-type'] || '')) return json(res, 415, { error: 'Demande refusée.' });
   let input = null;
   try {
@@ -89,10 +99,7 @@ async function relay(req, res, kind) {
     const r = await relais.analyse(client, Anthropic, MODEL, input, kind);
     json(res, r.status, r.out ? { out: r.out } : { error: r.error });
   } catch (e) {
-    if (e instanceof Anthropic.AuthenticationError) console.error('Maquetto : clé API refusée par Claude');
-    else if (e instanceof Anthropic.RateLimitError) console.error('Maquetto : limite de débit Claude atteinte');
-    else if (e instanceof Anthropic.APIError) console.error('Maquetto : erreur Claude ' + e.status + ' : ' + e.message);
-    else console.error('Maquetto : ' + (e && e.message));
+    noterErreur(e);
     json(res, 502, { error: 'L’import par photo est indisponible. Réessayez plus tard.' });
   }
 }

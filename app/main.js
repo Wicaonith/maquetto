@@ -31,6 +31,15 @@ ipcMain.handle('cle:oublier', () => {
   fs.rmSync(keyFile(), { force: true });
   return true;
 });
+// ce que la page affiche quand Claude refuse la demande ou ne répond pas
+function messageDErreur(e) {
+  if (e instanceof Anthropic.AuthenticationError) return 'Claude refuse cette clé. Vérifiez-la avec « Changer la clé ».';
+  if (e instanceof Anthropic.PermissionDeniedError) return 'Cette clé n’a pas le droit d’utiliser ce modèle.';
+  if (e instanceof Anthropic.RateLimitError) return 'Trop de demandes. Réessayez dans une minute.';
+  if (e instanceof Anthropic.APIConnectionError) return 'Claude ne répond pas. Vérifiez votre connexion Internet.';
+  if (e instanceof Anthropic.APIError) return 'Demande refusée par Claude (' + e.status + ') : ' + e.message;
+  return 'L’analyse a échoué : ' + (e && e.message);
+}
 ipcMain.handle('ia:analyser', async (ev, req) => {
   const kind = req && req.kind === 'plan' ? 'plan' : 'meuble';
   const input = relais.check(req, kind);
@@ -42,12 +51,7 @@ ipcMain.handle('ia:analyser', async (ev, req) => {
     const r = await relais.analyse(new Anthropic({ apiKey: key, authToken: null }), Anthropic, model, input, kind);
     return r.out ? { out: r.out, usage: r.usage, model: r.model } : { error: r.error };
   } catch (e) {
-    if (e instanceof Anthropic.AuthenticationError) return { error: 'Claude refuse cette clé. Vérifiez-la avec « Changer la clé ».' };
-    if (e instanceof Anthropic.PermissionDeniedError) return { error: 'Cette clé n’a pas le droit d’utiliser ce modèle.' };
-    if (e instanceof Anthropic.RateLimitError) return { error: 'Trop de demandes. Réessayez dans une minute.' };
-    if (e instanceof Anthropic.APIConnectionError) return { error: 'Claude ne répond pas. Vérifiez votre connexion Internet.' };
-    if (e instanceof Anthropic.APIError) return { error: 'Demande refusée par Claude (' + e.status + ') : ' + e.message };
-    return { error: 'L’analyse a échoué : ' + (e && e.message) };
+    return { error: messageDErreur(e) };
   }
 });
 
