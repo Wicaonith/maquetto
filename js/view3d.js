@@ -33,6 +33,7 @@
     r.domElement.className = 'view3d-canvas';
     return r;
   }
+  // ciel, sol, lumières, et le groupe qui recevra les niveaux
   function creerScene() {
     const scene = new T.Scene(), hemi = new T.HemisphereLight(0xffffff, 0xcfc6b8, 0.32), sun = new T.DirectionalLight(0xfff1dc, 1.9);
     scene.background = new T.Color('#e3e9ee');
@@ -50,6 +51,7 @@
     scene.add(hemi, sun, sun.target, ground, root);
     Object.assign(etat, { scene, hemi, sun, root });
   }
+  // la souris fait tourner la maquette, avec un peu d'élan
   function creerOrbite() {
     const c = new T.OrbitControls(etat.camera, etat.dom);
     c.enableDamping = true;
@@ -62,6 +64,7 @@
     });
     return c;
   }
+  /** Installe la vue 3D dans `el`. Lève une erreur si WebGL n'est pas disponible. */
   V.init = function (el) {
     etat.container = el;
     etat.renderer = creerRendu();
@@ -88,6 +91,7 @@
     requestAnimationFrame(tick);
   };
 
+  // le volet a changé de taille
   function resize() {
     const { container, renderer, camera, controls } = etat, w = container.clientWidth, h = container.clientHeight;
     if (!w || !h) return;
@@ -105,6 +109,7 @@
     }
     etat.needRender = true;
   }
+  /** La vue 3D est montrée ou cachée : cachée, elle ne dessine plus rien. */
   V.setVisible = function (v) {
     etat.visible = v;
     if (v) {

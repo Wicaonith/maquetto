@@ -10,6 +10,7 @@
   // Le soleil doit être arrêté par ce qu'on ne montre pas (mur masqué, plafond, étage du dessus) : on le rend transparent au lieu de le retirer.
   const fantomes = new WeakMap(); // objet caché → les vraies matières de ses morceaux
   const TRANSPARENT = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: T.DoubleSide });
+  // montre ou cache un objet ; sous le soleil, caché veut dire transparent
   function montrer(o, vu) {
     const cache = !vu && V.soleil.actif, vraies = fantomes.get(o);
     o.visible = vu || cache;
@@ -42,6 +43,7 @@
 
   // ------------------------------------------------------------------ lumière
   const teinte = (a, b, t) => new T.Color(a).lerp(new T.Color(b), U.clamp(t, 0, 1)), entre = (a, b, t) => a + (b - a) * U.clamp(t, 0, 1);
+  // règle le soleil, son ombre, la lumière d'ambiance et le ciel
   function lumiere({ position, cible, rayon, fin, force, couleur, ambiance, reflets, ciel, finesse }) {
     const { sun, hemi, scene } = etat, ombre = sun.shadow, c = ombre.camera;
     sun.position.copy(position);
@@ -62,6 +64,7 @@
       ombre.map = null;
     }
   }
+  // éclaire la scène selon sa taille : éclairage de maquette, ou soleil du jour et de l'heure choisis
   function eclairer() {
     const b = sceneBox(), n = M.state.levels.length, cx = (b.x0 + b.x1) / 2, cz = (b.y0 + b.y1) / 2, visite = V.mode === 'walk';
     const top = M.levelBase(n - 1) + M.state.levels[n - 1].height;

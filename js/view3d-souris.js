@@ -6,6 +6,7 @@
   const raycaster = new T.Raycaster(), ndc = new T.Vector2();
   let down = null, dragF = null, look = null; // appui en cours, meuble qu'on glisse, regard en visite
 
+  // rayon qui part de la caméra et passe sous la souris
   function setRay(e) {
     const r = etat.dom.getBoundingClientRect();
     ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);

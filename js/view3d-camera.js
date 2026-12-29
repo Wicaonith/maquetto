@@ -67,6 +67,7 @@
     M.setLevel(n);
     walk.enMarche = false;
   }
+  // pose le visiteur au point p du niveau courant ; sans p, il garde sa place et change seulement de niveau
   function poserVisiteur(p) {
     if (p) [walk.x, walk.z] = [p.x, p.y];
     walk.h = M.levelBase(M.state.cur);

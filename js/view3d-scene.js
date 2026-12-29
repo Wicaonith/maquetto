@@ -6,11 +6,13 @@
   // etat.niveaux : un par niveau, avec ses groupes three.js, et les murs et meubles déjà construits, par identifiant
 
   const r3 = (p) => [Math.round(p.x * 1000), Math.round(p.y * 1000)];
+  // ce niveau se voit-il, d'après le choix « niveaux affichés » ? En visite, tous
   function levelVisible(i) {
     if (V.mode === 'walk' || V.levelMode === 'all') return true;
     if (V.levelMode === 'only') return i === M.state.cur;
     return i <= M.state.cur;
   }
+  // met toute la scène à jour : un groupe par niveau, créé, gardé ou retiré
   function sync() {
     const st = M.state, byId = new Map(etat.niveaux.map((l) => [l.id, l])), next = [];
     st.levels.forEach((lv, i) => {
@@ -42,6 +44,7 @@
     }
     if (V.mode === 'walk') V.base.applyWalk();
   }
+  // murs, meubles, sols et toit d'un niveau
   function syncLevel(L, lv, i) {
     syncWalls(L, lv, i);
     syncFurniture(L, lv, i);
@@ -61,16 +64,19 @@
     connus.set(id, c);
     return c;
   }
+  // retire de la scène l'objet construit pour `id`
   function retirer(connus, groupe, id) {
     const c = connus.get(id);
     disposeTree(c.group);
     groupe.remove(c.group);
     connus.delete(id);
   }
+  // retire les objets dont le plan ne parle plus
   const oublier = (connus, groupe, vus) => {
     for (const id of [...connus.keys()]) if (!vus.has(id)) retirer(connus, groupe, id);
   };
 
+  // murs : la signature d'un mur dit tout ce qui change sa forme ou ses couleurs
   function syncWalls(L, lv, i) {
     const d = M.derivedOf(i), low = V.mode !== 'walk' && V.wallMode === 'low', slab = i > 0 ? M.state.settings.slab : 0;
     const vus = new Set(), fills = wallFills(lv, d.joints, low), mm = (v) => Math.round(v * 1000);
@@ -95,6 +101,7 @@
     oublier(L.walls, L.gWalls, vus);
   }
 
+  // meubles : un déplacement ou une rotation ne reconstruit rien
   function syncFurniture(L, lv, i) {
     for (const f of lv.furniture) {
       const def = C.get(f.type);

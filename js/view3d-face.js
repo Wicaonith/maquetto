@@ -5,6 +5,7 @@
   const { etat, disposeTree, buildWall, wallFills, etendues, resize } = V.base;
   const VERRE = new T.LineBasicMaterial({ color: '#8a939e' }), FONCE = 0.42; // FONCE : ce qui reste de la couleur sous un trait
 
+  // scène d'une face : ses murs, portes fermées, et les meubles qui sont contre elle. Le verre y est cerné d'un trait
   function scene(f) {
     const s = new T.Scene(), { joints } = M.derivedOf(f.i), lv = M.state.levels[f.i], fills = wallFills(lv, joints, false);
     for (const { w } of f.murs) {
@@ -56,6 +57,7 @@
     ctx.putImageData(image, 0, 0);
   }
   /**
+   * Image d'un mur vu de face, rendue avec le moteur de la vue 3D.
    * @param {Object} f face lue par S3D.Face.lire @param {number} echelle pixels par mètre
    * @returns {HTMLCanvasElement} le mur entier, de coin à coin et du sol au plafond
    */
