@@ -205,6 +205,15 @@
   };
 
   // --- DOM ---
+  // pose sur l'élément e un attribut, un style, un écouteur ou une valeur (voir U.el)
+  function poser(e, k, v) {
+    if (k === 'class') e.className = v;
+    else if (k === 'style' && typeof v === 'object') Object.assign(e.style, v);
+    else if (k.startsWith('on') && typeof v === 'function') e.addEventListener(k.slice(2), v);
+    else if (k === 'html') e.innerHTML = v;
+    else if (k === 'value') e.value = v;
+    else if (v !== false && v != null) e.setAttribute(k, v === true ? '' : v);
+  }
   /**
    * Crée un élément de page.
    * @param {string} tag
@@ -214,16 +223,7 @@
    */
   U.el = (tag, props, ...kids) => {
     const e = document.createElement(tag);
-    if (props)
-      for (const k in props) {
-        const v = props[k];
-        if (k === 'class') e.className = v;
-        else if (k === 'style' && typeof v === 'object') Object.assign(e.style, v);
-        else if (k.startsWith('on') && typeof v === 'function') e.addEventListener(k.slice(2), v);
-        else if (k === 'html') e.innerHTML = v;
-        else if (k === 'value') e.value = v;
-        else if (v !== false && v != null) e.setAttribute(k, v === true ? '' : v);
-      }
+    if (props) for (const k in props) poser(e, k, props[k]);
     for (const kid of kids.flat(3)) {
       if (kid == null || kid === false) continue;
       e.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
