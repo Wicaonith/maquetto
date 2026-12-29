@@ -902,37 +902,39 @@
   // Les meubles et les ouvertures gardent leurs dimensions, seule leur position suit.
   M.rescale = function (k) {
     if (!(k > 0) || !isFinite(k) || Math.abs(k - 1) < 1e-6) return false;
-    const C = S3D.Catalog;
-    for (const lv of M.state.levels) {
-      for (const w of lv.walls) for (const e of ['a', 'b']) {
-        w[e].x *= k;
-        w[e].y *= k;
-      }
-      for (const o of lv.openings) o.pos *= k;
-      for (const f of lv.furniture) {
-        const d = C.get(f.type);
-        f.x = U.r3(f.x * k);
-        f.y = U.r3(f.y * k);
-        if (d && (d.arch || d.tuyau)) {
-          f.w = U.r3(f.w * k);
-          f.d = U.r3(f.d * k);
-        }
-      }
-      for (const s of lv.rooms) {
-        s.x *= k;
-        s.y *= k;
-      }
-      for (const n of lv.notes) for (const c of ['x', 'y', 'fx', 'fy']) if (n[c] != null) n[c] = U.r3(n[c] * k);
-      const bg = M.bgs[lv.id];
-      if (bg) {
-        bg.x *= k;
-        bg.y *= k;
-        bg.mpp *= k;
-      }
-    }
+    for (const lv of M.state.levels) echelleDuNiveau(lv, k);
     M.commit();
     return true;
   };
+  // met un niveau à l'échelle k : murs, positions, notes et plan à décalquer
+  function echelleDuNiveau(lv, k) {
+    const C = S3D.Catalog;
+    for (const w of lv.walls) for (const e of ['a', 'b']) {
+      w[e].x *= k;
+      w[e].y *= k;
+    }
+    for (const o of lv.openings) o.pos *= k;
+    for (const f of lv.furniture) {
+      const d = C.get(f.type);
+      f.x = U.r3(f.x * k);
+      f.y = U.r3(f.y * k);
+      if (d && (d.arch || d.tuyau)) {
+        f.w = U.r3(f.w * k);
+        f.d = U.r3(f.d * k);
+      }
+    }
+    for (const s of lv.rooms) {
+      s.x *= k;
+      s.y *= k;
+    }
+    for (const n of lv.notes) for (const c of ['x', 'y', 'fx', 'fy']) if (n[c] != null) n[c] = U.r3(n[c] * k);
+    const bg = M.bgs[lv.id];
+    if (bg) {
+      bg.x *= k;
+      bg.y *= k;
+      bg.mpp *= k;
+    }
+  }
   /** Ajoute un mur au niveau affiché, sans valider : appeler M.commit ensuite. De même pour les ajouts qui suivent. */
   M.addWall = function (a, b, opts) {
     const s = M.state.settings;
