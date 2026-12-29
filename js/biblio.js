@@ -74,12 +74,17 @@
   };
 
   // ---- fichier de meubles
+  // les modèles d'un fichier de meubles, ou ceux d'un plan Maquetto ; null si le fichier n'est ni l'un ni l'autre
+  function modelesDuFichier(o) {
+    const st = o && (o.state || o);
+    if (o && o.app === 'simu3d-meubles') return o.items;
+    return st && Array.isArray(st.levels) ? st.custom || [] : null;
+  }
   Lib.exportJSON = (models) => JSON.stringify({ app: 'simu3d-meubles', version: 1, items: models.map(clean) }, null, 1);
   // accepte un fichier de meubles ou un plan Maquetto (dont on prend les meubles). Rien n'est écrasé : un modèle identique
   // est ignoré, un modèle différent portant le même identifiant est ajouté à côté.
   Lib.importJSON = function (text) {
-    const o = JSON.parse(text), st = o && (o.state || o);
-    const src = o && o.app === 'simu3d-meubles' ? o.items : st && Array.isArray(st.levels) ? st.custom || [] : null;
+    const src = modelesDuFichier(JSON.parse(text));
     if (!Array.isArray(src)) throw new Error('Fichier non reconnu');
     let added = 0, known = 0;
     for (const raw of src.slice(0, 2000)) {
