@@ -137,14 +137,23 @@
   }
   // poignée de l'objet déjà sélectionné, sous le curseur : bout de mur, coin ou rotation d'un meuble
   function poigneeSous(sel) {
-    const near = (q) => Math.hypot(q.x - mouse.sx, q.y - mouse.sy) < 9;
-    const w = sel && sel.kind === 'wall' && M.wallById(sel.id), m = sel && sel.kind === 'furniture' && M.furnById(sel.id);
+    const near = (q) => Math.hypot(q.x - mouse.sx, q.y - mouse.sy) < 9, kind = sel && sel.kind;
+    if (kind === 'wall') return boutSous(M.wallById(sel.id), near);
+    if (kind === 'note') return pointeSous(M.noteById(sel.id), near);
+    return kind === 'furniture' ? coinSous(M.furnById(sel.id), near) : null;
+  }
+  // bout du mur w sous le curseur : tous les murs qui s'y rejoignent bougeront avec lui
+  function boutSous(w, near) {
     if (w) for (const end of ['a', 'b']) if (near(toS(w[end]))) {
       const k = U.key(w[end]), refs = M.endpointsAt(new Set([k]));
       return { type: 'node', refs, skipPts: new Set(refs), skipWalls: new Set(M.walls.filter((x) => U.key(x.a) === k || U.key(x.b) === k)) };
     }
-    const n = sel && sel.kind === 'note' && M.noteById(sel.id);
-    if (n && n.fx != null && near(toS({ x: n.fx, y: n.fy }))) return { type: 'pointe', n };
+    return null;
+  }
+  // pointe de la flèche d'une note
+  const pointeSous = (n, near) => (n && n.fx != null && near(toS({ x: n.fx, y: n.fy })) ? { type: 'pointe', n } : null);
+  // coin ou poignée de rotation du meuble m
+  function coinSous(m, near) {
     const h = m && furnHandles(m).find((x) => near(x.p));
     if (!h) return null;
     if (h.type === 'rotate') return { type: 'rotate', id: m.id };
@@ -283,19 +292,23 @@
     const k = e.ctrlKey ? 0.012 : 0.0016;
     E.zoom(Math.exp(-e.deltaY * k), mouse.sx, mouse.sy);
   }
+  // la cote affichée sous le curseur
+  const coteSous = () => etat.dimHits.find((h) => {
+    const l = U.rot({ x: mouse.sx - h.cx, y: mouse.sy - h.cy }, -h.angle);
+    return Math.abs(l.x) <= h.w / 2 + 3 && Math.abs(l.y) <= h.h / 2 + 3;
+  });
+  // un nœud entre deux murs alignés, sous le curseur
+  const noeudInutileSous = () => M.walls.flatMap((w) => [w.a, w.b]).find((q) => U.dist(q, mouse.w) <= 8 / view.scale && M.joinable(q));
+  const meubleSous = () => {
+    const sous = hitTest(mouse.w);
+    return sous && sous.kind === 'furniture' ? sous : null;
+  };
   // double-clic de l'outil Sélection : une cote s'ouvre, un nœud inutile part, un mur reçoit un nœud, un meuble groupé se prend seul
   function onDbl(e) {
     setMouse(e);
     if (E.tool !== 'select') return;
     if (noteSous({ x: mouse.sx, y: mouse.sy })) return M.emit('focusname');
-    const hit = etat.dimHits.find((h) => {
-      const l = U.rot({ x: mouse.sx - h.cx, y: mouse.sy - h.cy }, -h.angle);
-      return Math.abs(l.x) <= h.w / 2 + 3 && Math.abs(l.y) <= h.h / 2 + 3;
-    });
-    const mur = !hit && M.nearestWall(mouse.w, 0.5);
-    // un nœud entre deux murs alignés : le double-clic le retire
-    const noeud = !hit && M.walls.flatMap((w) => [w.a, w.b]).find((q) => U.dist(q, mouse.w) <= 8 / view.scale && M.joinable(q));
-    const sous = hitTest(mouse.w), meuble = sous && sous.kind === 'furniture' ? sous : null;
+    const hit = coteSous(), mur = !hit && M.nearestWall(mouse.w, 0.5), noeud = !hit && noeudInutileSous(), meuble = meubleSous();
     if (hit) editDim(hit);
     else if (noeud) {
       M.joinAt(noeud);
@@ -376,21 +389,26 @@
     if (t) E.setTool(t);
     return !!t;
   };
+  // copie les meubles choisis, et les retire si on coupe ; faux s'il n'y a rien à copier
+  function copier(couper) {
+    const n = M.copySel(), s = n > 1 ? 's' : '';
+    if (!n) return false;
+    if (couper) M.removeSel();
+    S3D.UI.toast(n + ' meuble' + s + (couper ? ' coupé' : ' copié') + s + '. Ctrl+V pour coller.');
+    return true;
+  }
+  // groupe les meubles choisis, ou défait leur groupe, et dit ce qui s'est passé
+  function grouperOuDefaire(defaire) {
+    if (defaire ? M.degrouper() : M.grouper()) S3D.UI.toast(defaire ? 'Groupe défait' : 'Groupe créé. Double-cliquez un meuble pour le prendre seul.');
+    else S3D.UI.toast(defaire ? 'Aucun groupe dans la sélection' : 'Sélectionnez au moins deux meubles (Maj + clic)');
+  }
   // Ctrl + lettre sur les meubles ; vrai si la touche a servi
   E.handleCtrl = function (k, maj) {
-    const plusieurs = (n) => n + (n > 1 ? ' meubles' : ' meuble');
+    if (k === 'c' || k === 'x') return copier(k === 'x');
+    if (k === 'v') return !!M.paste(mouse.inside ? surGrille(mouse.w) : null);
     if (k === 'a') M.selectAll();
-    else if (k === 'c' || k === 'x') {
-      const n = M.copySel();
-      if (!n) return false;
-      if (k === 'x') M.removeSel();
-      S3D.UI.toast(plusieurs(n) + (k === 'x' ? (n > 1 ? ' coupés' : ' coupé') : n > 1 ? ' copiés' : ' copié') + '. Ctrl+V pour coller.');
-    } else if (k === 'v') {
-      if (!M.paste(mouse.inside ? surGrille(mouse.w) : null)) return false;
-    } else if (k === 'g') {
-      if (maj ? M.degrouper() : M.grouper()) S3D.UI.toast(maj ? 'Groupe défait' : 'Groupe créé. Double-cliquez un meuble pour le prendre seul.');
-      else S3D.UI.toast(maj ? 'Aucun groupe dans la sélection' : 'Sélectionnez au moins deux meubles (Maj + clic)');
-    } else return false;
+    else if (k === 'g') grouperOuDefaire(maj);
+    else return false;
     return true;
   };
   E.handleKeyUp = function (e) {

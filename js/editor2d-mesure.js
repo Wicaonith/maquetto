@@ -18,12 +18,8 @@
     }
     return pts;
   }
-  /**
-   * Aimante un point de mesure : coin, sinon bord, sinon tel quel. Alt coupe l'aimantation.
-   * Depuis un premier point, un bord attire d'abord à l'endroit le plus proche de ce point : la mesure est alors d'équerre.
-   */
-  function snapMesure(p, de) {
-    if (keys.alt) return { x: p.x, y: p.y };
+  // ce qui attire le point p : un coin, sinon un bord, sinon rien ; `de` : le premier point de la mesure, s'il est posé
+  function aimant(p, de) {
     const tol = 11 / view.scale, cotes = bords();
     let best = null, bd = tol;
     const essaie = (q, genre) => {
@@ -40,6 +36,15 @@
       if (pr.tRaw >= 0 && pr.tRaw <= 1 && pr.d > 0.001) essaie(pr.pt, 'bord');
     }
     if (!best) for (const [a, b] of cotes) essaie(U.projSeg(p, a, b).pt, 'bord');
+    return best;
+  }
+  /**
+   * Aimante un point de mesure : coin, sinon bord, sinon tel quel. Alt coupe l'aimantation.
+   * Depuis un premier point, un bord attire d'abord à l'endroit le plus proche de ce point : la mesure est alors d'équerre.
+   */
+  function snapMesure(p, de) {
+    if (keys.alt) return { x: p.x, y: p.y };
+    const best = aimant(p, de);
     if (best) return best;
     if (!de) return { x: p.x, y: p.y };
     // dans le vide, un trait presque droit est tenu droit

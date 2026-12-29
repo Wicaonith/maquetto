@@ -238,16 +238,15 @@
     etat.dimHits = [];
     if (etat.export === 'vue' ? !etat.montrer.cotes : !M.state.settings.showDims && etat.export !== 'feuille') return;
     const s = view.scale, d = M.derived;
-    const put = (mid, n, dirAng, text, extra) => {
-      const m = toS(mid), a = readable(dirAng), p = ecarter({ x: m.x + n.x * 13, y: m.y + n.y * 13 }, { x: Math.cos(a), y: Math.sin(a) }, 30, 24, 24), cx = p.x, cy = p.y;
-      const box = tag(text, cx, cy, { angle: a, size: 10.5 });
-      etat.dimHits.push(Object.assign({ cx, cy, w: box.w, h: box.h, angle: a }, extra));
+    // la cote d'une longueur de mur, écrite à 13 px du mur ; rien si la longueur est trop courte à l'écran
+    const coter = (run) => {
+      if (run.len * s < 38) return;
+      const m = toS(U.mid(run.p0, run.p1)), n = run.n, a = readable(Math.atan2(run.dir.y, run.dir.x));
+      const p = ecarter({ x: m.x + n.x * 13, y: m.y + n.y * 13 }, { x: Math.cos(a), y: Math.sin(a) }, 30, 24, 24), cx = p.x, cy = p.y;
+      const box = tag(U.fmt(run.len, 2), cx, cy, { angle: a, size: 10.5 });
+      etat.dimHits.push({ cx, cy, w: box.w, h: box.h, angle: a, run });
     };
-    for (const r of d.rooms)
-      for (const run of r.runs) {
-        if (run.len * s < 38) continue;
-        put(U.mid(run.p0, run.p1), run.n, Math.atan2(run.dir.y, run.dir.x), U.fmt(run.len, 2), { run });
-      }
+    for (const r of d.rooms) for (const run of r.runs) coter(run);
     // murs qui ne ferment pas de pièce : la face la plus courte, celle de l'intérieur d'un U, de mur à mur
     const vus = new Set();
     for (const w of M.walls) {
@@ -255,9 +254,7 @@
       const cotes = ['L', 'R'].map((side) => M.faceRun(w.id, side)).filter(Boolean);
       if (!cotes.length) continue;
       cotes[0].wallIds.forEach((id) => vus.add(id));
-      const run = cotes[1] && cotes[1].len < cotes[0].len - 0.0005 ? cotes[1] : cotes[0];
-      if (run.len * s < 38) continue;
-      put(U.mid(run.p0, run.p1), run.n, Math.atan2(run.dir.y, run.dir.x), U.fmt(run.len, 2), { run });
+      coter(cotes[1] && cotes[1].len < cotes[0].len - 0.0005 ? cotes[1] : cotes[0]);
     }
   }
   function drawRoomLabels() {
