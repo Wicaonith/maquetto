@@ -201,6 +201,37 @@
     $('catResume').hidden = !filtreActif();
     $('catCompte').textContent = n + (n > 1 ? ' meubles' : ' meuble');
   }
+  const GROUPES = { id: 'groupes', name: 'Mes groupes' };
+  // ce que la rubrique montre avec les filtres en cours. Un groupe n'a ni pièce ni enseigne : seule la recherche par mots le trouve
+  const contenu = (cat, tous) => (cat === GROUPES ? (filtre.piece || filtre.enseigne ? [] : UI.cartesGroupes(filtre.mots)) : tous.filter((d) => d.cat === cat.id && S3D.Filtres.convient(d, filtre)));
+  // titre d'une rubrique, avec le nombre de ses meubles : un clic la plie ou la déplie. q : un filtre est en cours
+  function titreRubrique(cat, n, shut, q) {
+    const title = el('button', { class: 'cat-title', type: 'button', 'aria-expanded': String(!shut) }, (shut ? '▸ ' : '▾ ') + cat.name, el('span', { class: 'cat-count' }, String(n)));
+    title.onclick = () => {
+      if (q) plies[shut ? 'delete' : 'add'](cat.id);
+      else {
+        folds[cat.id] = !shut;
+        garder('simu3d.rubriques', JSON.stringify(folds));
+      }
+      renderCatalog();
+    };
+    return title;
+  }
+  // cartes d'une rubrique dépliée ; « Mes meubles » a ses boutons, et une rubrique vide dit comment la remplir
+  function grilleRubrique(cat, items, q) {
+    const grid = el('div', { class: 'cat-grid' });
+    if (cat.id === 'perso' && !q) grid.append(el('div', { class: 'cat-tools' },
+      el('button', { type: 'button', class: 'mini', title: 'Enregistrer mes meubles dans un fichier', onclick: () => UI.exportFurniture() }, 'Exporter…'),
+      el('button', { type: 'button', class: 'mini', title: 'Ajouter les meubles d’un fichier', onclick: () => UI.importFurniture() }, 'Importer…')));
+    if (cat === GROUPES) {
+      grid.append(...(items.length ? items : [el('div', { class: 'cat-empty' }, 'Aucun groupe pour l’instant. Sélectionnez plusieurs meubles avec Maj + clic : le bouton pour les ranger ici est à droite.')]));
+      return grid;
+    }
+    if (!items.length) grid.append(el('div', { class: 'cat-empty' }, 'Aucun meuble pour l’instant. Utilisez « ＋ Créer », ou « Importer… » si vous avez un fichier.'));
+    for (const d of items) grid.append(card(d));
+    return grid;
+  }
+  /** Redessine le catalogue : « Mes meubles », « Mes groupes », puis les rubriques, selon les filtres en cours. */
   function renderCatalog() {
     const q = filtreActif(), root = $('catalog'), tous = C.list().filter((d) => d.cat !== 'perso').concat(C.customs());
     renderFiltres(tous);
@@ -208,37 +239,13 @@
     thumbWatch.disconnect();
     thumbWait.clear();
     customSig = furnSig();
-    const groupes = { id: 'groupes', name: 'Mes groupes' };
-    for (const cat of [C.cats[0], groupes, ...C.cats.slice(1)]) {
-      // un groupe n'a ni pièce ni enseigne : seule la recherche par mots le trouve
-      const items = cat === groupes ? (filtre.piece || filtre.enseigne ? [] : UI.cartesGroupes(filtre.mots)) : tous.filter((d) => d.cat === cat.id && S3D.Filtres.convient(d, filtre));
-      if (!items.length && (q || (cat.id !== 'perso' && cat !== groupes))) continue;
-      // rubrique repliable : un clic sur son titre la plie ou la déplie
-      const shut = q ? plies.has(cat.id) : foldOf(cat), title = el('button', { class: 'cat-title', type: 'button', 'aria-expanded': String(!shut) }, (shut ? '▸ ' : '▾ ') + cat.name, el('span', { class: 'cat-count' }, String(items.length)));
-      title.onclick = () => {
-        if (q) plies[shut ? 'delete' : 'add'](cat.id);
-        else {
-          folds[cat.id] = !shut;
-          garder('simu3d.rubriques', JSON.stringify(folds));
-        }
-        renderCatalog();
-      };
-      if (shut) {
-        root.append(el('div', { class: 'cat' }, title));
-        continue;
-      }
-      const grid = el('div', { class: 'cat-grid' });
-      if (cat.id === 'perso' && !q) grid.append(el('div', { class: 'cat-tools' },
-        el('button', { type: 'button', class: 'mini', title: 'Enregistrer mes meubles dans un fichier', onclick: () => UI.exportFurniture() }, 'Exporter…'),
-        el('button', { type: 'button', class: 'mini', title: 'Ajouter les meubles d’un fichier', onclick: () => UI.importFurniture() }, 'Importer…')));
-      if (cat === groupes) {
-        grid.append(...(items.length ? items : [el('div', { class: 'cat-empty' }, 'Aucun groupe pour l’instant. Sélectionnez plusieurs meubles avec Maj + clic : le bouton pour les ranger ici est à droite.')]));
-        root.append(el('div', { class: 'cat' }, title, grid));
-        continue;
-      }
-      if (!items.length) grid.append(el('div', { class: 'cat-empty' }, 'Aucun meuble pour l’instant. Utilisez « ＋ Créer », ou « Importer… » si vous avez un fichier.'));
-      for (const d of items) grid.append(card(d));
-      root.append(el('div', { class: 'cat' }, title, grid));
+    for (const cat of [C.cats[0], GROUPES, ...C.cats.slice(1)]) {
+      const items = contenu(cat, tous);
+      // sans filtre, « Mes meubles » et « Mes groupes » se montrent même vides
+      if (!items.length && (q || (cat.id !== 'perso' && cat !== GROUPES))) continue;
+      // rubrique repliable : repliée, elle ne montre que son titre
+      const shut = q ? plies.has(cat.id) : foldOf(cat);
+      root.append(el('div', { class: 'cat' }, titreRubrique(cat, items.length, shut, q), shut ? null : grilleRubrique(cat, items, q)));
     }
     if (!root.children.length) root.append(el('p', { class: 'hint-text' }, 'Aucun meuble ne correspond.'));
   }
