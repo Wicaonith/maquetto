@@ -96,33 +96,45 @@
   // rangement générique : corps + façades (portes ou tiroirs) + poignées
   B.cabinet = (g, o, p) => {
     p = p || {};
-    const { w, d, h } = o, leg = p.legs || 0, plinth = p.plinth || 0, top = p.top || 0, over = p.over || 0;
-    const y0 = leg + plinth, bh = Math.max(0.05, h - y0 - top);
+    const y0 = (p.legs || 0) + (p.plinth || 0), bh = Math.max(0.05, o.h - y0 - (p.top || 0));
     const body = mat(o.c1, 0.7), front = mat(U.shade(o.c1, -0.035), 0.62), hm = chrome();
+    corpsDeRangement(g, o, p, y0, bh, body);
+    facades(g, o, p, y0, bh, front, hm);
+  };
+  // socle ou pieds, corps, et plateau qui déborde
+  function corpsDeRangement(g, o, p, y0, bh, body) {
+    const { w, d, h } = o, leg = p.legs || 0, plinth = p.plinth || 0, top = p.top || 0, over = p.over || 0;
     if (plinth) box(g, w - 0.02, plinth, d - 0.09, 0, 0, -0.025, mat('#2b2d30', 0.8));
     if (leg) legs(g, w, d, leg, p.chromeLegs ? chrome() : mat(o.c2, 0.5), 0.05, 0.02);
     box(g, w, bh, d - 0.018, 0, y0, -0.009, body);
     if (top) box(g, w + over * 2, top, d + over, 0, h - top, over / 2, mat(o.c2, 0.35), 0.004);
-    const cols = p.cols || Math.max(1, Math.round(w / (p.colW || 0.55))), rows = p.rows || 1, gap = 0.006;
+  }
+  // façades en colonnes et en rangées, chacune avec sa poignée
+  function facades(g, o, p, y0, bh, front, hm) {
+    const { w, d } = o, cols = p.cols || Math.max(1, Math.round(w / (p.colW || 0.55))), rows = p.rows || 1, gap = 0.006;
     const fw = (w - gap) / cols, fh = (bh - gap) / rows;
     for (let c = 0; c < cols; c++)
       for (let r = 0; r < rows; r++) {
         const fx = -w / 2 + gap / 2 + (c + 0.5) * fw, fy = y0 + gap / 2 + r * fh;
         box(g, fw - gap, fh - gap, 0.018, fx, fy, d / 2 - 0.009, front);
-        if (p.handle === false) continue;
-        if (rows > 1) box(g, Math.min(0.16, fw * 0.4), 0.012, 0.022, fx, fy + fh - gap - Math.min(0.06, fh * 0.3), d / 2 + 0.008, hm);
-        else {
-          const hl = Math.min(0.16, fh * 0.3);
-          const hx = fx + (cols === 1 ? 1 : c % 2 === 0 ? 1 : -1) * (fw / 2 - 0.04);
-          const hy = p.handleAt === 'mid' ? fy + fh / 2 - hl / 2 : p.handleAt === 'bottom' ? fy + 0.05 : fy + fh - gap - 0.05 - hl;
-          if (p.knob) {
-            const k = cyl(g, 0.014, 0.014, 0.024, 0, 0, 0, hm, 14);
-            k.rotation.x = Math.PI / 2;
-            k.position.set(hx, p.handleAt === 'bottom' ? fy + 0.065 : fy + fh - gap - 0.065, d / 2 + 0.012);
-          } else box(g, 0.012, hl, 0.022, hx, hy, d / 2 + 0.008, hm);
-        }
+        if (p.handle !== false) poigneeDeFacade(g, p, hm, { fx, fy, fw, fh, gap, d, c, cols, rows });
       }
-  };
+  }
+  // poignée d'une façade : une barre couchée sur un tiroir ; sur une porte, une barre debout ou un bouton
+  function poigneeDeFacade(g, p, hm, { fx, fy, fw, fh, gap, d, c, cols, rows }) {
+    if (rows > 1) {
+      box(g, Math.min(0.16, fw * 0.4), 0.012, 0.022, fx, fy + fh - gap - Math.min(0.06, fh * 0.3), d / 2 + 0.008, hm);
+      return;
+    }
+    const hl = Math.min(0.16, fh * 0.3);
+    const hx = fx + (cols === 1 ? 1 : c % 2 === 0 ? 1 : -1) * (fw / 2 - 0.04);
+    const hy = p.handleAt === 'mid' ? fy + fh / 2 - hl / 2 : p.handleAt === 'bottom' ? fy + 0.05 : fy + fh - gap - 0.05 - hl;
+    if (p.knob) {
+      const k = cyl(g, 0.014, 0.014, 0.024, 0, 0, 0, hm, 14);
+      k.rotation.x = Math.PI / 2;
+      k.position.set(hx, p.handleAt === 'bottom' ? fy + 0.065 : fy + fh - gap - 0.065, d / 2 + 0.012);
+    } else box(g, 0.012, hl, 0.022, hx, hy, d / 2 + 0.008, hm);
+  }
 
   const BOOKS = ['#8c3b2e', '#2f4858', '#c9a063', '#e8e2d6', '#5c7a5f', '#33363b', '#b85c38', '#d8a7a0', '#486d8a', '#f3e3a8'];
   // livres rangés sur une planche, à partir de l'abscisse x0 ; l : largeur libre, zd : fond du meuble. Une rangée sur huit reste vide.
