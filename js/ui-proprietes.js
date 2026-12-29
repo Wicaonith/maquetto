@@ -25,6 +25,7 @@
   UI.rebuildProps = rebuild;
 
   // --- note
+  // texte de la note, sa taille, son fond, sa flèche
   function notePanel(id) {
     const N = () => M.noteById(id) || {};
     head('Note', 'Glissez-la, ou la pointe de sa flèche, dans le plan');
@@ -60,6 +61,7 @@
   // --- projet (aucune sélection)
   const st = () => M.state.settings;
   const AFFICHAGES = [['Cotes', 'showDims'], ['Électricité', 'showElec'], ['Plomberie', 'showEau'], ['Notes', 'showNotes'], ['Chevauchements', 'showClash']];
+  // réglages du projet, quand rien n'est choisi
   function projectPanel() {
     head('Projet', 'Réglages généraux');
     niveauAffiche();
@@ -71,6 +73,7 @@
     actions(btn('Ajuster l’échelle…', scaleDialog));
     surfaces();
   }
+  // nom et hauteur du niveau affiché ; il se supprime s'il en reste un autre
   function niveauAffiche() {
     sect('Niveau affiché');
     text('Nom', () => M.level.name, (v) => {
@@ -85,6 +88,7 @@
       ]);
     }, 'danger'));
   }
+  // épaisseur et peinture des murs à venir, et ce que mesure une longueur tapée
   function nouveauxMurs() {
     sect('Nouveaux murs');
     num('Épaisseur', () => cm(st().wallThickness), (v) => {
@@ -97,6 +101,7 @@
       st().wallColor = c;
     }, WALL_COLORS.slice(0, 12), { noLive: true });
   }
+  // pas de la grille, aimantation, et ce que le plan montre
   function grilleEtAffichage() {
     sect('Grille et aimantation');
     select('Pas de la grille', [['0.01', '1 cm'], ['0.05', '5 cm'], ['0.1', '10 cm'], ['0.25', '25 cm'], ['0.5', '50 cm']], () => st().grid, (v) => {
@@ -155,6 +160,7 @@
     t.append(el('tr', { class: 'tot' }, el('td', null, 'Total'), el('td', null, U.fmtArea(total)), el('td', null, U.fmtArea(carrez))));
     return t;
   }
+  // tableau des surfaces, tenu à jour quand le plan change
   function surfaces() {
     sect('Surfaces');
     const box = el('div');
@@ -191,6 +197,7 @@
   }
 
   // --- mur
+  // nom d'un côté du mur : la pièce où il donne, « extérieur », ou sa place sur le plan
   function sideLabel(id, side) {
     const r = M.wallSideRoom(id, side);
     if (r) return 'Côté ' + ((r.seed && r.seed.name) || 'pièce de ' + U.fmtArea(r.area));
@@ -207,6 +214,7 @@
     const w = mur(id);
     return !w.a || Math.abs(w.b.x - w.a.x) >= Math.abs(w.b.y - w.a.y);
   };
+  // panneau d'un mur ; sel.side : la face cliquée, s'il y en a une
   function wallPanel(sel) {
     const id = sel.id;
     head('Mur', 'Glissez le mur, ou ses extrémités, dans le plan');
@@ -265,6 +273,7 @@
     actions(...(sel.side === 'R' ? cotes.reverse() : cotes).map((s) => btn(cotes.length > 1 ? sideLabel(id, s) : 'Voir ce mur de face', () => UI.faceDialog(id, s))));
     note('Les meubles, les prises et les ouvertures avec leurs cotes, à imprimer à l’échelle.');
   }
+  // épaisseur et hauteur
   function dimensionsMur(id) {
     const W = () => mur(id);
     sect('Dimensions');
@@ -411,6 +420,7 @@
   }
 
   // --- ouverture
+  // panneau d'une porte, d'une fenêtre ou d'un passage
   function openingPanel(id) {
     const O = () => M.openingById(id) || {}, o = O();
     head(M.OPENINGS[o.kind].name, 'Glissez-la le long du mur dans le plan');
@@ -466,6 +476,7 @@
 
   // --- pièce
   const swatchCache = new Map();
+  // échantillon d'un sol dans sa couleur, gardé en mémoire
   function floorSwatch(type, col) {
     const k = type + col;
     if (!swatchCache.has(k)) swatchCache.set(k, X.swatch(type, col, 72));
@@ -477,6 +488,7 @@
     const r = piece();
     return r ? M.ensureSeed(r) : {};
   };
+  // panneau de la pièce choisie
   function roomPanel() {
     entetePiece();
     solPiece();
@@ -509,6 +521,7 @@
     });
     note('Pour un balcon, une terrasse ou une gaine. La pièce n’a pas de plafond et ne compte pas dans les totaux.');
   }
+  // revêtement du sol, sa teinte, le sens du motif
   function solPiece() {
     sect('Sol');
     const chips = el('div', { class: 'chips' });
@@ -540,6 +553,7 @@
     }
     return c;
   }
+  // peinture et habillage de tous les murs de la pièce à la fois, et la visite en 3D
   function mursPiece() {
     sect('Murs de la pièce');
     color('Repeindre tous les murs', couleurDesMurs, (c) => {

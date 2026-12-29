@@ -4,6 +4,7 @@
   const S3D = window.S3D, U = S3D.U, M = S3D.Model, E = S3D.Editor, V = S3D.View3D, UI = S3D.UI, el = U.el;
   const { $, lire, garder, lireObjet } = UI.base;
 
+  // outils de dessin, dans l'ordre de la barre
   const TOOLS = [
     { id: 'select', name: 'Sélection', tip: 'Sélectionner et déplacer (V)', icon: '<path d="M6 3l5.5 15 2.2-6.3L20 9.5z"/>' },
     { id: 'wall', name: 'Mur', tip: 'Tracer des murs point par point (M)', icon: '<path d="M3 9h18v6H3zM9 9v6M15 9v6"/>' },
@@ -26,6 +27,7 @@
     root.append(el('button', { type: 'button', class: 'add', title: 'Ajouter un étage au-dessus', onclick: addLevelDialog }, '＋ Étage'));
     $('levelMode').hidden = M.state.levels.length < 2;
   }
+  // fenêtre « Ajouter un étage » : ce que le nouvel étage reprend du niveau affiché
   function addLevelDialog() {
     const pick = (mode) => () => {
       UI.closeModal();
@@ -42,6 +44,7 @@
 
   // ------------------------------------------------------------------ vues, état, aide
   UI.view = 'split';
+  /** Montre le plan seul, la 3D seule ou les deux. @param {string} v '2d', '3d' ou 'split' */
   UI.setView = function (v) {
     UI.view = v;
     $('views').className = v === '2d' ? 'v2d' : v === '3d' ? 'v3d' : 'vsplit';
@@ -50,6 +53,7 @@
     garder('simu3d.vue', v);
   };
 
+  // barre du bas : le conseil du moment et les surfaces
   function updateStatus() {
     $('hint').textContent = V.ok && V.mode === 'walk' && S3D.activePane === '3d' ? 'Flèches ou ZQSD pour avancer, glisser pour regarder, Échap pour sortir' : E.hint();
     const n = M.state.levels.length, a = M.totalArea();
@@ -84,6 +88,7 @@
     ['Alt', 'Couper l’aimantation (maintenir)'], ['Espace', 'Déplacer le plan (maintenir)'],
     ['Échap', 'Annuler ou quitter l’outil'], ['?', 'Ouvrir cette aide'],
   ];
+  /** Fenêtre « Aide et raccourcis ». */
   UI.helpDialog = function () {
     const touches = (t) => el('span', { class: 'touches' }, t.split('+').flatMap((x, i) => (i ? [' + ', el('kbd', null, x)] : [el('kbd', null, x)])));
     const raccourcis = el('div', { class: 'help-keys' }, RACCOURCIS.map(([t, quoi]) => el('div', null, touches(t), el('span', null, quoi)))), rows = [];
@@ -281,6 +286,7 @@
     applySides();
   }
 
+  /** Branche toute l'interface. À appeler une fois, après le plan 2D et la vue 3D. */
   UI.init = function () {
     brancherBarre();
     UI.brancherPlans();

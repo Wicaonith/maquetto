@@ -18,6 +18,7 @@
     return cv;
   }
 
+  /** Fenêtre « Vue de face » d'un côté de mur. @param {string} wallId @param {string} side 'L' ou 'R' */
   UI.faceDialog = function (wallId, side) {
     const lue = F.lire(wallId, side), montrer = { meubles: true, elec: true, eau: true }, zone = el('div', { class: 'face-zone' });
     const vue = () => F.filtrer(lue, montrer), fichier = () => nomFichier() + '_' + nomFichier(lue.nom);

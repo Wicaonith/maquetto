@@ -17,11 +17,13 @@
     telecharger(nomFichier() + '.maquetto.json', M.exportJSON());
     UI.toast('Copie du plan dans vos téléchargements');
   };
+  /** Enregistre tout de suite le plan ouvert dans « Mes plans », et dit si cela a marché. */
   UI.save = async function () {
     await Plans.sauver(true);
     UI.toast(Plans.enregistre() ? 'Plan enregistré dans Maquetto' : 'Le plan n’a pas pu être enregistré. Cliquez « Non enregistré » pour en garder une copie.');
   };
   let prevenu = false; // une seule fenêtre par panne
+  // met à jour le témoin « Enregistré » ; prévient une fois quand l'enregistrement ne marche plus
   function etatEnregistrement() {
     if (!UI.plansPrets) return; // la recherche des plans n'est pas finie : rien à dire encore
     const ok = Plans.enregistre(), s = $('garde');
@@ -54,6 +56,7 @@
     });
   };
   const vide = () => M.load(Object.assign(M.blank(), { custom: JSON.parse(JSON.stringify(M.state.custom || [])) }));
+  /** Fenêtre « Nouveau plan » : vide, copie du plan ouvert, ou d'après une image. */
   UI.nouveauDialog = function () {
     const choix = (titre, texte, action) => el('button', { type: 'button', onclick: () => {
       UI.closeModal();
@@ -88,6 +91,7 @@
   };
 
   // ------------------------------------------------------------------ la liste
+  // carte d'un plan : son image, son nom à changer sur place, ses boutons ; refaire redessine la liste
   function carte(f, refaire) {
     const ouvert = f.id === M.planId;
     const nom = el('input', { type: 'text', value: f.nom, 'aria-label': 'Nom du plan', spellcheck: 'false', maxlength: 80 });
@@ -119,6 +123,7 @@
         bouton('Fichier', () => Plans.fichier(f.id).then((t) => telecharger(nomFichier(f.nom) + '.maquetto.json', t), rate('Le fichier n’a pas pu être créé'))),
         bouton('Supprimer', () => supprimer(f), 'danger')));
   }
+  // demande confirmation ; « Annuler » revient à la liste
   function supprimer(f) {
     UI.modal('Supprimer « ' + f.nom + ' » ?', 'Ce plan sera effacé de cet ordinateur. Cette suppression ne s’annule pas.', null, [
       { label: 'Annuler', action: () => {
@@ -130,6 +135,7 @@
       } },
     ]);
   }
+  /** Fenêtre « Mes plans ». Si l'ordinateur ne peut pas garder de liste, propose d'ouvrir un fichier. */
   UI.plansDialog = async function () {
     if (!Plans.disponible()) return $('fileOpen').click(); // pas de liste possible : reste l'ouverture d'un fichier
     await Plans.sauver(true);
@@ -152,6 +158,7 @@
     d.querySelector('.actions .primary').focus(); // pas le nom du premier plan : une touche le changerait
   };
 
+  /** À appeler au démarrage : boutons du haut, témoin d'enregistrement, ouverture d'un fichier. */
   UI.brancherPlans = function () {
     $('btnPlans').onclick = UI.plansDialog;
     $('btnNew').onclick = UI.nouveauDialog;

@@ -44,6 +44,7 @@
     } };
   }
 
+  // construit le panneau ; rend de quoi le remettre à jour (tout : refaire aussi les heures de soleil des pièces)
   function remplir(boite) {
     const r = rose(), degres = el('input', { type: 'number', min: 0, max: 359, 'aria-label': 'Direction du nord, en degrés' });
     degres.addEventListener('change', () => {
@@ -90,6 +91,7 @@
     };
   }
 
+  // allume ou éteint le soleil ; au premier allumage, part de maintenant s'il fait jour
   function basculer(actif) {
     if (actif && !V.soleil.jour) {
       // maintenant s'il fait jour, sinon le milieu de la journée
@@ -108,6 +110,7 @@
     if (actif) $('right').scrollTop = 0;
   }
 
+  /** À appeler au démarrage : le bouton du soleil et son panneau, tenus à jour avec le plan. */
   UI.brancherSoleil = function () {
     const boite = $('soleil'), b = $('btnSoleil');
     if (!V.ok) return b.remove();

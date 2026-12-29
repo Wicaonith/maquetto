@@ -11,6 +11,7 @@
     if (!vignettes.has(k)) vignettes.set(k, (V.ok && V.thumbs([{ key: 'g', construire: () => V.ensemble(g.meubles) }], 128).g) || dessin2d(g));
     return vignettes.get(k);
   }
+  // les meubles du groupe vus de dessus, cadrés dans 96 px
   function dessin2d(g) {
     const S = 96, cv = el('canvas', { width: S, height: S }), ctx = cv.getContext('2d'), t = G.taille(g), k = (S - 20) / Math.max(t.w, t.d);
     ctx.translate(S / 2, S / 2);
@@ -25,6 +26,7 @@
     return cv.toDataURL();
   }
 
+  // fenêtre qui demande un nom ; fn(nom) fait l'enregistrement et rend false s'il a échoué
   function demanderNom(titre, sous, nom, bouton, fn) {
     const inp = el('input', { type: 'text', value: nom, maxlength: 80, 'aria-label': 'Nom du groupe', style: { width: '100%' } });
     const ok = () => {
@@ -52,6 +54,7 @@
       return ok;
     });
   };
+  // demande confirmation avant de retirer le groupe
   function supprimer(g) {
     UI.modal('Supprimer « ' + g.nom + ' » ?', 'Le groupe sera retiré de « Mes groupes ». Les meubles déjà posés restent.', null, [
       { label: 'Annuler' },
@@ -62,6 +65,7 @@
     ]);
   }
 
+  // carte d'un groupe, avec ses boutons pour le renommer ou le supprimer
   function carte(g) {
     const t = G.taille(g), petit = (texte, titre, fn) => el('button', { type: 'button', title: titre, 'aria-label': titre, onclick: (e) => {
       e.stopPropagation();

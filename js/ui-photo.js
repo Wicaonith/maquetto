@@ -59,6 +59,7 @@
     if (!r || !r.out) throw new Error((r && r.error) || 'L’analyse a échoué.');
     return { out: r.out, cost: cout(r, model) };
   }
+  // message à montrer quand Claude refuse la demande ; j : sa réponse d'erreur, si elle est lisible
   const aiError = (status, j) => {
     const msg = (j && j.error && j.error.message) || '';
     if (status === 401) return 'Claude refuse cette clé. Vérifiez-la avec « Changer la clé ».';
@@ -67,6 +68,7 @@
     if (status >= 500) return 'Claude est indisponible. Réessayez plus tard.';
     return 'Demande refusée (' + status + ')' + (msg ? ' : ' + msg : '');
   };
+  // appel direct à Claude avec la clé de l'utilisateur. Rend { out, cost } : la réponse lue et son prix. Une panne lève une erreur à montrer telle quelle
   async function aiFurniture(key, model, kind, jpeg, hint) {
     const send = (fallback) => {
       const headers = { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2026-10-21', 'anthropic-dangerous-direct-browser-access': 'true' };
@@ -103,11 +105,13 @@
   const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
   const pwKey = async (pw, salt, iter) => crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: iter, hash: 'SHA-256' },
     await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']), { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  // chiffre la clé avec le mot de passe ; rend ce qui s'écrit dans js/cle-protegee.js
   async function lockKey(key, pw) {
     const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12)), iter = 600000;
     const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await pwKey(pw, salt, iter), new TextEncoder().encode(key));
     return { v: 1, iter, salt: b64(salt), iv: b64(iv), data: b64(data) };
   }
+  // rend la clé en clair, ou lève « Mot de passe incorrect. »
   async function unlockKey(box, pw) {
     try {
       const k = await pwKey(pw, unb64(box.salt), box.iter);
@@ -116,6 +120,7 @@
       throw new Error('Mot de passe incorrect.');
     }
   }
+  /** Fenêtre qui chiffre une clé par mot de passe et donne le fichier à mettre en ligne. */
   UI.lockDialog = function () {
     const form = el('div');
     const frow = (label, ctl) => form.append(ligne(label, ctl));
@@ -303,6 +308,7 @@
         } },
       ]);
   }
+  /** Fenêtre « Créer un meuble à partir d'une photo » : la réponse de Claude ouvre l'atelier, déjà rempli. */
   UI.photoDialog = () => aiDialog({
     kind: 'meuble', title: 'Créer un meuble à partir d’une photo', go: 'Analyser la photo', fileLabel: 'Photo', hintPh: 'ex. largeur 120 cm',
     sub: 'Claude dessine une version simplifiée du meuble et estime ses dimensions. Vous pourrez les corriger avant de l’ajouter.',
@@ -325,6 +331,7 @@
     if (V.ok) V.fit();
     return r;
   }
+  /** Fenêtre « Créer le plan à partir d'une image » : la réponse de Claude devient un nouveau plan. */
   UI.planDialog = () => aiDialog({
     kind: 'plan', title: 'Créer le plan à partir d’une image', go: 'Analyser le plan', fileLabel: 'Image du plan', hintPh: 'ex. le séjour fait 339 cm de large', maxSide: 2400,
     sub: 'Claude relève les murs, les portes, les fenêtres et le nom des pièces, un niveau à la fois. Le résultat est un nouveau plan, à côté de celui qui est ouvert.',

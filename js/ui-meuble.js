@@ -35,6 +35,7 @@
     refreshers.push(sync);
   }
 
+  // taille et hauteur de pose ; une prise ou une arrivée d'eau n'a que la hauteur de son milieu
   function dimensions(F, def) {
     if (def.reseau) {
       sect('Pose');
@@ -77,6 +78,7 @@
     note('L’inclinaison change la longueur au sol. Le haut de l’escalier ne bouge pas.');
   }
 
+  // angle du meuble, au degré près ou par quarts de tour
   function orientation(F) {
     sect('Orientation');
     num('Rotation', () => Math.round(F().rot || 0), (v) => {
@@ -92,6 +94,7 @@
     note('Ce meuble fait partie d’un groupe.');
     actions(btn('Prendre tout le groupe', () => M.selectFurn(M.groupe(id))), btn('Le sortir du groupe', () => M.degrouper()));
   }
+  // boutons pour aligner les meubles choisis et, à partir de trois, les répartir
   function aligner() {
     const b = (texte, axe, ou) => btn(texte, () => M.alignSel(axe, ou));
     sect('Aligner');
@@ -101,6 +104,7 @@
     actions(btn('Répartir en largeur', () => M.repartirSel('x')), btn('Répartir en hauteur', () => M.repartirSel('y')));
     note('Répartir met le même écart entre eux, sans bouger les deux du bout.');
   }
+  /** Panneau de plusieurs meubles choisis : groupe, alignement, rotation d'un bloc. */
   UI.multiPanel = function () {
     const liste = M.selFurn(), groupe = M.estGroupe(liste), noms = new Map();
     head(groupe ? 'Groupe' : 'Sélection', liste.length + ' meubles');
@@ -122,6 +126,7 @@
     actions(btn('Dupliquer', () => M.duplicateSel()), btn('Supprimer', () => M.removeSel(), 'danger'));
   };
 
+  // une ou deux couleurs, sous le nom que leur donne le modèle
   function couleurs(F, def) {
     const labels = C.couleurs(F(), def);
     if (!labels.length) return;
@@ -218,6 +223,7 @@
 
   // ---------------------------------------------------------------- casier à cases (KALLAX) : une case = un bouton
   const NOMS_CASES = { door: 'Porte', drawers: 'Tiroirs', box: 'Boîte', shelf: 'Tabl.' };
+  // un clic sur une case la fait passer au contenu suivant
   function cases(F, def) {
     const [gc, gr] = def.grid, KINDS = C.CASES;
     const cur = () => {

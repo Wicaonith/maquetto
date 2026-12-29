@@ -11,6 +11,7 @@
   const NOSAVE = 'Impossible d’enregistrer « Mes meubles » sur cet ordinateur (stockage plein ou bloqué)';
 
   let toastT = 0;
+  /** Message bref, effacé au bout de quelques secondes. */
   UI.toast = function (msg) {
     const t = $('toast');
     t.textContent = msg;
@@ -20,12 +21,22 @@
       t.hidden = true;
     }, 2800);
   };
+  /** Ferme la fenêtre ouverte. */
   UI.closeModal = function () {
     const m = $('modal');
     m.hidden = true;
     m.textContent = '';
   };
+  /** Vrai tant qu'une fenêtre est ouverte. */
   UI.modalOpen = () => !$('modal').hidden;
+  /**
+   * Ouvre une fenêtre par-dessus la page. Un clic à côté la ferme, et son premier champ reçoit le curseur.
+   * @param {string} title
+   * @param {?string} sub phrase sous le titre
+   * @param {?Node} body
+   * @param {{label: string, primary?: boolean, danger?: boolean, action?: function(): *}[]} [buttons] « Fermer » seul si rien n'est donné ;
+   *   une action qui rend false laisse la fenêtre ouverte
+   */
   UI.modal = function (title, sub, body, buttons) {
     const m = $('modal');
     m.textContent = '';
@@ -53,6 +64,7 @@
   };
 
   // sélecteur de couleur réutilisable
+  // get : la couleur en cours ; onPick(c) : couleur choisie ; onLive(c) : pendant le choix d'une couleur libre. Rend { el, sync }
   function colorPicker(get, palette, onPick, onLive) {
     const inp = el('input', { type: 'color', title: 'Autre couleur…' });
     const wrap = el('div', { class: 'swatches' });
@@ -77,12 +89,14 @@
       return '';
     }
   };
+  // garder(k, '') efface le réglage
   const garder = (k, v) => {
     try {
       if (v) localStorage.setItem(k, v);
       else localStorage.removeItem(k);
     } catch (e) { /* ignore */ }
   };
+  // réglage rangé en JSON
   const lireObjet = (k) => {
     try {
       return JSON.parse(lire(k) || '{}') || {};

@@ -17,6 +17,7 @@
     const place = Cp.place(e.quoi, k ? e.b : e.a), choisi = e === c.choisi;
     return { i, place, couleur: GENRES[e.genre][1], choisi, avant: k && choisi && e.a ? Cp.place(e.quoi, e.a) : null };
   }));
+  // redessine les deux plans, en 2D ou en 3D, à la taille de leur volet
   function dessiner() {
     c.attente = 0;
     const W = c.toiles[0].parentNode.clientWidth, H = c.toiles[0].parentNode.clientHeight;
@@ -108,6 +109,7 @@
     barre();
     redessiner();
   }
+  // passe en 2D ou en 3D ; la vue 3D n'est créée qu'à la première demande
   function choisirVue(vue) {
     c.vue = vue;
     c.cadrer = true;
@@ -120,6 +122,7 @@
     if (c.trois) c.trois.controls.enabled = vue === '3d';
     choisirNiveau(c.i);
   }
+  // choisit une différence de la liste (un second clic l'oublie) et va la montrer ; i : son niveau
   function choisirEcart(e, i) {
     c.choisi = c.choisi === e ? null : e;
     if (i !== c.i) c.cadrer = true;
@@ -152,6 +155,7 @@
       }) : null,
     ].filter(Boolean));
   }
+  // liste des différences, par niveau puis par genre
   function liste() {
     const total = c.niveaux.reduce((s, n) => s + n.ecarts.length, 0), blocs = [el('h3', null, total ? nombre(total, 'différence') : 'Aucune différence')];
     if (!total) blocs.push(el('p', { class: 'hint-text' }, 'Les murs, les ouvertures et les meubles sont les mêmes.'));
@@ -178,6 +182,7 @@
     e.stopPropagation();
     if (e.key === 'Escape') fermer();
   }
+  // ferme la comparaison et rend la page
   function fermer() {
     if (!c) return;
     if (c.trois) c.trois.fermer();

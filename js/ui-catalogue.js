@@ -9,6 +9,7 @@
   const thumbKey = (d) => [d.id, d.base || '', d.pieces ? JSON.stringify(d.pieces) : '', d.custom ? JSON.stringify([C.opt({}, d), d.cells]) : '', d.w, d.d, d.h, d.c1, d.c2].join('|');
   // d.vignette : taille et réglages à montrer, quand ceux de départ ne se reconnaissent pas en petit
   const asFurn = (d) => Object.assign({ type: d.id, x: 0, y: 0, rot: 0, w: d.w, d: d.d, h: d.h, color: d.c1, color2: d.c2 }, !d.custom && d.vignette);
+  // vignette 2D d'un modèle : son dessin du plan, cadré dans 96 px
   function icon2d(d) {
     const S = 96, cv = el('canvas', { width: S, height: S }), ctx = cv.getContext('2d'), f = asFurn(d);
     const k = d.reseau ? S * (d.reseau === 'eau' ? 2.4 : 3) : (S - 20) / Math.max(f.w, f.d);
@@ -28,6 +29,7 @@
     }
     if (thumbQueue.length && !thumbRaf) thumbRaf = requestAnimationFrame(flushThumbs);
   }, { root: $('catalog'), rootMargin: '300px' });
+  // dessine d'un coup les vignettes 3D en attente et les garde en mémoire
   function flushThumbs() {
     thumbRaf = 0;
     const q = thumbQueue;
@@ -44,6 +46,7 @@
       x.img.src = out[x.k];
     }
   }
+  // vignette d'un modèle : celle en mémoire, sinon le dessin 2D en attendant la 3D
   function setThumb(img, d) {
     const k = thumbKey(d), hit = thumbCache.get(k);
     if (hit) {
@@ -101,6 +104,7 @@
       S3D.dragType = null;
     });
   }
+  // carte d'un modèle ; celles de « Mes meubles » ont en plus leurs boutons : garder, modifier, supprimer
   function card(d) {
     const img = el('img', { class: 'thumb', alt: '', draggable: 'false' });
     setThumb(img, d);
@@ -122,6 +126,7 @@
     }
     return c;
   }
+  // demande confirmation, puis retire le modèle ; les meubles déjà posés gardent leurs réglages
   function removeCustom(id) {
     const cu = C.customModel(id);
     if (!cu) return;
@@ -143,6 +148,7 @@
     ]);
   }
   // ---- envoyer ses meubles à quelqu'un, ou les reprendre sur un autre ordinateur
+  /** Fenêtre d'export : les meubles cochés partent dans un fichier. */
   UI.exportFurniture = function () {
     const all = C.customs().filter((d) => !S3D.Lib.isStruct(d.id));
     if (!all.length) return UI.toast('« Mes meubles » est vide');
@@ -162,11 +168,13 @@
         } },
       ]);
   };
+  /** Ajoute à « Mes meubles » ceux du fichier dont voici le texte, et dit combien. */
   UI.importFurnitureText = function (text) {
     const r = S3D.Lib.importJSON(text);
     renderCatalog();
     UI.toast(!r.saved ? NOSAVE : (r.added ? r.added + (r.added > 1 ? ' meubles ajoutés' : ' meuble ajouté') + ' à « Mes meubles »' : 'Aucun nouveau meuble dans ce fichier') + (r.known ? ' (' + r.known + ' déjà présent' + (r.known > 1 ? 's' : '') + ')' : ''));
   };
+  /** Demande un fichier de meubles et l'importe. */
   UI.importFurniture = function () {
     const inp = el('input', { type: 'file', accept: '.json,application/json' });
     inp.addEventListener('change', async () => {
@@ -188,12 +196,14 @@
   // celles que l'on replie le restent jusqu'au prochain changement de filtre.
   const filtre = { mots: '', piece: '', enseigne: '' }, plies = new Set();
   const filtreActif = () => !!(filtre.mots || filtre.piece || filtre.enseigne);
+  // change un ou plusieurs filtres et redessine le catalogue depuis le haut
   function filtrer(champs) {
     Object.assign(filtre, champs);
     plies.clear();
     renderCatalog();
     $('catalog').scrollTop = 0;
   }
+  // listes « Pièce » et « Enseigne » avec le nombre de meubles de chaque choix, et résumé du filtre en cours
   function renderFiltres(tous) {
     for (const [id, champ, titre] of [['catPiece', 'piece', 'Pièce'], ['catEnseigne', 'enseigne', 'Enseigne']]) {
       const options = S3D.Filtres.choix(tous, filtre, champ).filter((c) => c.n || c.id === filtre[champ]);
@@ -260,6 +270,7 @@
   };
   Object.assign(UI, { icon2d, freeSpot, posable });
 
+  /** À appeler au démarrage : recherche, filtres et boutons de création. */
   UI.initCatalog = function () {
     $('catSearch').addEventListener('input', () => filtrer({ mots: $('catSearch').value.trim() }));
     $('catPiece').onchange = (e) => filtrer({ piece: e.target.value });

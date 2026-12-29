@@ -8,6 +8,7 @@
   let P = panneau; // là où s'ajoutent les champs : le panneau, ou un cadre à l'intérieur
   // chaque champ y ajoute de quoi relire sa valeur quand le plan change
   const refreshers = [];
+  // vide le panneau avant de le reconstruire
   const vider = () => {
     refreshers.length = 0;
     P = panneau;
@@ -62,6 +63,7 @@
     refreshers.push(sync);
     return row(label, avecUnite(inp, o.unit));
   }
+  // text : o = { placeholder, list (propositions), after (appelé une fois le plan enregistré) } ; rend le champ
   function text(label, get, set, o) {
     o = o || {};
     const inp = el('input', { type: 'text', spellcheck: 'false', placeholder: o.placeholder || '' });
@@ -86,6 +88,7 @@
     row(label, inp);
     return inp;
   }
+  // select : options = [[valeur, texte], …] ; o.rebuild refait le panneau après le choix
   function select(label, options, get, set, o) {
     const s = el('select', null, options.map(([v, t]) => el('option', { value: v }, t)));
     const sync = () => {
@@ -100,6 +103,7 @@
     refreshers.push(sync);
     return row(label, s);
   }
+  // check : case à cocher
   function check(label, get, set) {
     const c = el('input', { type: 'checkbox' });
     const sync = () => {
@@ -113,6 +117,7 @@
     refreshers.push(sync);
     return row(label, c);
   }
+  // color : pastilles de la palette et couleur libre ; avec o.noLive, le plan ne change qu'une fois la couleur choisie
   function color(label, get, set, palette, o) {
     o = o || {};
     const cp = colorPicker(get, palette, (c) => {

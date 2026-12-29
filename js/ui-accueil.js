@@ -16,6 +16,7 @@
 
   let etape = -1, exemple = false; // exemple : premier lancement, sur l'appartement d'exemple
 
+  // met le trou sur la zone de l'étape, et la bulle à côté sans sortir de la fenêtre
   function placer() {
     const zone = ETAPES[etape][0] && document.querySelector(ETAPES[etape][0]).getBoundingClientRect(), a = $('accueil');
     const trou = a.querySelector('.trou'), bulle = a.querySelector('.bulle'), L = window.innerWidth, H = window.innerHeight, b = bulle.getBoundingClientRect();
@@ -31,6 +32,7 @@
     }
     Object.assign(bulle.style, { left: U.clamp(x, MARGE, Math.max(MARGE, L - b.width - MARGE)) + 'px', top: U.clamp(y, MARGE, Math.max(MARGE, H - b.height - MARGE)) + 'px' });
   }
+  // affiche l'étape i : son texte et ses boutons, qui changent à la dernière
   function montrer(i) {
     etape = i;
     const [, titre, texte] = ETAPES[i], fin = i === ETAPES.length - 1;
@@ -45,6 +47,7 @@
     placer();
     suite.focus();
   }
+  // ferme la visite et retient qu'elle a été vue
   function fermer() {
     garder(VU, '1');
     $('accueil').hidden = true;

@@ -15,11 +15,13 @@
     }
     return t;
   }
+  // copie la liste dans le presse-papiers, en colonnes pour un tableur
   function copier(liste) {
     const rate = () => UI.toast('La copie a échoué. Essayez « Fichier pour tableur ».');
     if (!navigator.clipboard) return rate();
     navigator.clipboard.writeText(I.texte(liste, '\t')).then(() => UI.toast('Liste copiée. Collez-la dans un tableur ou un message.'), rate);
   }
+  /** Fenêtre « Liste des meubles » : à imprimer, à copier ou à ouvrir dans un tableur. */
   UI.listeDialog = function () {
     const liste = I.lister(), n = I.nombre(liste);
     if (!n) return UI.toast('Il n’y a pas encore de meuble dans ce plan');
@@ -32,6 +34,7 @@
   };
 
   // ------------------------------------------------------------------ plan à l'échelle
+  /** Fenêtre « Plan à l'échelle » : niveau, format et échelle du PDF. */
   UI.pdfDialog = function () {
     const tous = E.aImprimer(), affiche = tous.filter((n) => n.i === M.state.cur);
     if (!tous.length) return UI.toast('Le plan est vide');
@@ -89,6 +92,7 @@
     liste: UI.listeDialog,
     fichier: () => UI.saveFile(),
   };
+  /** À appeler au démarrage : le menu « Exporter ». */
   UI.brancherExports = function () {
     $('btnExport').onclick = (e) => {
       e.stopPropagation();
