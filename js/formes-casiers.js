@@ -109,28 +109,43 @@
       box(g, w - 2 * t, t, prof, 0, h - t, zc, m);
       for (let r = 0; r < z; r++) box(g, w - 2 * t, sur && r === 0 ? 2 * t : t, prof - 0.004, 0, bas(r), zc - 0.002, m);
 
+      const k = { g, q, z, t, sur, z0, zf, zc, prof, cw, bas, haut, teinte };
       grille.forEach((mot, i) => {
-        const xa = -w / 2 + t + i * cw, l = cw - t, xc = xa + l / 2, hasard = seeded(Math.round(w * 100) * 31 + Math.round(h * 100) + i * 977);
+        const xa = -w / 2 + t + i * cw, l = cw - t, hasard = seeded(Math.round(w * 100) * 31 + Math.round(h * 100) + i * 977);
         for (let r = 0; r < z; r++) {
-          const c = mot[r], y = bas(r) + t * (sur && r === 0 ? 2 : 1), libre = haut(r) - y;
-          const vu = c === 'v' || c === 'h' || (q.ouvert && (c === 'p' || c === 'g'));
-          if (c === 'l') rangeeDeLivres(g, xa, l, y, libre - 0.025, z0, prof, hasard);
-          else if (c === 'o' || vu) objets(g, xa, l, y, libre, zc, prof, hasard);
-          else if (c === 'b') boites(g, xc, l, y, libre, zc, prof, hasard);
-          else if (c === 't' || c === 'd') {
-            const k = c === 'd' ? 2 : 1, hf = (haut(r) - bas(r)) / k;
-            for (let e = 0; e < k; e++) tiroir(g, cw - 0.004, hf - 0.004, xc, bas(r) + e * hf + 0.002 + (r === z - 1 && !e ? 0 : t / 2), zf + 0.002 + EP / 2, teinte, q.poignees);
-          }
-          if (!'pgvh'.includes(c) || ((c === 'g' || c === 'h') && mot[r - 1] === c)) continue; // déjà couverte par la porte du dessus
-          let fin = r;
-          while ((c === 'g' || c === 'h') && mot[fin + 1] === c) fin++;
-          const yb = bas(fin) + (fin === z - 1 ? 0 : t / 2), yh = haut(r) + (r === 0 ? t : t / 2);
-          battantes(g, teinte, { xa: xa - t / 2, xb: xa + l + t / 2, y: yb + 0.002, h: yh - yb - 0.004, z: zf, gauche: i % 2 === 0, genre: () => (c === 'v' || c === 'h' ? 'verre' : 'plein'), ouvert: q.ouvert, style: q.poignees });
+          contenu(k, mot[r], r, xa, l, hasard);
+          facade(k, mot, r, xa, l, i);
         }
       });
     }
     const { build } = reglable(params, ancien, dessiner);
     return { params, build, sym: 'casier', labels: reg.pieds ? ['Corps & façades', 'Pieds'] : ['Corps', 'Façades'], bicolore: (q) => reg.pieds || q.duo };
+  }
+
+  /* Une case d'une colonne. k : les mesures du meuble, prises dans dessiner (bas(r) et haut(r) : la planche du bas et celle du haut de la rangée r).
+     xa, l : le bord gauche et la largeur de la case. */
+  // n tiroirs l'un sur l'autre, sur toute la hauteur de la case
+  function tiroirsDeCase(k, r, xc, n) {
+    const { g, t, z } = k, hf = (k.haut(r) - k.bas(r)) / n;
+    for (let e = 0; e < n; e++) tiroir(g, k.cw - 0.004, hf - 0.004, xc, k.bas(r) + e * hf + 0.002 + (r === z - 1 && !e ? 0 : t / 2), k.zf + 0.002 + EP / 2, k.teinte, k.q.poignees);
+  }
+  // ce qu'on voit dans la case : livres, objets, boîtes ou tiroirs, selon sa lettre c
+  function contenu(k, c, r, xa, l, hasard) {
+    const { g, q, t } = k, xc = xa + l / 2, y = k.bas(r) + t * (k.sur && r === 0 ? 2 : 1), libre = k.haut(r) - y;
+    const vu = c === 'v' || c === 'h' || (q.ouvert && (c === 'p' || c === 'g'));
+    if (c === 'l') rangeeDeLivres(g, xa, l, y, libre - 0.025, k.z0, k.prof, hasard);
+    else if (c === 'o' || vu) objets(g, xa, l, y, libre, k.zc, k.prof, hasard);
+    else if (c === 'b') boites(g, xc, l, y, libre, k.zc, k.prof, hasard);
+    else if (c === 't' || c === 'd') tiroirsDeCase(k, r, xc, c === 'd' ? 2 : 1);
+  }
+  // porte ou vitrine devant la case de la rangée r ; i : le rang de la colonne, qui donne le sens d'ouverture
+  function facade(k, mot, r, xa, l, i) {
+    const { g, q, t, z } = k, c = mot[r];
+    if (!'pgvh'.includes(c) || ((c === 'g' || c === 'h') && mot[r - 1] === c)) return; // déjà couverte par la porte du dessus
+    let fin = r;
+    while ((c === 'g' || c === 'h') && mot[fin + 1] === c) fin++;
+    const yb = k.bas(fin) + (fin === z - 1 ? 0 : t / 2), yh = k.haut(r) + (r === 0 ? t : t / 2);
+    battantes(g, k.teinte, { xa: xa - t / 2, xb: xa + l + t / 2, y: yb + 0.002, h: yh - yb - 0.004, z: k.zf, gauche: i % 2 === 0, genre: () => (c === 'v' || c === 'h' ? 'verre' : 'plein'), ouvert: q.ouvert, style: q.poignees });
   }
 
   function tiroir(g, l, h, x, y, z, o, style) {
