@@ -58,70 +58,93 @@
       box(g, profond ? ep : ll, hh, profond ? ll : ep, profond ? xc + p : xc, y - 0.05 - hh, profond ? z : z + p, m);
     }
   }
-  function caisson(g, x0, x1, y0, y1, z0, z1, mot, o) {
-    const zh = (y1 - y0) / ZONES, l = x1 - x0, xc = (x0 + x1) / 2, prof = z1 - z0, zc = (z0 + z1) / 2, m = mat(o.c1, 0.7), fil = chrome(), garni = o.opt.garni;
-    const hasard = seeded(Math.round(x0 * 1000) + mot.charCodeAt(0) * 31 + mot.charCodeAt(ZONES - 1)), facade = mat(U.shade(o.c1, -0.04), 0.62);
-    const suite = (i) => {
-      let k = i + 1;
-      while (k < ZONES && mot[k] === '-') k++;
-      return k - i; // zones libres sous la tringle, la sienne comprise
-    };
-    for (let i = 0; i < ZONES; i++) {
-      const bas = y1 - (i + 1) * zh, haut = bas + zh, c = mot[i], bloc = (x) => x === 't' || x === 'g';
-      // planche sous une étagère, ou au-dessus d'un bloc de tiroirs ou de paniers
-      if (i < ZONES - 1 && (c === 'e' || (bloc(mot[i + 1]) && !bloc(c)))) box(g, l, EP, prof - 0.02, xc, bas - EP / 2, zc - 0.01, m);
-      if (c === 'e' && garni) {
-        const piles = Math.max(1, Math.floor(l / 0.32)), pas = l / piles;
-        for (let p = 0; p < piles; p++) for (let k = 0, n = Math.floor(hasard() * 5); k < n; k++)
-          box(g, Math.min(0.26, pas - 0.04) - hasard() * 0.02, 0.034, Math.min(0.32, prof - 0.08), x0 + (p + 0.5) * pas, bas + EP / 2 + k * 0.036, zc, mat(TISSUS[Math.floor(hasard() * TISSUS.length)], 0.95));
-      } else if (c === 'p') {
-        const y = haut - 0.07;
-        if (prof >= 0.45) tube(g, [x0, y, zc], [x1, y, zc], 0.0125, fil);
-        else tube(g, [xc, y, z0], [xc, y, z1 - 0.03], 0.0125, fil);
-        if (garni) pendus(g, x0, x1, y, suite(i) * zh - 0.17, zc, prof, hasard);
-      } else if (c === 't') {
-        for (let k = 0; k < 2; k++) {
-          const y = bas + (k * zh) / 2;
-          box(g, l - 0.03, zh * 0.36, prof - 0.06, xc, y + 0.012, zc - 0.025, m);
-          box(g, l - 0.012, zh / 2 - 0.035, 0.018, xc, y + 0.006, z1 - 0.035, facade); // le vide au-dessus sert de poignée
-          box(g, l - 0.004, 0.03, 0.006, xc, y + zh / 2 - 0.029, z1 - 0.046, mat(U.shade(o.c1, -0.32), 0.9)); // ombre de ce vide
-        }
-      } else if (c === 'g') {
-        for (let k = 0; k < 2; k++) {
-          const y = bas + (k * zh) / 2 + 0.015, hb = zh * 0.3, xa = x0 + 0.02, xb = x1 - 0.02, za = z0 + 0.03, zb = z1 - 0.035;
-          for (const yy of [y, y + hb / 2, y + hb]) {
-            for (const z of [za, zb]) tube(g, [xa, yy, z], [xb, yy, z], 0.003, fil);
-            for (const x of [xa, xb]) tube(g, [x, yy, za], [x, yy, zb], 0.003, fil);
-          }
-          for (let q = 0, n = Math.max(2, Math.round(l / 0.07)); q <= n; q++) tube(g, [xa + ((xb - xa) * q) / n, y, zb], [xa + ((xb - xa) * q) / n, y + hb, zb], 0.002, fil);
-          box(g, xb - xa, 0.004, zb - za, xc, y, (za + zb) / 2, mat('#b9bcc0', 0.6, 0.4));
-          if (garni) box(g, (xb - xa) * 0.86, hb * 0.7, (zb - za) * 0.86, xc, y + 0.004, (za + zb) / 2, mat(TISSUS[Math.floor(hasard() * TISSUS.length)], 0.98), 0.03);
-        }
-      } else if (c === 'c') {
-        for (let k = 0; k < 2; k++) {
-          const s = new T.Group(), pl = Math.min(0.34, prof - 0.06);
-          box(s, l - 0.01, 0.014, pl, 0, 0, 0, m);
-          tube(s, [-l / 2 + 0.01, 0.03, pl / 2 - 0.02], [l / 2 - 0.01, 0.03, pl / 2 - 0.02], 0.004, fil);
-          if (garni) for (let p = 0, n = Math.floor(l / 0.23); p < n; p++) {
-            const mc = mat(TISSUS[Math.floor(hasard() * TISSUS.length)], 0.7), x = -l / 2 + ((p + 0.5) * l) / n;
-            for (const dx of [-0.047, 0.047]) {
-              box(s, 0.08, 0.035, 0.25, x + dx, 0.014, 0, mc, 0.015);
-              box(s, 0.075, 0.05, 0.1, x + dx, 0.04, -0.07, mc, 0.02);
-            }
-          }
-          s.rotation.x = 0.25; // l'avant plonge vers la personne
-          s.position.set(xc, bas + (k * zh) / 2 + 0.05, zc);
-          g.add(s);
-        }
-      } else if (c === 'n') {
-        const y = haut - 0.08, n = Math.max(2, Math.floor((l - 0.06) / 0.07)), chute = Math.min(0.62, suite(i) * zh - 0.13);
-        for (const z of [z0 + 0.05, z1 - 0.06]) tube(g, [x0 + 0.01, y, z], [x1 - 0.01, y, z], 0.006, fil);
-        for (let q = 0; q < n; q++) {
-          const x = x0 + 0.04 + ((l - 0.08) * q) / (n - 1);
-          tube(g, [x, y, z0 + 0.05], [x, y, z1 - 0.06], 0.005, fil);
-          if (garni && hasard() > 0.25) box(g, 0.02, chute, Math.min(0.4, prof - 0.16), x, y - chute + 0.008, zc, mat(TISSUS[Math.floor(hasard() * TISSUS.length)], 0.95));
-        }
+  const tissu = (hasard, rugosite) => mat(TISSUS[Math.floor(hasard() * TISSUS.length)], rugosite);
+  // zones dont dispose ce qui pend à la tringle de la zone i : la sienne, et les zones vides en dessous
+  const libres = (mot, i) => {
+    let n = i + 1;
+    while (n < ZONES && mot[n] === '-') n++;
+    return n - i;
+  };
+  /* Contenu d'une zone, par lettre. Chaque dessin reçoit k, les mesures du caisson (voir caisson), et bas, la hauteur du bas de la zone. */
+  // linge plié en piles sur l'étagère
+  function etagere(g, k, bas) {
+    if (!k.garni) return;
+    const piles = Math.max(1, Math.floor(k.l / 0.32)), pas = k.l / piles;
+    for (let p = 0; p < piles; p++) for (let i = 0, n = Math.floor(k.hasard() * 5); i < n; i++)
+      box(g, Math.min(0.26, pas - 0.04) - k.hasard() * 0.02, 0.034, Math.min(0.32, k.prof - 0.08), k.x0 + (p + 0.5) * pas, bas + EP / 2 + i * 0.036, k.zc, tissu(k.hasard, 0.95));
+  }
+  // tringle et vêtements pendus sur nz zones
+  function penderie(g, k, bas, nz) {
+    const y = bas + k.zh - 0.07;
+    if (k.prof >= 0.45) tube(g, [k.x0, y, k.zc], [k.x1, y, k.zc], 0.0125, k.fil);
+    else tube(g, [k.xc, y, k.z0], [k.xc, y, k.z1 - 0.03], 0.0125, k.fil);
+    if (k.garni) pendus(g, k.x0, k.x1, y, nz * k.zh - 0.17, k.zc, k.prof, k.hasard);
+  }
+  // deux tiroirs l'un sur l'autre
+  function tiroirs(g, k, bas) {
+    for (let i = 0; i < 2; i++) {
+      const y = bas + (i * k.zh) / 2;
+      box(g, k.l - 0.03, k.zh * 0.36, k.prof - 0.06, k.xc, y + 0.012, k.zc - 0.025, k.m);
+      box(g, k.l - 0.012, k.zh / 2 - 0.035, 0.018, k.xc, y + 0.006, k.z1 - 0.035, k.facade); // le vide au-dessus sert de poignée
+      box(g, k.l - 0.004, 0.03, 0.006, k.xc, y + k.zh / 2 - 0.029, k.z1 - 0.046, mat(U.shade(k.c1, -0.32), 0.9)); // ombre de ce vide
+    }
+  }
+  // deux paniers en fil
+  function paniers(g, k, bas) {
+    for (let i = 0; i < 2; i++) {
+      const y = bas + (i * k.zh) / 2 + 0.015, hb = k.zh * 0.3, xa = k.x0 + 0.02, xb = k.x1 - 0.02, za = k.z0 + 0.03, zb = k.z1 - 0.035;
+      for (const yy of [y, y + hb / 2, y + hb]) {
+        for (const z of [za, zb]) tube(g, [xa, yy, z], [xb, yy, z], 0.003, k.fil);
+        for (const x of [xa, xb]) tube(g, [x, yy, za], [x, yy, zb], 0.003, k.fil);
       }
+      for (let q = 0, n = Math.max(2, Math.round(k.l / 0.07)); q <= n; q++) tube(g, [xa + ((xb - xa) * q) / n, y, zb], [xa + ((xb - xa) * q) / n, y + hb, zb], 0.002, k.fil);
+      box(g, xb - xa, 0.004, zb - za, k.xc, y, (za + zb) / 2, mat('#b9bcc0', 0.6, 0.4));
+      if (k.garni) box(g, (xb - xa) * 0.86, hb * 0.7, (zb - za) * 0.86, k.xc, y + 0.004, (za + zb) / 2, tissu(k.hasard, 0.98), 0.03);
+    }
+  }
+  // paires de chaussures sur une tablette s
+  function paires(s, k) {
+    for (let p = 0, n = Math.floor(k.l / 0.23); p < n; p++) {
+      const mc = tissu(k.hasard, 0.7), x = -k.l / 2 + ((p + 0.5) * k.l) / n;
+      for (const dx of [-0.047, 0.047]) {
+        box(s, 0.08, 0.035, 0.25, x + dx, 0.014, 0, mc, 0.015);
+        box(s, 0.075, 0.05, 0.1, x + dx, 0.04, -0.07, mc, 0.02);
+      }
+    }
+  }
+  // deux tablettes à chaussures, inclinées
+  function chaussures(g, k, bas) {
+    for (let i = 0; i < 2; i++) {
+      const s = new T.Group(), pl = Math.min(0.34, k.prof - 0.06);
+      box(s, k.l - 0.01, 0.014, pl, 0, 0, 0, k.m);
+      tube(s, [-k.l / 2 + 0.01, 0.03, pl / 2 - 0.02], [k.l / 2 - 0.01, 0.03, pl / 2 - 0.02], 0.004, k.fil);
+      if (k.garni) paires(s, k);
+      s.rotation.x = 0.25; // l'avant plonge vers la personne
+      s.position.set(k.xc, bas + (i * k.zh) / 2 + 0.05, k.zc);
+      g.add(s);
+    }
+  }
+  // porte-pantalons : des tiges d'avant en arrière, et des pantalons qui pendent sur nz zones
+  function pantalons(g, k, bas, nz) {
+    const y = bas + k.zh - 0.08, n = Math.max(2, Math.floor((k.l - 0.06) / 0.07)), chute = Math.min(0.62, nz * k.zh - 0.13);
+    for (const z of [k.z0 + 0.05, k.z1 - 0.06]) tube(g, [k.x0 + 0.01, y, z], [k.x1 - 0.01, y, z], 0.006, k.fil);
+    for (let q = 0; q < n; q++) {
+      const x = k.x0 + 0.04 + ((k.l - 0.08) * q) / (n - 1);
+      tube(g, [x, y, k.z0 + 0.05], [x, y, k.z1 - 0.06], 0.005, k.fil);
+      if (k.garni && k.hasard() > 0.25) box(g, 0.02, chute, Math.min(0.4, k.prof - 0.16), x, y - chute + 0.008, k.zc, tissu(k.hasard, 0.95));
+    }
+  }
+  const ZONE = { e: etagere, p: penderie, t: tiroirs, g: paniers, c: chaussures, n: pantalons };
+  // intérieur d'un caisson, entre x0 et x1, y0 et y1, z0 et z1 ; mot : son contenu, zone du haut d'abord
+  function caisson(g, x0, x1, y0, y1, z0, z1, mot, o) {
+    const zh = (y1 - y0) / ZONES, l = x1 - x0, prof = z1 - z0, bloc = (c) => c === 't' || c === 'g';
+    const k = { x0, x1, z0, z1, zh, l, prof, xc: (x0 + x1) / 2, zc: (z0 + z1) / 2, c1: o.c1, m: mat(o.c1, 0.7), fil: chrome(), garni: o.opt.garni,
+      hasard: seeded(Math.round(x0 * 1000) + mot.charCodeAt(0) * 31 + mot.charCodeAt(ZONES - 1)), facade: mat(U.shade(o.c1, -0.04), 0.62) };
+    for (let i = 0; i < ZONES; i++) {
+      const bas = y1 - (i + 1) * zh, c = mot[i];
+      // planche sous une étagère, ou au-dessus d'un bloc de tiroirs ou de paniers
+      if (i < ZONES - 1 && (c === 'e' || (bloc(mot[i + 1]) && !bloc(c)))) box(g, l, EP, prof - 0.02, k.xc, bas - EP / 2, k.zc - 0.01, k.m);
+      if (ZONE[c]) ZONE[c](g, k, bas, libres(mot, i));
     }
   }
 
