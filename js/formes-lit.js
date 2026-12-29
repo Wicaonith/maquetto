@@ -81,106 +81,137 @@
   }
 
   // ---------------------------------------------------------------- 3D
+  // sous-groupe de g, posé en (x, y, z) et tourné autour de la verticale
+  function sousGroupe(g, x, y, z, tourne) {
+    const s = new T.Group();
+    s.position.set(x, y, z);
+    s.rotation.y = tourne || 0;
+    g.add(s);
+    return s;
+  }
   function dessiner(g, o, q, m, [cCadre, cCouette]) {
     const { w, d, h } = o, cadre = mat(cCadre, 0.6), cTete = q.ctete === 'couette' ? cCouette : NUANCES[q.ctete] || cCadre, haut = Math.max(h, q.haut + 0.05);
-    const groupe = (x, y, z, tourne) => {
-      const s = new T.Group();
-      s.position.set(x, y, z);
-      s.rotation.y = tourne || 0;
-      g.add(s);
-      return s;
-    };
+    const groupe = (x, y, z, tourne) => sousGroupe(g, x, y, z, tourne);
     tete(g, q, m, { w: q.chevets === 'mur' ? w : m.cw, h: haut, d, c: cTete });
     if (q.pied !== 'sans') box(g, m.cw, q.pied === 'haut' ? q.haut + 0.25 : m.yb + q.ep * 0.6, 0.04, 0, 0, d / 2 - 0.02, cadre, 0.01);
     dessous(g, q, m, cadre, cCadre, groupe);
-
-    // matelas et linge, d'un bloc : ils se lèvent avec le sommier du coffre
-    const s = groupe(0, m.yb, m.z0);
+    couchage(groupe(0, m.yb, m.z0), q, m, cCouette);
+    if (m.lc) chevets(q, m, w, cadre, cCadre, groupe);
+    if (q.barriere !== 'sans') barrieres(g, q, m, cadre);
+  }
+  // matelas et linge, d'un bloc : ils se lèvent avec le sommier du coffre
+  function couchage(s, q, m, cCouette) {
     if (m.ouvert && q.sous === 'coffre') {
       s.rotation.x = -0.45;
       box(s, m.mw, 0.03, m.md, 0, -0.03, m.md / 2, mat('#d9d4c8', 0.9));
     }
     box(s, m.mw, q.ep, m.md, 0, 0, m.md / 2, mat('#f3f1ec', 0.95), Math.min(0.05, q.ep * 0.3));
     linge(s, q, m, cCouette);
-
-    if (m.lc) for (const c of [-1, 1]) {
-      const l = m.lc - 0.03, p = groupe(c * (w / 2 - m.lc / 2), 0, m.z0 + CHEVET / 2), hc = q.chevets === 'mur' ? 0.2 : Math.max(0.2, Math.min(q.haut, 0.6)), y = q.chevets === 'mur' ? Math.max(0.05, q.haut - 0.2) : 0, n = q.chevets === 'mur' ? 1 : 2;
+  }
+  // un chevet de chaque côté : posé au sol, deux tiroirs ; accroché à la tête, un seul
+  function chevets(q, m, w, cadre, cCadre, groupe) {
+    const mur = q.chevets === 'mur', l = m.lc - 0.03, hc = mur ? 0.2 : Math.max(0.2, Math.min(q.haut, 0.6)), y = mur ? Math.max(0.05, q.haut - 0.2) : 0, n = mur ? 1 : 2;
+    for (const c of [-1, 1]) {
+      const p = groupe(c * (w / 2 - m.lc / 2), 0, m.z0 + CHEVET / 2);
       box(p, l, hc, CHEVET - EP, 0, y, -EP / 2, cadre, 0.004);
       for (let i = 0; i < n; i++) tiroir(p, l - 0.006, hc / n - 0.006, 0, y + 0.003 + (i * hc) / n, CHEVET / 2 - EP / 2, { c2: U.shade(cCadre, -0.035) }, 'bouton');
     }
-    // barrière : la moitié du lit, côté tête
-    if (q.barriere !== 'sans') for (const [c, k] of [[-1, 'g'], [1, 'd']]) if (q.barriere === k || q.barriere === '2') {
+  }
+  // barrière : la moitié du lit, côté tête
+  function barrieres(g, q, m, cadre) {
+    for (const [c, k] of [[-1, 'g'], [1, 'd']]) if (q.barriere === k || q.barriere === '2') {
       const x = c * (m.cw / 2 - 0.015), l = m.md * 0.55, yh = q.haut + 0.28;
       for (const z of [0.02, l]) box(g, 0.03, yh - m.yb + 0.1, 0.04, x, m.yb - 0.1, m.z0 + z, cadre, 0.006);
       for (const y of [yh - 0.05, q.haut + 0.08]) box(g, 0.022, 0.05, l, x, y, m.z0 + l / 2 + 0.01, cadre, 0.006);
     }
   }
 
+  /* Tête de lit, un dessin par genre. t : largeur w, hauteur h, profondeur du meuble d, couleur c, épaisseur e, position z, matières bois et tissu. */
+  const DESSIN_TETE = { panneau: (g, q, m, t) => box(g, t.w, t.h, t.e, 0, 0, t.z, t.bois, 0.02), tissu: rembourree, capitonne: rembourree, barreaux, niches };
   function tete(g, q, m, { w, h, d, c }) {
-    const e = m.et, z = -d / 2 + e / 2, bois = mat(c, 0.6), tissu = mat(c, 0.95);
-    if (q.tete === 'panneau') box(g, w, h, e, 0, 0, z, bois, 0.02);
-    else if (q.tete === 'tissu' || q.tete === 'capitonne') {
-      const n = q.tete === 'tissu' ? Math.max(1, Math.round(w / 0.8)) : 1, l = w / n;
-      box(g, w, h - 0.01, e * 0.4, 0, 0, z - e * 0.3, mat('#4a3a2e', 0.7));
-      for (let i = 0; i < n; i++) box(g, l - 0.004, h, e * 0.7, -w / 2 + (i + 0.5) * l, 0, z + e * 0.15, tissu, 0.025);
-      if (q.tete !== 'capitonne') return;
-      const nl = Math.max(2, Math.round(w / 0.2)), y0 = q.haut + 0.08;
-      for (let r = 0; r < 4; r++) for (let i = 0; i < nl; i++) {
-        const y = y0 + r * 0.14;
-        if (y < h - 0.05) ball(g, 0.012, -w / 2 + ((i + (r % 2 ? 0.75 : 0.25)) * w) / nl, y, -d / 2 + e, mat(U.shade(c, -0.25), 0.8));
-      }
-    } else if (q.tete === 'barreaux') {
-      const n = Math.max(2, Math.round(w / 0.12));
-      for (const s of [-1, 1]) box(g, 0.05, h, 0.05, s * (w / 2 - 0.025), 0, z, bois, 0.008);
-      for (const y of [h - 0.09, Math.max(0.05, m.yb)]) box(g, w - 0.1, 0.06, 0.035, 0, y, z, bois, 0.008);
-      for (let i = 1; i < n; i++) cyl(g, 0.011, 0.011, Math.max(0.02, h - 0.09 - m.yb), -w / 2 + (i * w) / n, m.yb, z, bois, 10);
-    } else if (q.tete === 'niches') {
-      const n = Math.max(1, Math.round(w / 0.55)), l = (w - 0.02) / n, yn = Math.min(q.haut + 0.12, h - 0.1), dedans = ['#d9d4c9', '#a56a55', '#2f4858', '#5c7a5f'];
-      box(g, w, yn, e, 0, 0, z, bois);
-      box(g, w, h - yn, 0.012, 0, yn, -d / 2 + 0.006, mat(U.shade(c, -0.08), 0.8));
-      box(g, w, 0.02, e, 0, h - 0.02, z, bois);
-      for (let i = 0; i <= n; i++) box(g, 0.02, h - yn, e, -w / 2 + 0.01 + i * l, yn, z, bois);
-      for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) box(g, 0.03, Math.min(0.2, h - yn - 0.05) * (1 - k * 0.12), 0.14, -w / 2 + 0.06 + i * l + k * 0.034, yn, z, mat(dedans[(i + k) % 4], 0.8));
+    const e = m.et, t = { w, h, d, c, e, z: -d / 2 + e / 2, bois: mat(c, 0.6), tissu: mat(c, 0.95) };
+    if (Object.hasOwn(DESSIN_TETE, q.tete)) DESSIN_TETE[q.tete](g, q, m, t);
+  }
+  // rembourrée : un coussin tous les 80 cm ; capitonnée : un seul, piqué de boutons
+  function rembourree(g, q, m, t) {
+    const { w, h, d, c, e, z } = t, n = q.tete === 'tissu' ? Math.max(1, Math.round(w / 0.8)) : 1, l = w / n;
+    box(g, w, h - 0.01, e * 0.4, 0, 0, z - e * 0.3, mat('#4a3a2e', 0.7));
+    for (let i = 0; i < n; i++) box(g, l - 0.004, h, e * 0.7, -w / 2 + (i + 0.5) * l, 0, z + e * 0.15, t.tissu, 0.025);
+    if (q.tete !== 'capitonne') return;
+    const nl = Math.max(2, Math.round(w / 0.2)), y0 = q.haut + 0.08;
+    for (let r = 0; r < 4; r++) for (let i = 0; i < nl; i++) {
+      const y = y0 + r * 0.14;
+      if (y < h - 0.05) ball(g, 0.012, -w / 2 + ((i + (r % 2 ? 0.75 : 0.25)) * w) / nl, y, -d / 2 + e, mat(U.shade(c, -0.25), 0.8));
     }
   }
+  function barreaux(g, q, m, t) {
+    const { w, h, z, bois } = t, n = Math.max(2, Math.round(w / 0.12));
+    for (const s of [-1, 1]) box(g, 0.05, h, 0.05, s * (w / 2 - 0.025), 0, z, bois, 0.008);
+    for (const y of [h - 0.09, Math.max(0.05, m.yb)]) box(g, w - 0.1, 0.06, 0.035, 0, y, z, bois, 0.008);
+    for (let i = 1; i < n; i++) cyl(g, 0.011, 0.011, Math.max(0.02, h - 0.09 - m.yb), -w / 2 + (i * w) / n, m.yb, z, bois, 10);
+  }
+  // tête avec rangements : un socle, puis des niches garnies de livres
+  function niches(g, q, m, t) {
+    const { w, h, d, c, e, z, bois } = t, n = Math.max(1, Math.round(w / 0.55)), l = (w - 0.02) / n, yn = Math.min(q.haut + 0.12, h - 0.1), dedans = ['#d9d4c9', '#a56a55', '#2f4858', '#5c7a5f'];
+    box(g, w, yn, e, 0, 0, z, bois);
+    box(g, w, h - yn, 0.012, 0, yn, -d / 2 + 0.006, mat(U.shade(c, -0.08), 0.8));
+    box(g, w, 0.02, e, 0, h - 0.02, z, bois);
+    for (let i = 0; i <= n; i++) box(g, 0.02, h - yn, e, -w / 2 + 0.01 + i * l, yn, z, bois);
+    for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) box(g, 0.03, Math.min(0.2, h - yn - 0.05) * (1 - k * 0.12), 0.14, -w / 2 + 0.06 + i * l + k * 0.034, yn, z, mat(dedans[(i + k) % 4], 0.8));
+  }
 
+  /* Dessous du lit, un dessin par genre. k : g, q, m (les mesures), cadre (sa matière), groupe (fabrique de sous-groupes), l et zc (longueur et milieu du cadre),
+     front (couleur des façades). */
+  const DESSIN_DESSOUS = { pieds: surPieds, sol: plein, coffre: (k) => (k.m.ouvert ? coffreOuvert(k) : plein(k)), tiroirs: aTiroirs, gigogne };
   function dessous(g, q, m, cadre, cCadre, groupe) {
-    const { cw, yb, z0, z1 } = m, l = z1 - z0, zc = (z0 + z1) / 2, front = { c2: U.shade(cCadre, -0.035) }, t = 0.03;
-    if (q.sous === 'pieds') {
-      const y = Math.max(0.02, yb - 0.2);
-      box(g, cw, yb - y, l, 0, y, zc, cadre, 0.012);
-      legs(groupe(0, 0, zc), cw, l, y, cadre, 0.06, 0.03);
-    } else if (q.sous === 'sol' || (q.sous === 'coffre' && !m.ouvert)) box(g, cw, yb, l, 0, 0, zc, cadre, 0.008);
-    else if (q.sous === 'coffre') {
-      for (const s of [-1, 1]) {
-        box(g, t, yb, l, s * (cw / 2 - t / 2), 0, zc, cadre);
-        box(g, cw - 2 * t, yb, t, 0, 0, zc + s * (l / 2 - t / 2), cadre);
-      }
-      box(g, cw - 2 * t, 0.02, l - 2 * t, 0, 0.01, zc, mat('#d9d4c8', 0.9));
-      // du linge rangé dans le coffre
-      for (let i = 0; i < 3; i++) box(g, Math.min(0.5, cw * 0.3), Math.max(0.03, yb * 0.5), Math.min(0.4, l * 0.2), (i - 1) * cw * 0.31, 0.03, z1 - t - l * 0.18, mat(COUSSINS[i], 0.95), 0.04);
-    } else if (q.sous === 'tiroirs') {
-      const n = U.clamp(Math.round(q.nt), 1, 4), r = EP + 0.002, g0 = vers(q, 'g') ? r : 0, d0 = vers(q, 'd') ? r : 0, p0 = q.cote === 'p' ? r : 0;
-      box(g, cw - g0 - d0, yb, l - p0, (g0 - d0) / 2, 0, zc - p0 / 2, cadre);
-      const cotes = [];
-      if (g0) cotes.push([groupe(-cw / 2 + r, 0, zc, -Math.PI / 2), l]);
-      if (d0) cotes.push([groupe(cw / 2 - r, 0, zc, Math.PI / 2), l]);
-      if (p0) cotes.push([groupe(0, 0, z1 - r), cw]);
-      for (const [s, long] of cotes) for (let i = 0, lt = long / n; i < n; i++) {
-        const x = -long / 2 + (i + 0.5) * lt, sortie = m.ouvert ? TIROIR : 0, ht = Math.max(0.03, yb - 0.05);
-        box(s, lt, 0.04, EP, x, 0, EP / 2, cadre);
-        tiroir(s, lt - 0.006, ht - 0.006, x, 0.044, sortie + EP / 2, front, 'barre');
-        if (sortie) for (const c of [-1, 0, 1]) box(s, c ? 0.012 : lt - 0.05, c ? ht * 0.65 : 0.01, sortie, x + c * (lt / 2 - 0.03), 0.06, sortie / 2, mat('#e9e6df', 0.7));
-      }
-    } else if (q.sous === 'gigogne') {
-      const c = q.sens === 'g' ? -1 : 1, hg = Math.max(0.03, yb - 0.09), hm = hg * 0.5, x = (m.ouvert ? c * (cw / 2 + m.gw / 2 + 0.02) : c * (cw / 2 - m.gw / 2 - 0.02)), lg = l - 0.1;
-      box(g, cw, 0.06, l, 0, yb - 0.06, zc, cadre, 0.008);
-      for (const z of [z0 + 0.025, z1 - 0.025]) box(g, cw, yb, 0.05, 0, 0, z, cadre, 0.008);
-      box(g, 0.03, yb, l, -c * (cw / 2 - 0.015), 0, zc, cadre);
-      box(g, m.gw, hg - hm, lg, x, 0.02, zc, cadre);
-      box(g, m.gw - 0.04, hm, lg - 0.04, x, 0.02 + hg - hm, zc, mat('#f3f1ec', 0.95), Math.min(0.03, hm * 0.3));
-      box(g, 0.02, hg - 0.005, lg, x + c * (m.gw / 2 + 0.01), 0.02, zc, mat(front.c2, 0.6), 0.004);
+    const k = { g, q, m, cadre, groupe, l: m.z1 - m.z0, zc: (m.z0 + m.z1) / 2, front: { c2: U.shade(cCadre, -0.035) } };
+    if (Object.hasOwn(DESSIN_DESSOUS, q.sous)) DESSIN_DESSOUS[q.sous](k);
+  }
+  function surPieds({ g, m, cadre, groupe, l, zc }) {
+    const y = Math.max(0.02, m.yb - 0.2);
+    box(g, m.cw, m.yb - y, l, 0, y, zc, cadre, 0.012);
+    legs(groupe(0, 0, zc), m.cw, l, y, cadre, 0.06, 0.03);
+  }
+  // cadre plein, jusqu'au sol
+  function plein({ g, m, cadre, l, zc }) {
+    box(g, m.cw, m.yb, l, 0, 0, zc, cadre, 0.008);
+  }
+  // coffre ouvert : quatre côtés, un fond, et du linge rangé
+  function coffreOuvert({ g, m, cadre, l, zc }) {
+    const { cw, yb, z1 } = m, t = 0.03;
+    for (const s of [-1, 1]) {
+      box(g, t, yb, l, s * (cw / 2 - t / 2), 0, zc, cadre);
+      box(g, cw - 2 * t, yb, t, 0, 0, zc + s * (l / 2 - t / 2), cadre);
     }
+    box(g, cw - 2 * t, 0.02, l - 2 * t, 0, 0.01, zc, mat('#d9d4c8', 0.9));
+    for (let i = 0; i < 3; i++) box(g, Math.min(0.5, cw * 0.3), Math.max(0.03, yb * 0.5), Math.min(0.4, l * 0.2), (i - 1) * cw * 0.31, 0.03, z1 - t - l * 0.18, mat(COUSSINS[i], 0.95), 0.04);
+  }
+  // tiroirs sur un ou deux côtés, ou au pied
+  function aTiroirs({ g, q, m, cadre, groupe, l, zc, front }) {
+    const { cw, yb, z1 } = m, n = U.clamp(Math.round(q.nt), 1, 4), r = EP + 0.002, g0 = vers(q, 'g') ? r : 0, d0 = vers(q, 'd') ? r : 0, p0 = q.cote === 'p' ? r : 0;
+    box(g, cw - g0 - d0, yb, l - p0, (g0 - d0) / 2, 0, zc - p0 / 2, cadre);
+    const cotes = [];
+    if (g0) cotes.push([groupe(-cw / 2 + r, 0, zc, -Math.PI / 2), l]);
+    if (d0) cotes.push([groupe(cw / 2 - r, 0, zc, Math.PI / 2), l]);
+    if (p0) cotes.push([groupe(0, 0, z1 - r), cw]);
+    for (const [s, long] of cotes) for (let i = 0, lt = long / n; i < n; i++) tiroirDeLit(s, -long / 2 + (i + 0.5) * lt, lt, m, cadre, front);
+  }
+  // un tiroir de large lt, dans le repère de son côté ; ouvert, on voit son bac
+  function tiroirDeLit(s, x, lt, m, cadre, front) {
+    const sortie = m.ouvert ? TIROIR : 0, ht = Math.max(0.03, m.yb - 0.05);
+    box(s, lt, 0.04, EP, x, 0, EP / 2, cadre);
+    tiroir(s, lt - 0.006, ht - 0.006, x, 0.044, sortie + EP / 2, front, 'barre');
+    if (sortie) for (const c of [-1, 0, 1]) box(s, c ? 0.012 : lt - 0.05, c ? ht * 0.65 : 0.01, sortie, x + c * (lt / 2 - 0.03), 0.06, sortie / 2, mat('#e9e6df', 0.7));
+  }
+  // second lit sur roulettes, qui sort d'un côté
+  function gigogne({ g, q, m, cadre, l, zc, front }) {
+    const { cw, yb, z0, z1 } = m, c = q.sens === 'g' ? -1 : 1, hg = Math.max(0.03, yb - 0.09), hm = hg * 0.5, x = (m.ouvert ? c * (cw / 2 + m.gw / 2 + 0.02) : c * (cw / 2 - m.gw / 2 - 0.02)), lg = l - 0.1;
+    box(g, cw, 0.06, l, 0, yb - 0.06, zc, cadre, 0.008);
+    for (const z of [z0 + 0.025, z1 - 0.025]) box(g, cw, yb, 0.05, 0, 0, z, cadre, 0.008);
+    box(g, 0.03, yb, l, -c * (cw / 2 - 0.015), 0, zc, cadre);
+    box(g, m.gw, hg - hm, lg, x, 0.02, zc, cadre);
+    box(g, m.gw - 0.04, hm, lg - 0.04, x, 0.02 + hg - hm, zc, mat('#f3f1ec', 0.95), Math.min(0.03, hm * 0.3));
+    box(g, 0.02, hg - 0.005, lg, x + c * (m.gw / 2 + 0.01), 0.02, zc, mat(front.c2, 0.6), 0.004);
   }
 
   // linge, dans le repère du sommier : y = 0 sous le matelas, z = 0 à la tête
@@ -213,37 +244,47 @@
   }
 
   // ---------------------------------------------------------------- plan
+  // la place prise par ce qui s'ouvre : tiroirs sortis, lit gigogne tiré
+  function ouverturePlan(q, m, f, rect) {
+    const x = m.cw / 2, n = U.clamp(Math.round(q.nt), 1, 4), l = (m.z1 - m.z0) / n;
+    for (const [c, s] of [['g', -1], ['d', 1]]) {
+      if (q.sous === 'tiroirs' && vers(q, c)) for (let i = 0; i < n; i++) rect(s < 0 ? -x - TIROIR : x, s < 0 ? -x : x + TIROIR, m.z0 + i * l, m.z0 + (i + 1) * l);
+      if (q.sous === 'gigogne' && q.sens === c) rect(s < 0 ? -x - m.gw - 0.04 : x, s < 0 ? -x : x + m.gw + 0.04, m.z0 + 0.05, m.z1 - 0.05);
+    }
+    if (q.sous === 'tiroirs' && q.cote === 'p') for (let i = 0; i < n; i++) rect(-x + (i * m.cw) / n, -x + ((i + 1) * m.cw) / n, f.d / 2, f.d / 2 + TIROIR);
+  }
+  // les oreillers, en blanc
+  function oreillersPlan(ctx, m) {
+    const pas = m.mw / m.n, fond = ctx.fillStyle;
+    ctx.fillStyle = '#ffffff';
+    for (let i = 0; i < m.n; i++) {
+      rr(ctx, -m.mw / 2 + i * pas + 0.04, m.z0 + 0.05, pas - 0.08, Math.min(0.42, m.md * 0.24), 0.06);
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.fillStyle = fond;
+  }
   SYM.lit = (ctx, f, px, d) => {
     const q = C.opt(f, d);
     if (d.intact(q)) return SYM[d.symAncien](ctx, f, px, d);
     const m = d.mesures(q, f), x = m.cw / 2, y0 = -f.d / 2, rect = (xa, xb, a, b) => rectangle(ctx, xa, a, xb, b);
-    // la place prise par ce qui s'ouvre
-    if (m.ouvert) pointilles(ctx, px, () => {
-      const n = U.clamp(Math.round(q.nt), 1, 4), l = (m.z1 - m.z0) / n;
-      for (const [c, s] of [['g', -1], ['d', 1]]) {
-        if (q.sous === 'tiroirs' && vers(q, c)) for (let i = 0; i < n; i++) rect(s < 0 ? -x - TIROIR : x, s < 0 ? -x : x + TIROIR, m.z0 + i * l, m.z0 + (i + 1) * l);
-        if (q.sous === 'gigogne' && q.sens === c) rect(s < 0 ? -x - m.gw - 0.04 : x, s < 0 ? -x : x + m.gw + 0.04, m.z0 + 0.05, m.z1 - 0.05);
-      }
-      if (q.sous === 'tiroirs' && q.cote === 'p') for (let i = 0; i < n; i++) rect(-x + (i * m.cw) / n, -x + ((i + 1) * m.cw) / n, f.d / 2, f.d / 2 + TIROIR);
-    });
-    if (m.lc) for (const s of [-1, 1]) rect(s < 0 ? -f.w / 2 : x, s < 0 ? -x : f.w / 2, m.z0, m.z0 + CHEVET);
+    if (m.ouvert) pointilles(ctx, px, () => ouverturePlan(q, m, f, rect));
+    if (m.lc) {
+      rect(-f.w / 2, -x, m.z0, m.z0 + CHEVET);
+      rect(x, f.w / 2, m.z0, m.z0 + CHEVET);
+    }
     rect(-x, x, y0, f.d / 2);
     if (q.tete !== 'sans') {
       const t = q.chevets === 'mur' ? f.w / 2 : x;
       rect(-t, t, y0, m.z0);
     }
     if (q.pied !== 'sans') ln(ctx, -x, m.z1, x, m.z1);
-    if (q.oreillers >= 1) {
-      const pas = m.mw / m.n, fond = ctx.fillStyle;
-      ctx.fillStyle = '#ffffff';
-      for (let i = 0; i < m.n; i++) {
-        rr(ctx, -m.mw / 2 + i * pas + 0.04, m.z0 + 0.05, pas - 0.08, Math.min(0.42, m.md * 0.24), 0.06);
-        ctx.fill();
-        ctx.stroke();
-      }
-      ctx.fillStyle = fond;
+    if (q.oreillers >= 1) oreillersPlan(ctx, m);
+    // le bord de la couette
+    if (q.linge !== 'nu') {
+      const z = m.z0 + m.md * (q.linge === 'plat' ? 0.32 : 0.5);
+      ln(ctx, -x, z, x, z);
     }
-    if (q.linge !== 'nu') ln(ctx, -x, m.z0 + m.md * (q.linge === 'plat' ? 0.32 : 0.5), x, m.z0 + m.md * (q.linge === 'plat' ? 0.32 : 0.5));
     if (q.barriere !== 'sans') for (const [c, s] of [['g', -1], ['d', 1]]) if (q.barriere === c || q.barriere === '2') ln(ctx, s * (x - 0.03), m.z0, s * (x - 0.03), m.z0 + m.md * 0.55);
   };
 
