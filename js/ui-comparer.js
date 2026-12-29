@@ -2,11 +2,9 @@
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, M = S3D.Model, E = S3D.Editor, V = S3D.View3D, Cp = S3D.Comparaison, Plans = S3D.Plans, UI = S3D.UI, el = U.el;
-  const { $ } = UI.base;
+  const { $, bouton, figerPage } = UI.base;
   // genre → nom dans la liste, et couleur
   const GENRES = { deplace: ['Déplacé', '#d97f00'], change: ['Changé', '#3568c9'], ajoute: ['Ajouté', '#23915a'], retire: ['Retiré', '#cc3f33'] };
-  const page = () => [$('topbar'), $('app'), $('status')];
-  const bouton = (texte, fn, cls) => el('button', { type: 'button', class: cls || '', onclick: fn }, texte);
 
   let c = null; // comparaison ouverte
   const densite = () => Math.min(window.devicePixelRatio || 1, 2);
@@ -188,7 +186,7 @@
     c = null;
     $('comparer').hidden = true;
     $('comparer').replaceChildren();
-    page().forEach((x) => (x.inert = false));
+    figerPage(false);
     window.removeEventListener('keydown', clavier, true);
     E.base.resize();
   }
@@ -207,7 +205,7 @@
     c = { plans, niveaux: Cp.comparer(...plans), boite, zone, volets, toiles: volets.map((v) => v.querySelector('canvas')), absent: [false, false], i: M.state.cur, vue: '2d', cotes: false, choisi: null, oeil: null, cadrer: true, trois: null, attente: 0 };
     c.observateur = new ResizeObserver(redessiner);
     c.observateur.observe(zone);
-    page().forEach((x) => (x.inert = true));
+    figerPage(true);
     window.addEventListener('keydown', clavier, true);
     brancherSouris(zone, volets);
     liste();

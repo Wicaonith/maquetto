@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, UI = S3D.UI, el = U.el;
-  const { $, lire, garder } = UI.base, VU = 'simu3d.accueil', MARGE = 14, BORD = 6;
+  const { $, lire, garder, bouton, figerPage } = UI.base, VU = 'simu3d.accueil', MARGE = 14, BORD = 6;
 
   // zone de la page à montrer (aucune : bulle au milieu), titre et texte
   const ETAPES = [
@@ -15,8 +15,6 @@
   ];
 
   let etape = -1, exemple = false; // exemple : premier lancement, sur l'appartement d'exemple
-  const page = () => [$('topbar'), $('app'), $('status')];
-  const bouton = (texte, fn, cls) => el('button', { type: 'button', class: cls || '', onclick: fn }, texte);
 
   function placer() {
     const zone = ETAPES[etape][0] && document.querySelector(ETAPES[etape][0]).getBoundingClientRect(), a = $('accueil');
@@ -50,7 +48,7 @@
   function fermer() {
     garder(VU, '1');
     $('accueil').hidden = true;
-    page().forEach((x) => (x.inert = false));
+    figerPage(false);
     window.removeEventListener('resize', placer);
     window.removeEventListener('keydown', clavier, true);
   }
@@ -69,7 +67,7 @@
     exemple = !!premiere;
     a.replaceChildren(el('div', { class: 'trou' }), el('div', { class: 'bulle', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Visite guidée' }));
     a.hidden = false;
-    page().forEach((x) => (x.inert = true));
+    figerPage(true);
     window.addEventListener('resize', placer);
     window.addEventListener('keydown', clavier, true);
     montrer(0);

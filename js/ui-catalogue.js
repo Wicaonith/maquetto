@@ -89,19 +89,23 @@
     }
     return c;
   }
-  function card(d) {
-    const img = el('img', { class: 'thumb', alt: '', draggable: 'false' });
-    setThumb(img, d);
-    const c = el('div', { class: 'card', draggable: 'true', title: d.name + '\n' + cm(d.w) + ' × ' + cm(d.d) + ' × ' + cm(d.h) + ' cm\nCliquer ou glisser pour l’ajouter' }, img, el('span', null, d.name));
-    c.addEventListener('click', () => E.place(d.id, freeSpot(d)));
+  // la carte pose ce qu'elle montre : d'un clic, à l'endroit que donne ou(), ou en la glissant sur le plan. texte : ce que le glissé transporte
+  function posable(c, id, texte, ou) {
+    c.addEventListener('click', () => E.place(id, ou()));
     c.addEventListener('dragstart', (e) => {
-      S3D.dragType = d.id;
-      e.dataTransfer.setData('text/plain', d.id);
+      S3D.dragType = id;
+      e.dataTransfer.setData('text/plain', texte);
       e.dataTransfer.effectAllowed = 'copy';
     });
     c.addEventListener('dragend', () => {
       S3D.dragType = null;
     });
+  }
+  function card(d) {
+    const img = el('img', { class: 'thumb', alt: '', draggable: 'false' });
+    setThumb(img, d);
+    const c = el('div', { class: 'card', draggable: 'true', title: d.name + '\n' + cm(d.w) + ' × ' + cm(d.d) + ' × ' + cm(d.h) + ' cm\nCliquer ou glisser pour l’ajouter' }, img, el('span', null, d.name));
+    posable(c, d.id, d.id, () => freeSpot(d));
     if (d.custom) {
       const stop = (fn) => (e) => {
         e.stopPropagation();
@@ -254,7 +258,7 @@
   UI.refreshCatalog = () => {
     if (furnSig() !== customSig) renderCatalog();
   };
-  Object.assign(UI, { icon2d, freeSpot });
+  Object.assign(UI, { icon2d, freeSpot, posable });
 
   UI.initCatalog = function () {
     $('catSearch').addEventListener('input', () => filtrer({ mots: $('catSearch').value.trim() }));

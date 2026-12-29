@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, M = S3D.Model, UI = S3D.UI, el = U.el;
-  const { $, colorPicker } = UI.base;
+  const { $, colorPicker, ligne, ligneHaute, avecUnite, bouton: btn } = UI.base;
 
   const panneau = $('props');
   let P = panneau; // là où s'ajoutent les champs : le panneau, ou un cadre à l'intérieur
@@ -30,12 +30,11 @@
   const sect = (title) => P.append(el('h4', { class: 'p-sect' }, title));
   const note = (text) => P.append(el('p', { class: 'hint-text' }, text));
   const row = (label, ctl, col) => {
-    const r = el('div', { class: 'row' + (col ? ' col' : '') }, el('span', { class: 'lab' }, label), el('div', { class: 'ctl' }, ctl));
+    const r = (col ? ligneHaute : ligne)(label, ctl);
     P.append(r);
     return r;
   };
   const actions = (...btns) => P.append(el('div', { class: 'actions' }, btns));
-  const btn = (label, fn, cls) => el('button', { type: 'button', class: cls || '', onclick: fn }, label);
 
   // Les champs prennent tous (libellé, lire, écrire) et enregistrent le plan après chaque changement.
   // num : o = { min, max, step, unit }, dans l'unité affichée (cm par défaut)
@@ -61,7 +60,7 @@
     });
     sync();
     refreshers.push(sync);
-    return row(label, el('div', { class: 'num-wrap' }, inp, el('span', { class: 'unit' }, o.unit || 'cm')));
+    return row(label, avecUnite(inp, o.unit));
   }
   function text(label, get, set, o) {
     o = o || {};

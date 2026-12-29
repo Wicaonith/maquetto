@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, M = S3D.Model, So = S3D.Soleil, V = S3D.View3D, UI = S3D.UI, el = U.el;
-  const { $ } = UI.base;
+  const { $, ligne, avecUnite } = UI.base;
   const DEBUT = 240, FIN = 1380, SVG = 'http://www.w3.org/2000/svg'; // heures proposées : de 4 h à 23 h
   const deuxChiffres = (n) => String(n).padStart(2, '0');
   const aujourdhui = (d = new Date()) => d.getFullYear() + '-' + deuxChiffres(d.getMonth() + 1) + '-' + deuxChiffres(d.getDate());
@@ -61,10 +61,9 @@
     heure.addEventListener('input', () => V.setSoleil({ heure: +heure.value }));
     const saison = (texte, mj) => el('button', { type: 'button', onclick: () => V.setSoleil({ jour: V.soleil.jour.slice(0, 4) + mj }) }, texte);
     const montre = el('b'), etat = el('p'), pieces = el('ul'), aide = el('p', { class: 'hint-text' }, 'Tournez la rose pour que le N montre le nord sur votre plan. Une carte ou la boussole d’un téléphone le donne.');
-    const ligne = (libelle, ...champ) => el('div', { class: 'row' }, el('span', { class: 'lab' }, libelle), el('div', { class: 'ctl' }, champ));
     boite.replaceChildren(
       el('div', { class: 'soleil-tete' }, el('h3', null, 'Soleil'), el('button', { type: 'button', class: 'icon', title: 'Éteindre le soleil', 'aria-label': 'Fermer', onclick: () => basculer(false) }, '×')),
-      el('div', { class: 'soleil-nord' }, r.s, el('div', null, el('span', { class: 'lab' }, 'Nord du plan'), el('div', { class: 'num-wrap' }, degres, el('span', { class: 'unit' }, '°')))), aide,
+      el('div', { class: 'soleil-nord' }, r.s, el('div', null, el('span', { class: 'lab' }, 'Nord du plan'), avecUnite(degres, '°'))), aide,
       ligne('Ville', ville), ligne('Jour', jour), el('div', { class: 'actions' }, saison('Hiver', '-12-21'), saison('Printemps', '-03-20'), saison('Été', '-06-21')),
       ligne('Heure', heure, montre), etat, el('h4', { class: 'p-sect' }, 'Soleil dans les pièces'), pieces,
       el('p', { class: 'hint-text' }, 'Sans compter les immeubles ni les arbres d’en face.'));

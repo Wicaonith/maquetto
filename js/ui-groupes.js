@@ -1,7 +1,7 @@
 /* Interface, « Mes groupes » : la rubrique du catalogue, et le rangement d'une sélection */
 (function () {
   'use strict';
-  const S3D = window.S3D, U = S3D.U, M = S3D.Model, C = S3D.Catalog, E = S3D.Editor, G = S3D.Groupes, V = S3D.View3D, UI = S3D.UI, el = U.el;
+  const S3D = window.S3D, U = S3D.U, M = S3D.Model, C = S3D.Catalog, G = S3D.Groupes, V = S3D.View3D, UI = S3D.UI, el = U.el;
   const NOSAVE = 'Impossible d’enregistrer « Mes groupes » sur cet ordinateur (stockage plein ou bloqué)';
   const vignettes = new Map();
 
@@ -70,15 +70,7 @@
     const c = el('div', { class: 'card', draggable: 'true', title: g.nom + '\n' + g.meubles.length + ' meubles, ' + U.cm(t.w) + ' × ' + U.cm(t.d) + ' cm\nCliquer ou glisser pour l’ajouter' },
       el('img', { class: 'thumb', alt: '', draggable: 'false', src: vignette(g) }), el('span', null, g.nom),
       el('div', { class: 'card-act' }, petit('✎', 'Renommer ce groupe', () => demanderNom('Renommer le groupe', null, g.nom, 'Renommer', (nom) => G.renommer(g.id, nom))), petit('×', 'Supprimer ce groupe', () => supprimer(g))));
-    c.addEventListener('click', () => E.place(g.id, UI.freeSpot(t)));
-    c.addEventListener('dragstart', (e) => {
-      S3D.dragType = g.id;
-      e.dataTransfer.setData('text/plain', g.nom);
-      e.dataTransfer.effectAllowed = 'copy';
-    });
-    c.addEventListener('dragend', () => {
-      S3D.dragType = null;
-    });
+    UI.posable(c, g.id, g.nom, () => UI.freeSpot(t));
     return c;
   }
   /** Cartes de la rubrique ; mots : recherche en cours. */

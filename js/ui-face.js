@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, E = S3D.Editor, F = S3D.Face, V = S3D.View3D, UI = S3D.UI, el = U.el;
-  const { nomFichier } = UI.base;
+  const { nomFichier, reste } = UI.base;
 
   /** Dessine une face dans un nouveau canvas, sur au plus W × H pixels d'écran. */
   function dessin(f, W, H, densite) {
@@ -26,10 +26,6 @@
       montrer[k] = oui;
       maj();
     }));
-    const reste = (f) => () => {
-      f();
-      return false; // la fenêtre reste ouverte
-    };
     UI.modal('Vue de face', 'Le mur depuis la pièce, avec ce qui est à moins de 20 cm de lui. Cotes en centimètres.', el('div', null, zone, el('div', { class: 'face-choix' }, cases)), [
       { label: 'Image (PNG)', action: reste(() => U.download(fichier() + '.png', dessin(vue(), 1600, 1100, 2).toDataURL('image/png'))) },
       { label: 'À l’échelle (PDF)', action: reste(() => {

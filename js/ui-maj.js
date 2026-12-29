@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, UI = S3D.UI, el = U.el;
-  const { $, garder, lireObjet } = UI.base, app = window.S3D_APP;
+  const { $, garder, lireObjet, bouton } = UI.base, app = window.S3D_APP;
   const MAJ = 'simu3d.maj', JOURS = 7; // « Plus tard » : une semaine, pour cette version
 
   // ------------------------------------------------------------------ mise à jour
@@ -17,7 +17,6 @@
     const b = $('maj'), fermer = () => {
       b.hidden = true;
     };
-    const bouton = (texte, fn, cls) => el('button', { type: 'button', class: cls || '', onclick: fn }, texte);
     const lien = (url) => window.open(url, '_blank', 'noopener');
     b.replaceChildren(el('p', null, el('b', null, 'Maquetto ' + v.version + ' est sorti.'), ' Vos plans et vos meubles seront gardés.'), el('div', { class: 'actions' },
       bouton('Plus tard', () => {

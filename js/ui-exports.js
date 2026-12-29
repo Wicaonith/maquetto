@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, M = S3D.Model, E = S3D.Editor, V = S3D.View3D, I = S3D.Inventaire, P = S3D.Impression, F = S3D.Face, UI = S3D.UI, el = U.el;
-  const { $, nomFichier } = UI.base;
+  const { $, nomFichier, ligne, reste } = UI.base;
 
   // ------------------------------------------------------------------ liste des meubles
   function tableau(liste) {
@@ -23,10 +23,6 @@
   UI.listeDialog = function () {
     const liste = I.lister(), n = I.nombre(liste);
     if (!n) return UI.toast('Il n’y a pas encore de meuble dans ce plan');
-    const reste = (f) => () => {
-      f();
-      return false; // la fenêtre reste ouverte
-    };
     UI.modal('Liste des meubles', M.state.name + ' : ' + n + (n > 1 ? ' meubles' : ' meuble') + '. Dimensions en cm.', tableau(liste), [
       { label: 'Imprimer', action: reste(() => window.print()) },
       { label: 'Fichier pour tableur', action: reste(() => U.download(nomFichier() + '_meubles.csv', '\ufeff' + I.texte(liste, ';'), 'text/csv')) },
@@ -40,7 +36,6 @@
     const tous = E.aImprimer(), affiche = tous.filter((n) => n.i === M.state.cur);
     if (!tous.length) return UI.toast('Le plan est vide');
     const liste = (options) => el('select', null, options.map(([v, t]) => el('option', { value: v }, t)));
-    const ligne = (libelle, champ) => el('div', { class: 'row' }, el('span', { class: 'lab' }, libelle), el('div', { class: 'ctl' }, champ));
     const niveau = liste([...(affiche.length ? [['affiche', M.level.name]] : []), ...(tous.length > 1 || !affiche.length ? [['tous', 'Tous les niveaux, une page chacun']] : [])]);
     const format = liste(Object.keys(P.FORMATS).map((f) => [f, f])), echelle = liste([]), note = el('p', { class: 'hint-text' });
     const choisis = () => (niveau.value === 'tous' ? tous : affiche);

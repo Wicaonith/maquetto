@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, M = S3D.Model, C = S3D.Catalog, E = S3D.Editor, V = S3D.View3D, UI = S3D.UI, el = U.el, cm = U.cm;
-  const { colorPicker, FURN_COLORS, NOSAVE } = UI.base;
+  const { colorPicker, FURN_COLORS, NOSAVE, ligne, ligneHaute, avecUnite } = UI.base;
   const COMPOSE = '#pieces'; // dans la liste des formes : l'assemblage de pièces du modèle
   const DIMENSIONS = [['Largeur', 'w', 1, 2000], ['Profondeur', 'd', 1, 2000], ['Hauteur', 'h', 1, 1000], ['Hauteur de pose', 'elev', 0, 1000]]; // libellé, clé, bornes en cm
 
@@ -53,7 +53,7 @@
         preview();
       });
       nums[key] = inp;
-      frow(label, el('div', { class: 'num-wrap' }, inp, el('span', { class: 'unit' }, 'cm')));
+      frow(label, avecUnite(inp));
     }
     return nums;
   }
@@ -69,7 +69,7 @@
       }, (c) => {
         s[key] = c;
       });
-      boite.append(el('div', { class: 'row col' }, el('span', { class: 'lab' }, label), el('div', { class: 'ctl' }, cp.el)));
+      boite.append(ligneHaute(label, cp.el));
     };
     if (labels[0] && labels[0] !== '—') one(labels[0], 'color');
     if (labels[1]) one(labels[1], 'color2');
@@ -110,7 +110,7 @@
       img.src = apercu(s);
     };
     const form = el('div');
-    const frow = (label, ctl) => form.append(el('div', { class: 'row' }, el('span', { class: 'lab' }, label), el('div', { class: 'ctl' }, ctl)));
+    const frow = (label, ctl) => form.append(ligne(label, ctl));
     const name = el('input', { type: 'text', value: s.name, spellcheck: 'false' });
     name.addEventListener('input', () => {
       s.name = name.value;

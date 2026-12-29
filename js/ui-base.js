@@ -90,9 +90,28 @@
       return {};
     }
   };
+  /** Rangée d'un formulaire : le libellé, puis son ou ses champs. */
+  const ligne = (libelle, ...champs) => el('div', { class: 'row' }, el('span', { class: 'lab' }, libelle), el('div', { class: 'ctl' }, champs));
+  /** La même, le libellé au-dessus du champ. */
+  const ligneHaute = (libelle, ...champs) => {
+    const r = ligne(libelle, champs);
+    r.classList.add('col');
+    return r;
+  };
+  /** Champ de nombre suivi de son unité, le centimètre si rien n'est dit. */
+  const avecUnite = (champ, unite) => el('div', { class: 'num-wrap' }, champ, el('span', { class: 'unit' }, unite || 'cm'));
+  /** Bouton simple : son texte, ce qu'il fait, sa classe. */
+  const bouton = (texte, fn, cls) => el('button', { type: 'button', class: cls || '', onclick: fn }, texte);
+  /** Pour le bouton d'une fenêtre : fait f et laisse la fenêtre ouverte. */
+  const reste = (f) => () => {
+    f();
+    return false;
+  };
+  /** Fige la page derrière une vue qui prend tout l'écran (visite guidée, comparaison), ou la rend. */
+  const figerPage = (oui) => [$('topbar'), $('app'), $('status')].forEach((x) => (x.inert = oui));
   // nom du plan ouvert, ou celui qu'on donne, sans les caractères refusés dans un nom de fichier
   const nomFichier = (nom) => (nom || S3D.Model.state.name || 'plan').replace(/[^\p{L}\p{N}_-]+/gu, '_');
 
   // ce que les autres fichiers ui-*.js partagent ; ils s'appellent entre eux par les fonctions de S3D.UI
-  UI.base = { $, colorPicker, lire, garder, lireObjet, WALL_COLORS, FURN_COLORS, FLOOR_COLORS, NOSAVE, nomFichier };
+  UI.base = { $, colorPicker, lire, garder, lireObjet, WALL_COLORS, FURN_COLORS, FLOOR_COLORS, NOSAVE, nomFichier, ligne, ligneHaute, avecUnite, bouton, reste, figerPage };
 })();

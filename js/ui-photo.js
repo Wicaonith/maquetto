@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, C = S3D.Catalog, E = S3D.Editor, V = S3D.View3D, UI = S3D.UI, el = U.el;
-  const { $, lire, garder } = UI.base;
+  const { $, lire, garder, ligne } = UI.base;
 
   // La page envoie la photo à api.anthropic.com avec la clé de l'utilisateur, qui ne sert qu'à cet appel.
   // Pas de SDK : index.html s'ouvre en double-clic, sans compilation.
@@ -115,7 +115,7 @@
   }
   UI.lockDialog = function () {
     const form = el('div');
-    const frow = (label, ctl) => form.append(el('div', { class: 'row' }, el('span', { class: 'lab' }, label), el('div', { class: 'ctl' }, ctl)));
+    const frow = (label, ctl) => form.append(ligne(label, ctl));
     const mk = (ph) => el('input', { type: 'password', placeholder: ph, autocomplete: 'off', spellcheck: 'false' });
     const key = mk('sk-ant-…'), p1 = mk('12 caractères au moins'), p2 = mk('le même');
     frow('Clé API Claude', key);
@@ -273,7 +273,7 @@
     // relay : site en ligne avec relais ; appMode : application de bureau ; locked : clé chiffrée fournie avec le site, on demande son mot de passe
     const relay = window.S3D_RELAIS || '', appMode = window.S3D_APP || null, locked = window.S3D_CLE || null;
     const form = el('div'), status = el('p', { class: 'ai-status', role: 'status' }, cfg.empty);
-    const frow = (label, ctl) => form.append(el('div', { class: 'row' }, el('span', { class: 'lab' }, label), el('div', { class: 'ctl' }, ctl)));
+    const frow = (label, ctl) => form.append(ligne(label, ctl));
     const say = (t, bad) => {
       status.textContent = t;
       status.classList.toggle('bad', !!bad);

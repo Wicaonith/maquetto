@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, M = S3D.Model, X = S3D.Tex, Ha = S3D.Habillage, E = S3D.Editor, V = S3D.View3D, UI = S3D.UI, el = U.el, cm = U.cm;
-  const { $, WALL_COLORS, FLOOR_COLORS } = UI.base, { refreshers, vider, ajoute, cadre, head, sect, note, row, actions, btn, num, text, select, check, color } = UI.champs;
+  const { $, WALL_COLORS, FLOOR_COLORS, ligne, avecUnite } = UI.base, { refreshers, vider, ajoute, cadre, head, sect, note, row, actions, btn, num, text, select, check, color } = UI.champs;
 
   const ROOM_NAMES = ['Séjour', 'Salon', 'Cuisine', 'Chambre', 'Chambre 2', 'Salle de bain', 'Salle d’eau', 'WC', 'Entrée', 'Couloir', 'Bureau', 'Dressing', 'Cellier', 'Buanderie', 'Balcon', 'Terrasse', 'Garage', 'Mezzanine'];
 
@@ -171,7 +171,6 @@
     const field = (ph) => el('input', { type: 'text', inputmode: 'decimal', placeholder: ph });
     const a = field('ex. 450'), b = field('ex. 420');
     const val = (i) => parseFloat(String(i.value).replace(',', '.'));
-    const line = (label, inp) => el('div', { class: 'row' }, el('span', { class: 'lab' }, label), el('div', { class: 'ctl' }, el('div', { class: 'num-wrap' }, inp, el('span', { class: 'unit' }, 'cm'))));
     const apply = () => {
       const va = val(a), vb = val(b);
       if (!(va > 0) || !(vb > 0)) return UI.toast('Indiquez les deux longueurs, en centimètres'), false;
@@ -187,7 +186,7 @@
       if (e.key === 'Enter' && apply()) UI.closeModal();
     });
     UI.modal('Ajuster l’échelle du plan', 'Donnez la cote d’un mur sur le plan et sa mesure chez vous. Tous les murs changent dans le même rapport, pas les meubles.',
-      el('div', null, line('Cote lue sur le plan', a), line('Mesure réelle', b)),
+      el('div', null, ligne('Cote lue sur le plan', avecUnite(a)), ligne('Mesure réelle', avecUnite(b))),
       [{ label: 'Annuler' }, { label: 'Appliquer', primary: true, action: apply }]);
   }
 
