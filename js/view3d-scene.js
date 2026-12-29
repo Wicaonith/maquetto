@@ -148,61 +148,74 @@
     }
   }
 
+  // ------------------------------------------------------------------ contour de la sélection
+  // boîte autour d'un meuble : accrochée au meuble, elle le suit
+  function contourMeuble(sel, L) {
+    const f = M.furnById(sel.id), c = L.furn.get(sel.id);
+    if (!f || !c) return null;
+    const h = Math.max(f.h, 0.02), ligne = new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(f.w + 0.03, h + 0.03, f.d + 0.03)), etat.lineMat);
+    ligne.position.y = h / 2;
+    return { ligne, parent: c.group };
+  }
+  // Les autres contours sont des segments tracés dans le niveau. Chacun rend ses points, [x, y, z, x, y, z…], ou null s'il n'y a rien à entourer.
+  // seg(a, ha, b, hb) : du point a du plan, à la hauteur ha, au point b à la hauteur hb
+  const TRAITS = {
+    // arêtes de la boîte de chaque meuble
+    multi(seg) {
+      for (const f of M.selFurn()) {
+        const cs = M.furnCorners(f), bas = (f.elev || 0) + 0.01, haut = (f.elev || 0) + f.h;
+        for (let i = 0; i < 4; i++) {
+          const a = cs[i], b = cs[(i + 1) % 4];
+          seg(a, bas, b, bas);
+          seg(a, haut, b, haut);
+          seg(a, bas, a, haut);
+        }
+      }
+      return true;
+    },
+    // rectangle de la face choisie, ou des deux
+    wall(seg, sel) {
+      const w = M.wallById(sel.id), j = M.derived.joints.get(sel.id);
+      if (!w || !j) return false;
+      const face = (a, b) => {
+        seg(a, 0, b, 0);
+        seg(b, 0, b, w.h);
+        seg(b, w.h, a, w.h);
+        seg(a, w.h, a, 0);
+      };
+      if (sel.side === 'L' || !sel.side) face(j.aL, j.bL);
+      if (sel.side === 'R' || !sel.side) face(j.aR, j.bR);
+      return true;
+    },
+    // tour de la pièce, au ras du sol
+    room(seg) {
+      const r = M.selRoom();
+      if (!r) return false;
+      r.inner.forEach((a, i) => seg(a, 0.03, r.inner[(i + 1) % r.inner.length], 0.03));
+      return true;
+    },
+  };
+  function contour(sel, L) {
+    if (sel.kind === 'furniture') return contourMeuble(sel, L);
+    const pts = [], tracer = TRAITS[sel.kind];
+    if (!tracer || !tracer((a, ha, b, hb) => pts.push(a.x, ha, a.y, b.x, hb, b.y), sel)) return null;
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.Float32BufferAttribute(pts, 3));
+    return { ligne: new T.LineSegments(g, etat.lineMat), parent: L.group };
+  }
+  // refait le contour de ce qui est sélectionné dans le niveau courant
   function updateHelper() {
     if (etat.helper) {
       if (etat.helper.parent) etat.helper.parent.remove(etat.helper);
       etat.helper.geometry.dispose();
       etat.helper = null;
     }
-    const sel = M.sel, L = etat.niveaux[M.state.cur];
-    if (!sel || !L) return;
-    const pts = [];
-    const seg = (a, b) => pts.push(a.x, a.y, a.z, b.x, b.y, b.z);
-    let parent = L.group;
-    if (sel.kind === 'furniture') {
-      const f = M.furnById(sel.id), c = L.furn.get(sel.id);
-      if (!f || !c) return;
-      const h = Math.max(f.h, 0.02);
-      etat.helper = new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(f.w + 0.03, h + 0.03, f.d + 0.03)), etat.lineMat);
-      etat.helper.position.y = h / 2;
-      parent = c.group;
-    } else if (sel.kind === 'multi') {
-      for (const f of M.selFurn()) {
-        const cs = M.furnCorners(f), y0 = f.elev || 0, at = (i, y) => new T.Vector3(cs[i % 4].x, y, cs[i % 4].y);
-        for (let i = 0; i < 4; i++) {
-          seg(at(i, y0 + 0.01), at(i + 1, y0 + 0.01));
-          seg(at(i, y0 + f.h), at(i + 1, y0 + f.h));
-          seg(at(i, y0 + 0.01), at(i, y0 + f.h));
-        }
-      }
-    } else if (sel.kind === 'wall') {
-      const w = M.wallById(sel.id), j = M.derived.joints.get(sel.id);
-      if (!w || !j) return;
-      const H = w.h, v = (p, y) => new T.Vector3(p.x, y, p.y);
-      const rect = (a, b) => {
-        seg(v(a, 0), v(b, 0));
-        seg(v(b, 0), v(b, H));
-        seg(v(b, H), v(a, H));
-        seg(v(a, H), v(a, 0));
-      };
-      if (sel.side === 'L' || !sel.side) rect(j.aL, j.bL);
-      if (sel.side === 'R' || !sel.side) rect(j.aR, j.bR);
-    } else if (sel.kind === 'room') {
-      const r = M.selRoom();
-      if (!r) return;
-      for (let i = 0; i < r.inner.length; i++) {
-        const a = r.inner[i], b = r.inner[(i + 1) % r.inner.length];
-        seg(new T.Vector3(a.x, 0.03, a.y), new T.Vector3(b.x, 0.03, b.y));
-      }
-    } else return;
-    if (!etat.helper) {
-      const g = new T.BufferGeometry();
-      g.setAttribute('position', new T.Float32BufferAttribute(pts, 3));
-      etat.helper = new T.LineSegments(g, etat.lineMat);
-    }
+    const sel = M.sel, L = etat.niveaux[M.state.cur], c = sel && L && contour(sel, L);
+    if (!c) return;
+    etat.helper = c.ligne;
     etat.helper.renderOrder = 999;
     etat.helper.raycast = () => {};
-    parent.add(etat.helper);
+    c.parent.add(etat.helper);
   }
 
   Object.assign(V.base, { sync, autoHide });

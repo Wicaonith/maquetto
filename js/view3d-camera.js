@@ -14,7 +14,7 @@
     const hi = M.levelBase(top) + M.state.levels[top].height;
     return { b, lo, hi, y: lo + (hi - lo) * 0.32, r: Math.hypot(Math.max(b.w, 3), Math.max(b.h, 3), hi - lo) };
   }
-  // cadrage exact : on recule le long d'une direction fixe jusqu'à voir les 8 coins du volume
+  /** Recadre la maquette : on recule le long d'une direction fixe jusqu'à voir les 8 coins du volume. */
   V.fit = function () {
     if (V.mode === 'walk') return;
     const v = viewRange(), b = v.b, cx = (b.x0 + b.x1) / 2, cz = (b.y0 + b.y1) / 2;
@@ -50,6 +50,7 @@
   }
 
   // ------------------------------------------------------------------ visite à pied
+  // place la caméra aux yeux du visiteur
   function applyWalk() {
     etat.camera.position.set(walk.x, walk.yeux, walk.z);
     etat.camera.rotation.set(walk.pitch, walk.yaw, 0, 'YXZ');
@@ -72,6 +73,7 @@
     walk.yeux = Vi.yeux(visiteur());
     walk.dirty = true;
   }
+  // un pas de temps de la visite : touches tenues, et yeux qui suivent les pieds. Rend true si la vue a changé
   function updateWalk(dt) {
     const k = walk.keys, sens = (a, b) => (k.has(a) ? 1 : 0) - (k.has(b) ? 1 : 0), devant = sens('f', 'b'), cote = sens('r', 'l');
     if (devant || cote) marcher(devant * 2.4 * dt, cote * 2.4 * dt);
@@ -84,6 +86,7 @@
     return true;
   }
   const CODES = { KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', KeyD: 'r', ArrowLeft: 'tl', ArrowRight: 'tr', KeyQ: 'tl', KeyE: 'tr' };
+  /** Touches de la visite à pied. Rend true si la touche était pour elle. */
   V.handleKey = function (e, isDown) {
     if (V.mode !== 'walk') return false;
     if (e.key === 'Escape') {
@@ -97,52 +100,58 @@
     e.preventDefault();
     return true;
   };
-  V.setMode = function (m, at) {
-    if (m === 'walk') {
-      if (V.mode !== 'walk') {
-        walk.saved = { pos: etat.camera.position.clone(), target: etat.controls.target.clone() };
-        walk.yaw = Math.atan2(etat.camera.position.x - etat.controls.target.x, etat.camera.position.z - etat.controls.target.z);
-        walk.pitch = 0;
-      }
-      let p = at;
-      if (!p) {
-        const rooms = M.derived.rooms, r = M.selRoom() || rooms.slice().sort((a, b) => b.area - a.area)[0];
-        if (r) p = r.label;
-        else {
-          const b = sceneBox();
-          p = { x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2 };
-        }
-      }
-      poserVisiteur(p);
-      walk.keys.clear();
-      etat.controls.enabled = false;
-      etat.camera.fov = 68;
-      V.mode = 'walk';
-      applyWalk();
-    } else {
-      if (V.mode === 'walk' && walk.saved) {
-        etat.camera.position.copy(walk.saved.pos);
-        etat.controls.target.copy(walk.saved.target);
-      }
-      etat.controls.enabled = true;
-      etat.camera.fov = 45;
-      V.mode = 'orbit';
-      etat.camera.up.set(0, 1, 0);
-      etat.controls.update();
+  // d'où part la visite : la pièce choisie, sinon la plus grande, sinon le milieu du plan
+  function depart() {
+    const r = M.selRoom() || M.derived.rooms.slice().sort((a, b) => b.area - a.area)[0];
+    if (r) return r.label;
+    const b = sceneBox();
+    return { x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2 };
+  }
+  function entrerVisite(at) {
+    if (V.mode !== 'walk') {
+      // la maquette retrouvera sa vue, et le visiteur regarde d'abord dans le même sens qu'elle
+      walk.saved = { pos: etat.camera.position.clone(), target: etat.controls.target.clone() };
+      walk.yaw = Math.atan2(etat.camera.position.x - etat.controls.target.x, etat.camera.position.z - etat.controls.target.z);
+      walk.pitch = 0;
     }
+    poserVisiteur(at || depart());
+    walk.keys.clear();
+    etat.controls.enabled = false;
+    etat.camera.fov = 68;
+    V.mode = 'walk';
+    applyWalk();
+  }
+  function quitterVisite() {
+    if (V.mode === 'walk' && walk.saved) {
+      etat.camera.position.copy(walk.saved.pos);
+      etat.controls.target.copy(walk.saved.target);
+    }
+    etat.controls.enabled = true;
+    etat.camera.fov = 45;
+    V.mode = 'orbit';
+    etat.camera.up.set(0, 1, 0);
+    etat.controls.update();
+  }
+  /** Passe en visite à pied ('walk') ou revient à la maquette ('orbit'). at : point du plan où poser le visiteur. */
+  V.setMode = function (m, at) {
+    if (m === 'walk') entrerVisite(at);
+    else quitterVisite();
     etat.camera.updateProjectionMatrix();
     etat.dirty = true;
     M.emit('viewmode');
   };
+  /** Murs en coupe ('auto'), entiers ('full') ou bas ('low'). */
   V.setWallMode = function (m) {
     V.wallMode = m;
     etat.dirty = true;
   };
+  /** Niveaux montrés : jusqu'au niveau courant ('upto'), tous ('all') ou lui seul ('only'). */
   V.setLevelMode = function (m) {
     V.levelMode = m;
     etat.dirty = true;
     reframe();
   };
+  // le niveau courant a changé
   function onLevel() {
     etat.dirty = true;
     if (V.mode !== 'walk') reframe();

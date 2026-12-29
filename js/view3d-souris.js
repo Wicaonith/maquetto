@@ -11,22 +11,25 @@
     ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     raycaster.setFromCamera(ndc, etat.camera);
   }
+  // premier parent qui dit ce qu'est l'objet (meuble, mur, sol…) ; rien si l'objet est caché
+  function porteur(o) {
+    let trouve = null;
+    for (let p = o; p; p = p.parent) {
+      if (V.base.estCache(p)) return null;
+      if (!trouve && p.userData && p.userData.kind) trouve = p;
+    }
+    return trouve;
+  }
+  // ce qui se trouve sous la souris : { kind, id, level, side, point }, ou null
   function pick(e) {
     setRay(e);
     for (const h of raycaster.intersectObject(etat.root, true)) {
-      let vis = true, tagged = null;
-      for (let p = h.object; p; p = p.parent) {
-        if (V.base.estCache(p)) {
-          vis = false;
-          break;
-        }
-        if (!tagged && p.userData && p.userData.kind) tagged = p;
-      }
-      if (!vis || !tagged) continue;
-      return { kind: tagged.userData.kind, id: tagged.userData.id, level: tagged.userData.level, side: h.object.userData.side, point: h.point };
+      const t = porteur(h.object);
+      if (t) return { kind: t.userData.kind, id: t.userData.id, level: t.userData.level, side: h.object.userData.side, point: h.point };
     }
     return null;
   }
+  // point où le rayon de la souris traverse le plan horizontal de hauteur y
   function rayPlane(y) {
     const o = raycaster.ray.origin, d = raycaster.ray.direction;
     if (Math.abs(d.y) < 1e-6) return null;
@@ -34,6 +37,7 @@
     if (t <= 0 || t > 500) return null;
     return { x: o.x + d.x * t, z: o.z + d.z * t };
   }
+  // ------------------------------------------------------------------ gestes
   function onDown(e) {
     S3D.activePane = '3d';
     down = { x: e.clientX, y: e.clientY, moved: false, button: e.button, hit: e.button === 0 ? pick(e) : null };
@@ -70,36 +74,39 @@
       walk.dirty = true;
     }
   }
+  // fin d'un glisser : le déplacement est gardé. Sans déplacement, c'était un clic dans une sélection de plusieurs meubles : il ne garde que celui-là
+  function finGlisser() {
+    const moved = dragF.moved, id = dragF.prise.f.id;
+    dragF = null;
+    etat.controls.enabled = V.mode !== 'walk';
+    if (moved) M.commit();
+    else if (M.sel && M.sel.kind === 'multi') M.selectFurn(M.groupe(id));
+  }
+  const choisirPiece = (h) => {
+    const r = M.roomAt({ x: h.point.x, y: h.point.z });
+    M.select(r ? { kind: 'room', x: r.label.x, y: r.label.y } : null);
+  };
+  // ce qu'un clic sélectionne, selon ce qu'il touche : les quatre sortes d'objets que la scène étiquette (view3d-scene.js)
+  const CLIC = {
+    furniture: (h, e) => (e.shiftKey || e.ctrlKey || e.metaKey ? M.toggleFurn(h.id) : M.selectFurn(M.groupe(h.id))),
+    wall: (h) => M.select({ kind: 'wall', id: h.id, side: h.side }),
+    room: choisirPiece,
+    ceiling: choisirPiece,
+  };
+  function clic(h, e) {
+    if (!h) return M.select(null);
+    if (h.level != null && h.level !== M.state.cur) M.setLevel(h.level);
+    CLIC[h.kind](h, e);
+  }
   function onUp(e) {
     if (etat.dom.hasPointerCapture(e.pointerId)) etat.dom.releasePointerCapture(e.pointerId);
     const d = down;
     down = null;
     look = null;
-    if (dragF) {
-      const moved = dragF.moved, id = dragF.prise.f.id;
-      dragF = null;
-      etat.controls.enabled = V.mode !== 'walk';
-      if (moved) M.commit();
-      else if (M.sel && M.sel.kind === 'multi') M.selectFurn(M.groupe(id));
-      return;
-    }
-    if (!d || d.moved || d.button !== 0) return;
-    const h = d.hit;
-    if (!h) {
-      M.select(null);
-      return;
-    }
-    if (h.level != null && h.level !== M.state.cur) M.setLevel(h.level);
-    if (h.kind === 'furniture') {
-      if (e.shiftKey || e.ctrlKey || e.metaKey) M.toggleFurn(h.id);
-      else M.selectFurn(M.groupe(h.id));
-    }
-    else if (h.kind === 'wall') M.select({ kind: 'wall', id: h.id, side: h.side });
-    else if (h.kind === 'room' || h.kind === 'ceiling') {
-      const r = M.roomAt({ x: h.point.x, y: h.point.z });
-      M.select(r ? { kind: 'room', x: r.label.x, y: r.label.y } : null);
-    }
+    if (dragF) finGlisser();
+    else if (d && !d.moved && d.button === 0) clic(d.hit, e);
   }
+  // double-clic : sur un meuble d'un groupe, ce meuble seul ; sur un sol, la visite à pied part de là
   function onDbl(e) {
     const h = pick(e);
     if (h && h.kind === 'furniture' && h.level === M.state.cur && M.groupe(h.id).length > 1) return M.select({ kind: 'furniture', id: h.id }); // dans un groupe : ce meuble seul
@@ -107,12 +114,14 @@
     if (h.level !== M.state.cur) M.setLevel(h.level);
     V.setMode('walk', { x: h.point.x, y: h.point.z });
   }
+  // en visite, la molette fait avancer ou reculer
   function onWheel(e) {
     if (V.mode !== 'walk') return;
     e.preventDefault();
     e.stopPropagation();
     V.base.marcher(-Math.sign(e.deltaY) * 0.35, 0);
   }
+  // un meuble du catalogue lâché sur la vue : il est posé sur le sol du niveau courant
   function onDrop(e) {
     if (!S3D.dragType) return;
     e.preventDefault();
@@ -122,6 +131,7 @@
     S3D.dragType = null;
   }
 
+  /** Branche la souris sur le canvas de la vue 3D. */
   V.base.ecouter = function () {
     const { dom } = etat;
     dom.addEventListener('pointerdown', onDown, true); // capture : avant OrbitControls
