@@ -10,6 +10,7 @@ const Anthropic = sdk.default || sdk;
 const MODELS = ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5'];
 const keyFile = () => path.join(app.getPath('userData'), 'cle-claude.bin');
 
+// la clé Claude gardée par l'application, déchiffrée ; '' s'il n'y en a pas
 async function readKey() {
   try {
     return (await safeStorage.decryptStringAsync(fs.readFileSync(keyFile()))).result;
@@ -74,6 +75,7 @@ ipcMain.on('version', (ev) => {
   ev.returnValue = app.getVersion();
 });
 
+// ouvre la fenêtre de l'application sur la page de Maquetto
 function createWindow() {
   const win = new BrowserWindow({
     width: 1500, height: 950, minWidth: 1000, minHeight: 650, backgroundColor: '#f3f1ec', title: 'Maquetto',

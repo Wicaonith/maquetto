@@ -32,6 +32,7 @@ if (process.env.ANTHROPIC_API_KEY) {
 
 // ---- limites d'usage, en mémoire, remises à zéro chaque jour
 let day = '', total = 0, perIp = new Map();
+// compte une demande de plus pour cette adresse ; rend le message de refus si une limite du jour est atteinte, sinon null
 function allow(ip) {
   const today = new Date().toISOString().slice(0, 10);
   if (today !== day) {
@@ -53,6 +54,7 @@ const json = (res, status, obj) => {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
   res.end(JSON.stringify(obj));
 };
+// lit le corps de la demande en entier ; échoue s'il dépasse MAX_BODY
 const readBody = (req) => new Promise((ok, ko) => {
   const parts = [];
   let size = 0;
@@ -84,6 +86,7 @@ function noterErreur(e) {
   else if (e instanceof Anthropic.APIError) console.error('Maquetto : erreur Claude ' + e.status + ' : ' + e.message);
   else console.error('Maquetto : ' + (e && e.message));
 }
+// relaie une analyse de photo vers Claude, après les contrôles : même origine, JSON, photo lisible, limites du jour
 async function relay(req, res, kind) {
   if (!client) return json(res, 404, { error: 'Relais non configuré.' });
   if (!memeOrigine(req)) return json(res, 403, { error: 'Demande refusée.' });
@@ -107,6 +110,7 @@ async function relay(req, res, kind) {
 // ---- fichiers du site : seulement ce dont la page a besoin
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml' };
 const PUBLIC = /^\/(index\.html|favicon\.(svg|png)|(css|js|vendor)\/[A-Za-z0-9._\-/]+)$/;
+// sert un fichier de la page ; un chemin que PUBLIC n'autorise pas répond « Introuvable »
 function serve(req, res) {
   let p;
   try {
