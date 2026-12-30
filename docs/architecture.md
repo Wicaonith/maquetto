@@ -12,7 +12,7 @@ Pour modifier le code sans tout relire. Les commandes sont dans le [README](../R
 
 ## Du clic à l'écran
 
-`S3D.Model` (`js/model.js`) contient le plan. Tout le monde le lit et le modifie directement, puis prévient :
+`S3D.Model` (`js/model.js` et `js/model-*.js`) contient le plan. Tout le monde le lit et le modifie directement, puis prévient :
 
 | Appel | Effet |
 | --- | --- |
@@ -81,7 +81,8 @@ Un fichier de plan est du JSON, et le même texte sert dans IndexedDB. Le nom `s
 | Fichiers | Rôle |
 | --- | --- |
 | `util.js` | Géométrie, nombres, couleurs, création d'éléments de page |
-| `model.js`, `peinture.js`, `habillage.js` | Le plan, les parties peintes des murs, leur papier peint et leur soubassement |
+| `model.js`, `model-*.js` | Le plan : état, historique, niveaux, puis murs, pièces, requêtes et éditions |
+| `peinture.js`, `habillage.js` | Les parties peintes des murs, leur papier peint et leur soubassement |
 | `catalog.js`, `symboles.js`, `textures.js`, `papiers.js` | Déclaration des meubles, symboles du plan, sols, motifs des papiers peints |
 | `reglages.js`, `formes-*.js`, `gammes.js` | Dessins 3D des meubles et leurs réglages |
 | `cat-*.js`, `filtres.js` | Listes de modèles, recherche |
@@ -103,8 +104,8 @@ Un fichier de plan est du JSON, et le même texte sert dans IndexedDB. Le nom `s
 | `meuble-photo.js`, `plan-image.js` | Demande envoyée à Claude, lecture d'un plan |
 | `main.js` | Démarrage, appartement d'exemple, raccourcis clavier |
 
-Les gros ensembles sont coupés en plusieurs fichiers. Le premier (`editor2d.js`, `view3d.js`, `ui-base.js`) crée un objet `base`, les suivants y
-ajoutent leurs fonctions.
+Les gros ensembles sont coupés en plusieurs fichiers. Le premier (`model.js`, `editor2d.js`, `view3d.js`, `ui-base.js`) crée un objet `base`, les
+suivants y ajoutent leurs fonctions.
 
 ## Les outils partagés
 
