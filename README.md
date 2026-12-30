@@ -85,6 +85,8 @@ npm run interface    # clique, tape et glisse dans Chrome ou Edge, sans fenêtre
 ```
 
 GitHub lance ces trois vérifications à chaque envoi sur `master`, et vérifie que le dessin d'aucun meuble n'a changé.
+Une fois par mois, il propose les mises à jour des paquets dans une demande de fusion. three.js et esbuild n'en font pas partie :
+ils se mettent à jour à la main, avec `npm run three`.
 
 Le format des plans, le rôle de chaque fichier, les règles d'écriture et la façon d'ajouter un meuble ou un réglage sont dans
 **[Comment Maquetto est fait](docs/architecture.md)**.

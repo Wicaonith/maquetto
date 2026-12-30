@@ -1,0 +1,33 @@
+# GitHub propose les mises à jour une fois par mois : une demande de fusion pour les paquets, une pour les actions.
+# Les tests tournent sur chaque demande avant qu'on la fusionne.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    # une version attend une semaine avant d'être proposée : le temps qu'un paquet piégé soit retiré
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: chore(deps)
+    groups:
+      # les petites mises à jour vont ensemble ; un changement de version majeure a sa propre demande
+      paquets:
+        patterns: ['*']
+        update-types: [minor, patch]
+    ignore:
+      # three.js et esbuild font vendor/three.bundle.js : ils se mettent à jour à la main, avec « npm run three »
+      - dependency-name: three
+      - dependency-name: esbuild
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: chore(deps)
+    groups:
+      actions:
+        patterns: ['*']
