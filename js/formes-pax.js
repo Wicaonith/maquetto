@@ -33,6 +33,7 @@
   const lire = (v) => (Array.isArray(v) && v.length ? interieur(v, Math.min(v.length, 13)) : null);
 
   const aPortes = (o) => o.portes !== 'sans';
+  // les réglages d'une armoire PAX : portes, largeur des caissons, vêtements, puis l'intérieur de chaque caisson
   const reglages = (p) => [
     listeDeChoix(p)('portes', 'Portes', PORTES, 'battantes'),
     { k: 'ouvert', label: 'Portes ouvertes', type: 'check', def: false, si: aPortes },

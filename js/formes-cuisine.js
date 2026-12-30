@@ -43,6 +43,7 @@
 
   const trop = (mots, longueur) => largeurs(mots, longueur).some((l, i) => l < (+mots[i].slice(3) || 15) / 100 - 0.005);
 
+  // les réglages d'une cuisine : forme, nombre d'éléments de chaque pan, hauteurs, profondeurs et couleurs, puis le détail de chaque pan
   function reglages(p) {
     const pans = [['int', 'nb', 'Mur du fond', () => true], ['gau', 'ng', 'Retour à gauche', aGauche], ['dro', 'nd', 'Retour à droite', aDroite]];
     const mots = (k) => (q, n) => Array.from({ length: n }, (_, i) => (q[k] && q[k][i]) || (p[k] && p[k][i]) || NEUTRE);
@@ -71,6 +72,7 @@
      `vers` passe du repère du pan à celui du meuble ; `angles` dit de quels côtés le pan touche un angle. */
   function pans(f, d) {
     const q = C.opt(f, d), P = profondeur(q, f), g = aGauche(q), dr = aDroite(q), w = f.w / 2, p = f.d / 2, l = [];
+    // ajoute un pan à la liste : ses éléments d'un bout à l'autre, et un fileur s'il reste de la place
     const ajoute = (k, tourne, vers, angles) => {
       const X = d.params.find((x) => x.k === k).cases, mots = X.mots(q, X.nombre(q)), larg = X.largeurs(q, f), long = X.longueur(q, f), els = [];
       const inverse = k === 'gau'; // compté depuis l'angle, qui est ici à droite
@@ -118,6 +120,7 @@
     else if (style === 'bouton') ball(g, 0.012, x, hy, z + 0.01, chrome());
     else box(g, l, 0.006, 0.004, x, poignee === 'bas' ? y : y + h - 0.005, z - 0.001, mat(U.shade(c, -0.35), 0.9)); // jour en creux des façades sans poignée
   }
+  // les portes d'un élément, une tous les 60 cm au plus ; vitrées, un cadre autour d'un verre
   function portes(g, e, y, h, z, c, style, poignee, vitre) {
     const n = Math.max(1, Math.ceil((e.x1 - e.x0 - 0.01) / 0.6)), l = (e.x1 - e.x0) / n;
     for (let i = 0; i < n; i++) {
@@ -143,6 +146,7 @@
     for (let i = 0; i <= n + 1; i++) box(g, l - 2 * t, t, prof - 0.004, x, y + (i * (h - t)) / (n + 1), prof / 2 - 0.002, m);
   }
   const VAISSELLE = ['#f4f3ef', '#8c9ea3', '#c9b79a', '#5f7480'];
+  // de la vaisselle alignée sur une tablette, de hauteurs et de couleurs variées
   function vaisselle(g, e, y, h, prof) {
     const l = e.x1 - e.x0 - 0.06, n = Math.floor(l / 0.13);
     for (let i = 0; i < n; i++) {
@@ -184,6 +188,7 @@
       else for (let j = 0, m = Math.max(1, Math.floor((l - 0.04) / 0.1)); j < m; j++) couche(g, Math.min(0.036, l * 0.3), z * 0.6, e.x0 + 0.02 + ((j + 0.5) * (l - 0.04)) / m, y + i * pas + EP + 0.037, z * 0.62, mat(['#24331f', '#3b1520', '#20272b'][(i + j) % 3], 0.25), 'z');
     }
   }
+  // une colonne : réfrigérateur surmonté d'un placard, four et micro-ondes encastrés, ou placard sur toute la hauteur
   function grandeColonne(g, e, k) {
     const { H, P, o, q } = k, l = e.x1 - e.x0, x = (e.x0 + e.x1) / 2, z = P - 0.02, c = U.shade(o.c1, -0.02), st = q.poignees;
     const corps = (y, h) => box(g, l, h, z - EP - 0.001, x, y, (z - EP) / 2, mat(o.c1, 0.7));
@@ -210,6 +215,7 @@
     } else portes(g, e, S, H - S, z, c, st, 'haut');
   }
   const teinteHaut = (q, o) => ({ plan: o.c2, blanc: '#f4f3ef', bois: '#cfae7c' })[q.teinte] || o.c1;
+  // le meuble haut d'un élément : placard, vitrine, étagères, hotte, placard et hotte, ou micro-ondes
   function meubleHaut(g, e, k) {
     const { yh, H, hp, P, ph, o, q } = k, l = e.x1 - e.x0, x = (e.x0 + e.x1) / 2, cb = teinteHaut(q, o), c = U.shade(cb, -0.02);
     const placard = (y) => {
@@ -236,6 +242,7 @@
       if (reste) placard(yh + hm);
     }
   }
+  // ce qu'un élément porte sur le plan de travail : une plaque de cuisson, ou un évier et son mitigeur
   function surLePlan(g, e, k) {
     const { hp, P } = k, l = e.x1 - e.x0, x = (e.x0 + e.x1) / 2, zc = P / 2 + 0.02;
     if (e.plan === '-') return;
@@ -310,6 +317,7 @@
   // ---------------------------------------------------------------- plan
   SYM.cuisine = (ctx, f, px, d) => {
     const { q, P, pans: l } = pans(f, d);
+    // un rectangle d'un pan, passé par vers dans le repère du meuble ; rempli si plein
     const contour = (vers, x0, x1, z0, z1, plein) => {
       ctx.beginPath();
       [[x0, z0], [x1, z0], [x1, z1], [x0, z1]].forEach(([x, z], i) => (i ? ctx.lineTo(...vers(x, z)) : ctx.moveTo(...vers(x, z))));

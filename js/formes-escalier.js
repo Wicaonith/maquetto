@@ -137,6 +137,7 @@
     const p = box(g, Math.max(l - retrait, 0.004), haut, 0.018, (a[0] + b[0]) / 2 - (dz / l) * 0.009 * s, y, (a[1] + b[1]) / 2 + (dx / l) * 0.009 * s, m);
     p.rotation.y = Math.atan2(-dz, dx);
   }
+  // l'escalier en 3D : marches et contremarches, limons, poteaux des paliers, fût du colimaçon, puis les rampes
   function dessiner(g, o, q) {
     const p = plan(q, o), mont = o.h / p.n, ajoure = q.ajoure, ep = ajoure ? 0.045 : 0.04, m1 = mat(o.c1, 0.6), m2 = mat(o.c2, 0.6);
     for (const m of p.marches) {
@@ -154,6 +155,7 @@
     rampes(g, o, q, p, m1, m2);
   }
 
+  // les rampes des côtés demandés : une main courante portée par des barreaux
   function rampes(g, o, q, p, m1, m2) {
     // colimaçon : une seule rampe, côté extérieur
     const cotes = q.forme === 'colimacon' ? (q.garde ? ['gauche', 'droite'].filter((k) => p.cotes[k].length) : []) : { non: [], gauche: ['gauche'], droite: ['droite'], deux: ['gauche', 'droite'] }[q.rampe];

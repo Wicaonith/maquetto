@@ -99,9 +99,11 @@
     if (genre === 'panneaux') box(g, 0.025, y, p - 0.05, 0.023, 0, 0, m);
   }
 
+  // le bureau en 3D : plateau et retour d'angle, piètements, caissons, tiroirs plats, puis ce qui est posé dessus
   function dessiner(g, o, q, m) {
     const { w, d, h } = o, ep = Math.min(q.ep, h * 0.4), y = h - ep, m1 = mat(o.c1, 0.55), m2 = METAL.includes(q.pieds) ? mat(o.c2, 0.45, 0.35) : mat(o.c2, 0.55);
     const front = { c2: U.shade(o.c1, -0.04) }, { s, pr, lr, zc } = m;
+    // un sous-groupe posé en (x, z) et tourné : un piètement ou un caisson s'y dessine dans son propre repère
     const groupe = (x, z, tourne) => {
       const n = new T.Group();
       n.position.set(x, 0, z);

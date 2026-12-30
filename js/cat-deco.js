@@ -657,6 +657,7 @@
     ln(ctx, x0, 0, x1, 0);
     for (const [x, k] of [[x0, 0.6], [x1, 1]]) decalePlan(ctx, x, () => SYM.round(ctx, { w: 2 * r * k, d: 2 * r * k }));
   };
+  // dessine sur le plan en décalant de x, puis remet le repère en place
   function decalePlan(ctx, x, dessin) {
     ctx.save();
     ctx.translate(x, 0);

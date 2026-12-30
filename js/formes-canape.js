@@ -24,6 +24,7 @@
     return { long, p, bras, g, dr, xa, xb, dos, n, zf: -d / 2 + p };
   }
 
+  // un modèle de canapé réglable. reg : ses réglages de départ ; ancien, symAncien : le dessin et le symbole d'origine, gardés pour les plans déjà faits
   function canape(reg, ancien, symAncien) {
     const choix = listeDeChoix(reg);
     // un côté profond a besoin de place vers l'avant ; sans lui, le canapé reprend sa profondeur
@@ -133,6 +134,7 @@
       box(g, x1 - x0 - 0.012, e, z1 - z0, x, y - ep + (lit ? 0 : 0.02), z, clair, Math.min(0.04, e * 0.4));
     }
   }
+  // le canapé en 3D : socle, places du milieu, les deux bouts, pieds, ce qui se déplie, coussins et plaid
   function dessiner(g, o, q, m) {
     const k = contexte(g, o, q, m), { w, zd } = k, fond = pan(g, 0, zd, 0), points = [[-w / 2 + 0.07, zd + 0.07], [w / 2 - 0.07, zd + 0.07]];
     box(g, w, k.socle, m.p, 0, k.pied, zd + m.p / 2, k.tissu, 0.03);

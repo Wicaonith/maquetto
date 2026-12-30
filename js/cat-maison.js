@@ -383,6 +383,7 @@
     cyl(g, 0.1, 0.1, 0.012, -w / 2 + 0.2, h - 0.06, -d / 2 + 0.2, chrome(), 28);
     tube(g, [-w / 2 + 0.07, h - 0.045, -d / 2 + 0.07], [-w / 2 + 0.2, h - 0.045, -d / 2 + 0.2], 0.009, chrome());
   };
+  // le tracé d'un quart de rond dont l'angle est au coin arrière gauche ; k le rentre vers l'intérieur
   const quartPlan = (ctx, f, k) => {
     ctx.beginPath();
     ctx.moveTo(-f.w / 2 + k, -f.d / 2 + k);

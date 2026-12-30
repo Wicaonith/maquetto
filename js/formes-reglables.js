@@ -178,6 +178,7 @@
     if (q.books === false || maxH < 0.1) return;
     // livres debout contre les deux murs : une rangée sur le bras du fond, une sur le bras de côté (qui prend l'angle)
     const rnd = seeded(Math.round(w * 100) * 31 + Math.round(d * 100) * 7 + Math.round(L.pr * 100));
+    // une rangée de livres de from à to, plus ou moins remplie ; put pose chaque livre
     const row = (from, to, put) => {
       let p = from, guard = 0;
       const end = from + (to - from) * (0.7 + rnd() * 0.28);

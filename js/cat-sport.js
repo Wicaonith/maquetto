@@ -15,6 +15,7 @@
     c.position.set(x, y, z);
     return c;
   }
+  // un anneau de rayon r et d'épaisseur e, vu de face ; plan : 'sol' le couche, 'cote' le met de profil
   function anneau(g, r, e, x, y, z, m, plan) {
     const a = new T.Mesh(new T.TorusGeometry(r, e, 10, 36), m);
     if (plan === 'sol') a.rotation.x = Math.PI / 2;
@@ -23,6 +24,7 @@
     g.add(a);
     return a;
   }
+  // une boule étirée aux mesures w, h, d, centrée en (x, y, z)
   function boule(g, w, h, d, x, y, z, m) {
     const b = new T.Mesh(new T.SphereGeometry(0.5, 32, 20), m);
     b.scale.set(w, h, d);

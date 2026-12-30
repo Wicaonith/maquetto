@@ -24,6 +24,7 @@
   };
   const vers = (q, c) => q.cote === c || q.cote === '2'; // les tiroirs sortent-ils de ce côté ?
 
+  // les mesures du lit d'après ses réglages : chevets (lc), cadre (cw), matelas (mw sur md), tête (et), dessous du matelas (yb), début et fin du couchage (z0, z1)
   function mesures(q, f, reg) {
     const { w, d } = f, auto = reg.chevet ? reg.chevet(w) : Math.min(0.45, w * 0.24);
     const lc = q.chevets === 'sans' ? 0 : q.larg ? U.clamp((w - q.larg - 0.1) / 2, 0.1, w * 0.4) : auto, cw = w - 2 * lc;
@@ -89,6 +90,7 @@
     g.add(s);
     return s;
   }
+  // le lit en 3D : tête, pied, dessous, couchage, chevets et barrières
   function dessiner(g, o, q, m, [cCadre, cCouette]) {
     const { w, d, h } = o, cadre = mat(cCadre, 0.6), cTete = q.ctete === 'couette' ? cCouette : NUANCES[q.ctete] || cCadre, haut = Math.max(h, q.haut + 0.05);
     const groupe = (x, y, z, tourne) => sousGroupe(g, x, y, z, tourne);
@@ -144,6 +146,7 @@
       if (y < h - 0.05) ball(g, 0.012, -w / 2 + ((i + (r % 2 ? 0.75 : 0.25)) * w) / nl, y, -d / 2 + e, mat(U.shade(c, -0.25), 0.8));
     }
   }
+  // une tête de lit à barreaux : deux montants, deux traverses et un barreau tous les 12 cm environ
   function barreaux(g, q, m, t) {
     const { w, h, z, bois } = t, n = Math.max(2, Math.round(w / 0.12));
     for (const s of [-1, 1]) box(g, 0.05, h, 0.05, s * (w / 2 - 0.025), 0, z, bois, 0.008);

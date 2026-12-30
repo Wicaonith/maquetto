@@ -52,6 +52,7 @@
     pend: () => ({ sym: 'lamp', elev: 1.7, build: B.pendant }),
     wshelf: planche,
   };
+  // déclare les meubles d'une gamme. Une ligne : nom, largeur, profondeur, hauteur (en cm), forme, couleur, réglages de la forme, propriétés en plus
   function gamme(prefixe, cat, rows) {
     for (const [name, w, d, h, kind, col, p, extra] of rows) {
       const o = Object.assign({}, FORMES[kind](p), kind === 'bed' ? { c1: '#e9e6df', c2: col } : { c1: col }, extra);

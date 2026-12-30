@@ -48,6 +48,7 @@
 
   // ---------------------------------------------------------------- crémaillère
   const nbTablettes = (q, h) => U.clamp(Math.round(q.nt > 0 ? q.nt : h / 0.36), 1, MAX), bordMontant = (w) => Math.min(0.15, w * 0.15), nbMontants = (q, w) => U.clamp(Math.round(q.nm > 0 ? q.nm : Math.ceil((w - 2 * bordMontant(w)) / 0.7) + 1), 2, MAX);
+  // l'étagère à crémaillères en 3D : montants à fentes, consoles, tablettes et ce qui est posé dessus
   function dessinerCremaillere(g, o, q) {
     const { w, d, h } = o, n = nbTablettes(q, h), nm = nbMontants(q, w), pas = h / n, bord = bordMontant(w), fond = -d / 2, r = Math.min(0.014, d / 4);
     const bois = mat(o.c1, 0.6), acier = mat(o.c2, 0.45, 0.5), trou = mat(U.shade(o.c2, -0.45), 0.9), hasard = seeded(11), xs = Array.from({ length: nm }, (_, i) => -w / 2 + bord + (i * (w - 2 * bord)) / (nm - 1));
@@ -95,6 +96,7 @@
     return [[x0, z0], ...bord.map((a) => [x0 + s * f.w * Math.cos(a), z0 + f.d * Math.sin(a)])];
   };
   const nbRondes = (q, h) => U.clamp(Math.round(q.nt > 0 ? q.nt : h < 0.12 ? 1 : h / 0.3 + 1), 1, MAX);
+  // les tablettes d'angle en quart de rond, en 3D ; des objets près du coin si on en demande
   function dessinerRonde(g, o, q) {
     const n = nbRondes(q, o.h), ep = Math.min(0.025, o.h / n), pts = quart(o, q.cote), m = mat(o.c1, 0.6), hasard = seeded(5), s = q.cote === 'droite' ? 1 : -1;
     const forme = new T.Shape(pts.map(([x, z]) => new T.Vector2(x, -z)));

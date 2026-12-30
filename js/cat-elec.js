@@ -20,6 +20,7 @@
     pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
     ctx.stroke();
   };
+  // un rond rempli de la couleur fond, cerné du trait en cours
   const rond = (ctx, x, y, r, fond) => {
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);

@@ -23,6 +23,7 @@
     const plat = a.points.map(([x, , z]) => [x, 0, z]);
     return { points: plat.map(([x, , z], i) => [x, (y -= i ? (ecart(plat[i - 1], plat[i]) * q.pente) / 100 : 0), z]), r: a.r };
   }
+  // l'axe du tuyau selon son tracé : droit, montant, coudé contre le mur ou dans l'angle de deux murs ; la pente d'un tuyau enterré s'ajoute dans axe
   function trace(q, f) {
     const r = Math.min(q.diam / 1000, f.w, f.d, f.h) / 2, x = f.w / 2, z = f.d / 2, s = q.sens === 'gauche' ? -1 : 1;
     if (q.trace === 'montant') return { points: [[0, 0, 0], [0, f.h, 0]], r };
@@ -112,6 +113,7 @@
   // ---------------------------------------------------------------- plan : un trait de la couleur du tuyau, un rond là où il monte ou descend
   SYM.tuyau = function (ctx, f, px, d) {
     const { points, r } = axe(C.opt(f, d), f), couleur = f.color || d.c1, large = Math.max(2 * r, 2.5 * px);
+    // trace l'axe du tuyau sur le plan, en largeur l et en couleur c
     const trait = (l, c) => {
       ctx.lineWidth = l;
       ctx.strokeStyle = c;
@@ -150,6 +152,7 @@
     const { points, r } = axe(C.opt(f, d), f);
     return points.slice(1).every(([bx, , bz], i) => U.projSeg({ x, y }, { x: points[i][0], y: points[i][2] }, { x: bx, y: bz }).d > r + 0.06);
   }
+  // déclare un tuyau : tracé, côté du coude et diamètre au choix. aspect : lisse, gaine ou carre ; plus : réglages de départ (reg), longueur (long), matière, hauteur de pose (elev)
   function tuyau(id, nom, c1, diam, aspect, plus) {
     const reg = Object.assign({ trace: 'droit' }, plus && plus.reg), long = (plus && plus.long) || 1, e = diam / 1000, debout = reg.trace === 'montant';
     const choix = listeDeChoix(reg), coude = (q) => q.trace === 'equerre' || q.trace === 'angle', [rugueux, metal] = (plus && plus.matiere) || [0.5, 0];
@@ -182,6 +185,7 @@
 
   // ---------------------------------------------------------------- sous le sol
   const A_PLAT = [['droit', 'Droit'], ['angle', 'Coudé']];
+  // déclare un tuyau enterré : tracé à plat, diamètre, profondeur au départ (prof, en mètres) et pente (en cm par mètre)
   function souterrain(id, nom, c1, diam, prof, pente) {
     const choix = listeDeChoix({}), e = diam / 1000, fin = (q, f) => q.prof + (longueur(trace(q, f)) * q.pente) / 100;
     const params = [

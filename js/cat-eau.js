@@ -82,6 +82,7 @@
     c.rotation.x = Math.PI / 2;
     c.position.set(x, y, z0 + l / 2);
   };
+  // une arrivée d'eau qui sort du mur : rosace, tube de laiton et bague de couleur
   const tuyau = (g, o, x, couleur) => {
     const y = o.h / 2, z = -o.d / 2;
     sortie(g, 0.03, 0.006, x, y, z, mat('#e8e6e0', 0.4));

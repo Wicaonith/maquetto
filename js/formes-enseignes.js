@@ -111,6 +111,7 @@
     const poteaux = (x, l, y) => {
       for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(g, t, y, t, x + sx * (l / 2 - t / 2), 0, sz * (d / 2 - t / 2), m);
     };
+    // un couchage posé à la hauteur y : cadre, sommier, matelas, couette et un ou deux oreillers
     const couchage = (x, l, y) => {
       for (const sx of [-1, 1]) box(g, 0.025, 0.14, d - 2 * t, x + sx * (l / 2 - 0.02), y, 0, m);
       for (const sz of [-1, 1]) box(g, l - 2 * t, 0.14, 0.025, x, y, sz * (d / 2 - 0.02), m);

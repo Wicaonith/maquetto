@@ -95,6 +95,7 @@
     return poids.map((p) => (p * total) / somme);
   }
 
+  // le meuble en 3D : corps creux et plateau, puis pour chaque colonne ses tiroirs, abattants, niches et portes
   function dessiner(g, o, q, grille) {
     const { w, d, h } = o, m = mat(o.c1, 0.7), n = grille.length, z = grille[0].length, t = Math.min(0.018, w * 0.05, h * 0.06), y0 = poserAuSol(g, o, q);
     const prof = d - EP, zc = -EP / 2, zf = d / 2 - EP, ht = h - t, cw = w / n, style = q.poignees, front = { c2: NUANCES[q.cfacade] || U.shade(o.c1, -0.035) };

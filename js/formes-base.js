@@ -416,6 +416,7 @@
   // rampant (sous-pente) : le dessous du toit, du haut du mur bas (dos, en -z) jusqu'au plafond plat (devant)
   B.rampant = (g, o) => {
     const { w, d, h } = o, a = [-w / 2, 0, -d / 2], b = [w / 2, 0, -d / 2], c = [w / 2, h, d / 2], e = [-w / 2, h, d / 2];
+    // une face faite de triangles (trois points chacun) ; sans pick, un clic passe au travers
     const face = (pts, m, pick) => {
       const geo = new T.BufferGeometry();
       geo.setAttribute('position', new T.Float32BufferAttribute(pts.flat(), 3));

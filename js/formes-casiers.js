@@ -92,6 +92,7 @@
       } },
     ];
 
+    // le meuble en 3D : pieds ou socle, corps, montants et planches, puis le contenu et la façade de chaque case
     function dessiner(g, o, q) {
       const { w, d, h } = o;
       const n = nbCols(q, w), z = nbRangs(q, h), grille = mots(q, n, z), t = Math.min(0.02, w * 0.05, h * 0.1), m = mat(o.c1, 0.7);
@@ -148,6 +149,7 @@
     battantes(g, k.teinte, { xa: xa - t / 2, xb: xa + l + t / 2, y: yb + 0.002, h: yh - yb - 0.004, z: k.zf, gauche: i % 2 === 0, genre: () => (c === 'v' || c === 'h' ? 'verre' : 'plein'), ouvert: q.ouvert, style: q.poignees });
   }
 
+  // une façade de tiroir et sa poignée ; sans poignée, un trait d'ombre en haut
   function tiroir(g, l, h, x, y, z, o, style) {
     box(g, l, h, EP - 0.002, x, y, z, mat(o.c2, 0.6));
     if (style === 'barre' || style === 'noire' || style === 'laiton') box(g, Math.min(0.16, l * 0.4), 0.012, 0.024, x, y + h * 0.7, z + EP / 2 + 0.01, noirceur(style));
@@ -170,6 +172,7 @@
       else box(g, Math.min(0.15, l * 0.6), Math.min(0.1, hh), Math.min(0.13, prof * 0.6), x, y, z, m, 0.006);
     }
   }
+  // des boîtes de rangement côte à côte dans une case, d'une même couleur tirée au hasard
   function boites(g, xc, l, y, libre, z, prof, hasard) {
     const n = Math.max(1, Math.round(l / 0.38)), lb = l / n, hb = Math.min(libre - 0.02, 0.33), m = mat(COULEURS[Math.floor(hasard() * 3)], 0.95);
     if (hb < 0.04) return;
