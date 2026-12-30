@@ -59,8 +59,23 @@ const cdp = async (url, method, params) => {
   await new Promise((ok, ko) => ((ws.onopen = ok), (ws.onerror = () => ko(new Error('connexion à l’application impossible')))));
   const rep = new Promise((r) => ((ws.onmessage = (e) => r(JSON.parse(e.data))), (ws.onclose = () => r({}))));
   ws.send(JSON.stringify({ id: 1, method, params }));
-  return rep;
+  const m = await rep;
+  ws.close();
+  return m;
 };
+
+// La fenêtre existe avant sa page : attend que Maquetto ait fini de se charger, 60 s au plus.
+async function pageChargee(url) {
+  const prete = 'document.readyState === "complete" && typeof window.S3D === "object"';
+  const fin = Date.now() + 60000;
+  while (Date.now() < fin) {
+    // une page en plein chargement ne répond pas toujours : on redemande
+    const m = await Promise.race([cdp(url, 'Runtime.evaluate', { expression: prete, returnByValue: true }).catch(() => ({})), sleep(5000).then(() => ({}))]);
+    if (m.result && m.result.result && m.result.result.value === true) return;
+    await sleep(500);
+  }
+  throw new Error('la page ne se charge pas');
+}
 
 async function essai() {
   await new Promise((r) => service.listen(API, '127.0.0.1', r));
@@ -78,6 +93,7 @@ async function essai() {
     }
     if (!page) throw new Error('aucune fenêtre après 90 s');
     console.log('Fenêtre ouverte en ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s');
+    await pageChargee(page.webSocketDebuggerUrl);
     await sleep(3000);
     const m = await Promise.race([
       cdp(page.webSocketDebuggerUrl, 'Runtime.evaluate', { expression: '(' + dansLaPage + ')()', awaitPromise: true, returnByValue: true }),
