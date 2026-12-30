@@ -85,6 +85,7 @@
     const a = d.debut && M.trimFreeEnd(d.debut, t / 2), b = d.fin && M.trimFreeEnd(d.fin, t / 2);
     if (a || b) M.commit();
   }
+  // quitte le tracé de murs en cours
   function endDraft() {
     finirTrace();
     etat.draft = null;
@@ -158,6 +159,7 @@
     pos = U.clamp(pos, r.min, r.max);
     etat.ghost = { wall: w, pos, w: width, kind: E.tool, swing: U.dot(v, U.perp(dir)) >= 0 ? 1 : -1 };
   }
+  // pose l'ouverture là où se trouve son aperçu, et la sélectionne
   function openingClick() {
     updateGhost(mouse.w);
     if (!etat.ghost) return;
@@ -175,6 +177,7 @@
     const [a, b] = etat.calib.pts, bg = M.bg, cur = U.dist(a, b);
     E.setTool('select');
     if (!bg || cur < 1e-6) return;
+    // donne son échelle à l'image, le premier point restant en place ; txt : la vraie distance en mètres. Rend false si ce n'est pas un nombre
     const apply = (txt) => {
       const real = parseFloat(String(txt || '').replace(',', '.'));
       if (!(real > 0)) return false;

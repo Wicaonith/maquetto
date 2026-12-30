@@ -5,6 +5,7 @@
   const { ctx, etat, view, toS, toW, visible, sortedFurniture } = E.base;
   const ACCENT = '#0e8f7e', WALL = '#3c4452', WALL_HOVER = '#5a6578', INK = '#5a6270';
 
+  // ajoute au tracé en cours le contour fermé d'un polygone donné en mètres
   function polyPath(poly) {
     for (let i = 0; i < poly.length; i++) {
       const s = toS(poly[i]);
@@ -56,6 +57,7 @@
     ctx.drawImage(img, p.x, p.y, img.width * bg.mpp * view.scale, img.height * bg.mpp * view.scale);
     ctx.restore();
   }
+  // la grille : un trait tous les 10 cm, tous les 50 cm, puis tous les mètres, selon ce que le zoom laisse lire (5 m vu de loin)
   function drawGrid() {
     const s = view.scale, tl = toW(0, 0), br = toW(etat.W, etat.H), steps = [];
     if (s * 0.1 >= 9) steps.push([0.1, 'rgba(60,70,90,0.05)']);
@@ -99,6 +101,7 @@
     }
     ctx.restore();
   }
+  // le sol de chaque pièce, avec son revêtement ; les îlots fermés y font des trous
   function drawRooms() {
     for (const r of M.derived.rooms) {
       const st = M.roomStyle(r);
@@ -112,6 +115,7 @@
       ctx.restore();
     }
   }
+  // le symbole d'un meuble, à sa place et à son angle
   function drawFurn(f, def) {
     const p = toS(f);
     ctx.save();
@@ -121,6 +125,7 @@
     C.draw2d(ctx, f, 1 / view.scale, def);
     ctx.restore();
   }
+  // les meubles visibles, du plus bas au plus haut ; au-dessus de 1,20 m ils sont estompés. Les réseaux se dessinent après les murs
   function drawFurniture() {
     for (const f of sortedFurniture()) {
       const def = C.get(f.type);
@@ -149,6 +154,7 @@
   const gene = (x, y, w, h) => symboles.some((s) => Math.abs(s.x - x) < w && Math.abs(s.y - y) < h);
   // première place sans symbole parmi des décalages, le long de u ; à défaut, la place d'origine
   const ecarter = (p, u, pas, w, h) => [0, pas, -pas, 2 * pas, -2 * pas].map((k) => U.add(p, U.mul(u, k))).find((q) => !gene(q.x, q.y, w, h)) || p;
+  // les murs d'un seul aplat ; le mur survolé puis le mur choisi sont repeints par-dessus
   function drawWalls() {
     const joints = M.derived.joints, sel = M.sel;
     ctx.fillStyle = WALL;
@@ -158,6 +164,7 @@
       if (j) polyPath(j.poly);
     }
     ctx.fill();
+    // repeint un mur d'une couleur
     const one = (id, col) => {
       const j = joints.get(id);
       if (!j) return;
@@ -169,6 +176,7 @@
     if (etat.hover && etat.hover.kind === 'wall' && E.tool === 'select' && !etat.drag) one(etat.hover.id, WALL_HOVER);
     if (sel && sel.kind === 'wall') one(sel.id, ACCENT);
   }
+  // une ouverture dans son mur : un blanc sur le mur, puis le dessin de son genre ; isGhost : aperçu avant la pose
   function drawOpening(o, w, isSel, isGhost) {
     const j = M.derived.joints.get(w.id);
     if (!j) return;
@@ -197,6 +205,7 @@
     ctx.setLineDash([4 * px, 3 * px]);
     segments([-hw, -t / 2, hw, -t / 2], [-hw, t / 2, hw, t / 2]);
   }
+  // une porte : ses deux montants, le battant à son angle d'ouverture et l'arc de son débattement en tirets
   function porte(o, t, px) {
     const hw = o.w / 2, fr = o.frame > 0 ? Math.min(o.frame, o.w / 4) : 0, lw = o.w - 2 * fr; // battant = largeur hors tout moins l'encadrement
     const hs = o.hinge === 'b' ? 1 : -1, sg = o.swing < 0 ? -1 : 1, hx = hs * (hw - fr);
@@ -219,6 +228,7 @@
     }
     ctx.stroke();
   }
+  // toutes les ouvertures du niveau
   function drawOpenings() {
     const sel = M.sel;
     for (const o of M.openings) {
@@ -226,6 +236,7 @@
       if (w) drawOpening(o, w, sel && sel.kind === 'opening' && sel.id === o.id, false);
     }
   }
+  // les cotes des pièces et des murs isolés ; leur place est gardée (etat.dimHits) pour le double-clic qui en change une
   function drawDims() {
     etat.dimHits = [];
     if (etat.export === 'vue' ? !etat.montrer.cotes : !M.state.settings.showDims && etat.export !== 'feuille') return;
@@ -249,6 +260,7 @@
       coter(cotes[1] && cotes[1].len < cotes[0].len - 0.0005 ? cotes[1] : cotes[0]);
     }
   }
+  // le nom et la surface de chaque pièce assez grande à l'écran ; la surface Carrez en plus quand elle diffère
   function drawRoomLabels() {
     for (const r of M.derived.rooms) {
       const b = U.bbox(r.inner);
@@ -277,6 +289,7 @@
     tag('N', x + 17 * Math.sin(a), y - 17 * Math.cos(a), { bold: true });
   }
 
+  // le plan du niveau, du fond vers le dessus ; une vignette s'arrête aux ouvertures, une feuille n'a ni fond ni grille
   const drawPlan = () => {
     const vignette = etat.export === 'vignette', feuille = vignette || etat.export === 'feuille' || etat.export === 'vue';
     if (!feuille) {

@@ -94,6 +94,7 @@
   const OUVERTURE = { appui: () => openingClick(), bouge: (p) => updateGhost(p) };
   const outil = () => OUTILS[E.tool] || (OPEN_TOOLS[E.tool] ? OUVERTURE : null);
 
+  // bouton enfoncé sur le plan : finir le mur en cours (clic droit), déplacer la vue, sinon laisser répondre l'outil en cours
   function onDown(e) {
     S3D.activePane = '2d';
     closeDimInput();
@@ -268,6 +269,7 @@
     } else if (d.type !== 'pan' && d.moved) M.commit();
     else if (d.type === 'furn' && M.sel && M.sel.kind === 'multi') M.selectFurn(M.groupe(d.id)); // simple clic dans une sélection : ne garde que lui
   }
+  // la souris bouge : le glisser en cours continue, sinon l'outil suit le curseur
   function onMove(e) {
     setMouse(e);
     const p = mouse.w, o = outil();
@@ -279,6 +281,7 @@
     M.emit('cursor', p);
     E.requestDraw();
   }
+  // bouton relâché : l'outil et le glisser en cours se terminent
   function onUp(e) {
     if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
     const o = outil();
@@ -286,6 +289,7 @@
     if (etat.drag) finGlisser(etat.drag);
     E.requestDraw();
   }
+  // molette : zoom autour du curseur, plus vif avec Ctrl (pincement du pavé tactile)
   function onWheel(e) {
     e.preventDefault();
     setMouse(e);
@@ -330,6 +334,7 @@
     etat.dropGhost = { type: S3D.dragType, x: mouse.w.x, y: mouse.w.y };
     E.requestDraw();
   }
+  // un meuble du catalogue est lâché sur le plan : il se pose sous le curseur
   function onDrop(e) {
     if (!S3D.dragType) return;
     e.preventDefault();

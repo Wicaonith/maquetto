@@ -140,6 +140,7 @@
     }
     return null;
   }
+  // l'ouverture sous le point p, à tol près ; null s'il n'y en a pas
   function ouvertureSous(p, tol) {
     for (const o of M.openings) {
       const w = M.wallById(o.wall), j = w && M.derived.joints.get(w.id);

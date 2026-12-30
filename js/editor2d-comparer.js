@@ -5,6 +5,7 @@
   const { ctx, etat, toS, polyPath, segments, drawPlan, versCanvas } = E.base;
 
   const coins = (p) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => U.add(p, U.rot({ x: (i * p.l) / 2, y: (j * p.p) / 2 }, p.angle)));
+  // marque un meuble qui diffère d'un plan à l'autre : son ancienne place en tirets s'il a bougé, puis son contour à sa place ; choisi : trait plus fort
   function marquer({ place, avant, couleur, choisi }) {
     ctx.strokeStyle = couleur;
     ctx.fillStyle = couleur;

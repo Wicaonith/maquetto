@@ -50,6 +50,7 @@
     ctx.closePath();
     ctx.fill();
   }
+  // les notes du niveau : la flèche, le cadre et le texte ; leur place est gardée (etat.noteHits) pour le clic
   function drawNotes() {
     etat.noteHits = [];
     if (!visible('notes')) return;
@@ -90,6 +91,7 @@
     inp.style.top = s.y + 'px';
     canvas.parentNode.appendChild(inp);
     let fini = false;
+    // ferme le champ de saisie ; garder : crée la note avec le texte tapé et la sélectionne
     const fermer = (garder) => {
       if (fini) return;
       fini = true;

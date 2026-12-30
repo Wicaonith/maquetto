@@ -35,6 +35,7 @@
       morceaux.push(b);
       taille += b.length;
     };
+    // écrit l'objet PDF numéro n et retient où il commence, pour la table de fin
     const objet = (n, ...corps) => {
       debuts[n] = taille;
       ecrire(n + ' 0 obj\n');

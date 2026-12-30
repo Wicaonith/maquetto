@@ -41,6 +41,7 @@
   };
   const date = () => new Date().toLocaleDateString('fr-FR');
   const surfaces = () => M.level.name + ' · ' + U.fmtArea(M.totalArea()) + ' (loi Carrez : ' + U.fmtArea(M.totalCarrez()) + ')';
+  // le pied de page : nom du plan, sous-titre et date à gauche, échelle et flèche du nord à droite, règle graduée au milieu
   function piedDePage(f, echelle, sousTitre, nord) {
     const g = P.MARGE * PX, d = (f.w - P.MARGE) * PX, bas = (f.h - P.MARGE) * PX, haut = bas - P.PIED * PX;
     ctx.strokeStyle = ENCRE;
@@ -59,6 +60,7 @@
     ecrit('0', x0, l1 + 6, 10, 'center');
     ecrit(m + ' m', x0 + l, l1 + 6, 10, 'center');
   }
+  // la page du niveau i : le plan centré, à l'échelle, puis le pied de page
   function page(i, format, echelle) {
     const b = cadre(i), f = P.feuille(format, echelle, b.w, b.h), scale = (1000 / echelle) * PX;
     M.state.cur = i;
@@ -72,8 +74,8 @@
     return enPage(url, f);
   }
   const enPage = (img, f) => ({ jpeg: Uint8Array.from(atob(img.data.split(',')[1]), (c) => c.charCodeAt(0)), px: img.px, py: img.py, w: f.w, h: f.h });
-  // légende et quantités de l'électricité ou de la plomberie, en A4 debout
   const RESEAUX = { elec: 'Électricité', eau: 'Plomberie' };
+  // légende et quantités de l'électricité ou de la plomberie, en A4 debout
   function pagesReseau(quoi, niveaux) {
     const PAR_PAGE = 24, LIGNE = 9.5 * PX, f = { w: 210, h: 297 }, m = 18 * PX, d = f.w * PX - m, lignes = S3D.Inventaire.reseau(quoi, niveaux), pages = [];
     const col = { symbole: m + 6 * PX, nom: m + 18 * PX, hauteur: d - 26 * PX, n: d };

@@ -22,6 +22,7 @@
   function aimant(p, de) {
     const tol = 11 / view.scale, cotes = bords();
     let best = null, bd = tol;
+    // retient q s'il est plus près du curseur que le meilleur point trouvé
     const essaie = (q, genre) => {
       const d = U.dist(p, q);
       if (d < bd) {
@@ -54,6 +55,7 @@
   function mesureBouge(p) {
     etat.snapInfo = snapMesure(p, etat.mesureDe);
   }
+  // un clic de l'outil Mesurer : pose le premier point, puis le second, ce qui garde la mesure
   function mesureClic(p) {
     const s = snapMesure(p, etat.mesureDe);
     if (!etat.mesureDe) etat.mesureDe = s;
@@ -64,6 +66,7 @@
     M.emit('tool');
   }
 
+  // une mesure : le trait, ses deux butées et la distance écrite au milieu
   function trait(a, b) {
     const A = toS(a), B = toS(b), d = U.norm(U.sub(B, A)), n = U.perp(d);
     ctx.strokeStyle = ACCENT;
@@ -71,6 +74,7 @@
     segments([A.x, A.y, B.x, B.y], ...[A, B].map((q) => [q.x - n.x * 6, q.y - n.y * 6, q.x + n.x * 6, q.y + n.y * 6]));
     tag(U.fmtM(U.dist(a, b)), (A.x + B.x) / 2, (A.y + B.y) / 2, { bg: ACCENT, color: '#fff', bold: true, angle: readable(Math.atan2(d.y, d.x)) });
   }
+  // les mesures gardées, celle en cours, et le repère du point qui attire (carré sur un coin, rond sur un bord)
   function drawMesures() {
     for (const [a, b] of etat.mesures) trait(a, b);
     const s = etat.snapInfo;

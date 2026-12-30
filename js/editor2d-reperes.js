@@ -5,6 +5,7 @@
   const { ACCENT, OPEN_TOOLS, canvas, ctx, etat, view, mouse, toS, effacer, furnHandles, polyPath, tag, readable, segments, drawFurn, drawOpening, drawPlan, drawMesures, drawNoteTool, centreSymbole } = E.base;
   const PAPER = '#fbfaf7', CLAIR = 'rgba(14,143,126,0.45)', ORANGE = '#e07b1a', ETIQUETTE = { bg: ACCENT, color: '#fff' };
 
+  // une poignée, en pixels : un carré blanc cerné, ou un rond si round
   function handle(p, round) {
     ctx.fillStyle = '#fff';
     ctx.strokeStyle = ACCENT;
@@ -130,6 +131,7 @@
     }
     ctx.restore();
   }
+  // l'outil Mur : le mur en cours et le repère du point qui attire (carré sur un bout de mur, grand rond sur un mur, petit rond ailleurs)
   function drawWallTool() {
     const { snapInfo, draft } = etat;
     if (!snapInfo) return;
@@ -158,6 +160,7 @@
     const txt = typed ? typed + (/[.,]/.test(typed) ? ' m' : ' cm') + (M.state.settings.wallLength === 'interieur' ? ' intérieur' : '') + ' ⏎' : U.fmtM(len);
     tag(txt, m.x + n.x * off, m.y + n.y * off, { ...ETIQUETTE, angle: readable(Math.atan2(d.y, d.x)) });
   }
+  // l'outil Pièce : la pièce en cours, sinon une croix sous le curseur
   function drawRoomTool() {
     if (etat.roomDraft) return drawRoomDraft(etat.roomDraft);
     if (!etat.snapInfo) return;
@@ -166,6 +169,7 @@
     ctx.lineWidth = 1.5;
     segments([p.x - 8, p.y, p.x + 8, p.y], [p.x, p.y - 8, p.x, p.y + 8]);
   }
+  // la pièce rectangulaire en cours de tracé : son sol, ses murs à leur épaisseur, ses deux côtés et sa surface
   function drawRoomDraft(r) {
     const a = toS(r.a), b = toS(r.b), t = M.state.settings.wallThickness * view.scale;
     const x = Math.min(a.x, b.x), y = Math.min(a.y, b.y), w = Math.abs(a.x - b.x), h = Math.abs(a.y - b.y);
@@ -179,6 +183,7 @@
     if (h > 30) tag(U.fmtM(hh), x - t - 16, y + h / 2, { ...ETIQUETTE, angle: -Math.PI / 2 });
     if (w > 70 && h > 40) tag(U.fmtArea(ww * hh), x + w / 2, y + h / 2, { bold: true, color: ACCENT, size: 13 });
   }
+  // le meuble ou le groupe qu'on glisse depuis le catalogue, estompé
   function drawDropGhost(g) {
     const def = C.get(g.type), groupe = S3D.Groupes.get(g.type);
     if (!def && !groupe) return;
@@ -188,6 +193,7 @@
     else drawFurn({ type: g.type, x: g.x, y: g.y, rot: 0, w: def.w, d: def.d, h: def.h, color: def.c1 }, def);
     ctx.restore();
   }
+  // les deux points de mise à l'échelle de l'image à décalquer, et le trait qui les joint
   function drawCalib(calib) {
     ctx.strokeStyle = '#d2452f';
     ctx.fillStyle = '#d2452f';
@@ -210,6 +216,7 @@
     ctx.lineWidth = 1;
     ctx.strokeRect(x, y, w, h);
   }
+  // ce qui dépend de l'outil en cours, par-dessus le plan : guides, cadre de sélection, repères de l'outil, aperçu de ce qu'on pose
   function drawTool() {
     const { ghost, dropGhost, calib } = etat;
     drawGuides();
