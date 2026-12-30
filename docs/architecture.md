@@ -106,6 +106,34 @@ Un fichier de plan est du JSON, et le même texte sert dans IndexedDB. Le nom `s
 Les gros ensembles sont coupés en plusieurs fichiers. Le premier (`editor2d.js`, `view3d.js`, `ui-base.js`) crée un objet `base`, les suivants y
 ajoutent leurs fonctions.
 
+## Les outils partagés
+
+Avant d'écrire une petite fonction d'aide, regarder si elle existe :
+
+| Où | Ce qu'on y trouve |
+| --- | --- |
+| `S3D.U` (`util.js`) | Points, vecteurs, polygones, cotes écrites à la française, couleurs, `U.el` pour créer un élément de page |
+| `C.atelier`, pour la 3D (`catalog.js`) | `mat`, `box`, `cyl`, `ball`, `tube`, `legs` : matières et pièces simples |
+| `C.atelier`, pour le plan (`symboles.js`) | `ln`, `ell`, `rr`, `contour`, `rectangle`, `pointilles`, `emprise` : traits, contours, pointillés |
+| `C.atelier`, pour les réglages (`reglages.js`) | `listeDeChoix`, `reglable`, `symboleRegle`, `decoupe` |
+| `UI.base` (`ui-base.js`) | `$`, `ligne`, `ligneHaute`, `avecUnite`, `bouton` pour les formulaires, `lire` et `garder` pour ce qui reste sur l'ordinateur |
+| `S3D.UI` | `toast`, `modal`, `champs` (champs de nombre, de texte, de choix), `posable` (vignette à glisser sur le plan) |
+
+## Écrire du code
+
+- Les noms et les commentaires nouveaux sont en français. Les noms anglais déjà là (`M.commit`, `E.setTool`…) restent : d'autres fichiers
+  les appellent.
+- Une phrase au-dessus d'une fonction dit ce qu'elle fait ou ce qu'elle rend, sauf quand son nom suffit. Une fonction appelée depuis un autre
+  fichier a un bloc `/** … */` avec ses paramètres.
+- `npm run lint` refuse, dans le code de l'application, une fonction de plus de 60 lignes, de plus de 15 embranchements ou de plus de
+  4 niveaux d'imbrication. Quand une fonction grossit, en sortir un morceau qui porte un nom.
+- Une suite de `if` sur un genre ou un outil devient une table, une fonction par cas : `GLISSER` et `SAISIR` dans `editor2d-souris.js`,
+  `ZONE` dans `formes-pax.js`, `DESSIN_TETE` dans `formes-lit.js`.
+- Un dessin de meuble long se coupe en parties (pour un lit : `tete`, `dessous`, `couchage`). Elles reçoivent le même objet `k`, qui porte le
+  groupe three.js, les réglages, les mesures et les matières.
+- Le dessin d'un modèle ne change pas sans raison : les plans déjà faits l'utilisent. En découpant, garder l'ordre de création des pièces
+  et les mêmes mesures.
+
 ## Le soleil
 
 `soleil.js` calcule où il est, `view3d-soleil.js` éclaire la scène, `ui-soleil.js` tient le panneau. `settings.nord` (0 en haut du plan, 90 à droite)
@@ -174,6 +202,6 @@ son dessin d'origine : les plans déjà faits ne changent pas.
 
 - `npm test` charge le code dans Node, sans navigateur : modèle, catalogue, calculs. Les fichiers de calcul doivent rester couverts à 100 % des lignes.
 - `npm run interface` ouvre la vraie page dans Chrome ou Edge et y clique. Un essai est une ligne dans `ESSAIS` (`tools/essai-interface.js`).
-- `npm run lint` cherche les variables oubliées et les noms inconnus.
+- `npm run lint` cherche les variables oubliées et les noms inconnus, et refuse les fonctions trop longues (voir « Écrire du code »).
 - Une fonction de calcul a sa place dans un fichier sans page ni canvas, pour pouvoir être testée. `impression.js` et `editor2d-impression.js` en
   sont un exemple.
