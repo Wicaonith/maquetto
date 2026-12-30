@@ -18,11 +18,11 @@
     "essai:code": "node tools/essai-app.js ."
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.23.0"
+    "@anthropic-ai/sdk": "^1.25.0"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
-    "electron": "^45.8.2",
+    "electron": "^45.8.3",
     "electron-builder": "^26.18.0",
     "esbuild": "0.28.2",
     "eslint": "10.17.0",
