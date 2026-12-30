@@ -9,7 +9,7 @@
 //   PORT                 port d'écoute (5173 par défaut)
 //   HOST                 adresse d'écoute (127.0.0.1 par défaut : à mettre derrière un proxy ; 0.0.0.0 pour écouter directement)
 //   SIMU3D_PROXY=1       le serveur est derrière un proxy de confiance : l'adresse du visiteur est lue dans X-Forwarded-For
-//   SIMU3D_MODELE        modèle Claude (claude-opus-5-5 par défaut)
+//   SIMU3D_MODELE        modèle Claude (claude-opus-5-6 par défaut)
 //   SIMU3D_MAX_PAR_IP    analyses par visiteur et par jour (10 par défaut)
 //   SIMU3D_MAX_PAR_JOUR  analyses par jour, tous visiteurs confondus (100 par défaut)
 // Sans ANTHROPIC_API_KEY, le site est servi sans relais : chacun saisit sa propre clé (ou le mot de passe de js/cle-protegee.js).
@@ -19,7 +19,7 @@ const relais = require('./lib/claude-relais.js');
 /** @import { Client, Sdk } from './lib/claude-relais.js' */
 
 const root = __dirname, port = Number(process.env.PORT) || 5173, host = process.env.HOST || '127.0.0.1';
-const MODEL = process.env.SIMU3D_MODELE || 'claude-opus-5-5';
+const MODEL = process.env.SIMU3D_MODELE || 'claude-opus-5-6';
 const MAX_IP = Number(process.env.SIMU3D_MAX_PAR_IP) || 10, MAX_DAY = Number(process.env.SIMU3D_MAX_PAR_JOUR) || 100;
 const BEHIND_PROXY = process.env.SIMU3D_PROXY === '1';
 const MAX_BODY = 4 * 1024 * 1024;

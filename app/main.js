@@ -7,7 +7,7 @@ const sdk = require('@anthropic-ai/sdk');
 const relais = require('../lib/claude-relais.js'), copies = require('../lib/copies.js'), maj = require('../lib/mise-a-jour.js');
 
 const Anthropic = sdk.default || sdk;
-const MODELS = ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5'];
+const MODELS = ['claude-opus-5-6', 'claude-sonnet-5-6', 'claude-haiku-5-5'];
 const keyFile = () => path.join(app.getPath('userData'), 'cle-claude.bin');
 
 // la clé Claude gardée par l'application, déchiffrée ; '' s'il n'y en a pas

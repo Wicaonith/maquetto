@@ -111,6 +111,15 @@ const champ = (libelle) => centre(`[...document.querySelectorAll('#props .row')]
 // cotes intérieures des murs, la plus courte face de chacun
 const cotes = () => lire(`S3D.Model.walls.map((w) => Math.round(Math.min(...['L', 'R'].map((s) => S3D.Model.faceRun(w.id, s).len)) * 1000) / 1000)`);
 
+// dans la page : met une petite image dans le champ de la fenêtre d'import ouverte, et attend son aperçu
+const PHOTO = `const c = document.createElement('canvas');
+      c.width = c.height = 20;
+      const f = new File([await new Promise((r) => c.toBlob(r))], 'a.png', { type: 'image/png' }), d = new DataTransfer(), i = document.querySelector('.dialog input[type=file]');
+      d.items.add(f);
+      i.files = d.files;
+      i.dispatchEvent(new Event('change'));
+      while (!document.querySelector('.dialog img').src) await new Promise((r) => setTimeout(r, 20));`;
+
 async function remplir(libelle, valeur) {
   const p = await champ(libelle);
   if (!p) throw new Error('pas de champ « ' + libelle + ' » dans le panneau');
@@ -122,6 +131,10 @@ async function remplir(libelle, valeur) {
 }
 function egal(vu, voulu, quoi) {
   if (JSON.stringify(vu) !== JSON.stringify(voulu)) throw new Error(quoi + ' : ' + JSON.stringify(vu) + ' au lieu de ' + JSON.stringify(voulu));
+}
+// attend qu'une expression devienne vraie dans la page
+async function attendre(expr, quoi) {
+  for (const t0 = Date.now(); !(await lire(expr)); await sleep(50)) if (Date.now() - t0 > 5000) throw new Error('jamais vu : ' + quoi);
 }
 
 // ---- les essais, joués à la suite sur le même plan
@@ -502,9 +515,6 @@ const ESSAIS = [
       for (const t0 = Date.now(); !(await lire(PRET)); await sleep(100)) if (Date.now() - t0 > 20000) throw new Error('« Mes plans » ne démarre pas');
     };
     const noms = () => lire('[...document.querySelectorAll(".plan > input")].map((i) => i.value).sort()');
-    const attendre = async (expr, quoi) => {
-      for (const t0 = Date.now(); !(await lire(expr)); await sleep(50)) if (Date.now() - t0 > 5000) throw new Error('jamais vu : ' + quoi);
-    };
     await pret();
     await lire('S3D.sample(); S3D.Model.state.name = "Premier"; S3D.Model.commit()');
     // un nouveau plan, vide : le premier reste
@@ -604,13 +614,7 @@ const ESSAIS = [
       window.vraiFetch = window.fetch;
       window.fetch = () => new Promise((ok) => (window.repondre = (corps, bon) => ok({ ok: bon, status: bon ? 200 : 500, json: async () => corps })));
       S3D.UI.photoDialog();
-      const c = document.createElement('canvas');
-      c.width = c.height = 20;
-      const f = new File([await new Promise((r) => c.toBlob(r))], 'a.png', { type: 'image/png' }), d = new DataTransfer(), i = document.querySelector('.dialog input[type=file]');
-      d.items.add(f);
-      i.files = d.files;
-      i.dispatchEvent(new Event('change'));
-      while (!document.querySelector('.dialog img').src) await new Promise((r) => setTimeout(r, 20));
+      ${PHOTO}
     })()`);
     const etat = () => lire(`(() => { const b = document.querySelector('.dialog button.primary'); return b && [b.disabled, !!b.querySelector('.roue'), b.textContent.replace(/\\d+/, 'N'), document.querySelector('.dialog select, .dialog input').disabled]; })()`);
     await clic(await bouton('Analyser la photo'));
@@ -625,6 +629,44 @@ const ESSAIS = [
     await sleep(150);
     egal(await lire('document.querySelector(".dialog").textContent.includes("Dimensions estimées par Claude")'), true, 'résultat');
     await lire('S3D.UI.closeModal(); window.fetch = vraiFetch; delete window.S3D_RELAIS');
+  }],
+  ['importer une photo avec sa propre clé', async () => {
+    // un faux Claude, qui note ce qu'il reçoit ; la clé protégée du site est mise de côté, pour que la fenêtre demande une clé
+    await lire(`(async () => {
+      localStorage.setItem('simu3d.modeleClaude', 'claude-sonnet-5-5');
+      window.cleDuSite = window.S3D_CLE;
+      window.S3D_CLE = null;
+      window.vraiFetch = window.fetch;
+      window.recu = [];
+      window.fetch = async (url, o) => {
+        recu.push([url, o.headers['anthropic-beta'], JSON.parse(o.body)]);
+        return { ok: true, status: 200, json: async () => window.reponse };
+      };
+      S3D.UI.photoDialog();
+      ${PHOTO}
+      document.querySelector('.ai-key input').value = 'cle-fictive';
+    })()`);
+    egal(await lire('document.querySelector(".dialog select").value'), 'claude-sonnet-5-6', 'un choix gardé sous l’ancien nom du modèle');
+    const meuble = { name: 'Coffre', base: 'box', width_cm: 80, depth_cm: 40, height_cm: 50, elev_cm: 0, color: '#aa8855', color2: '#333333', confidence: 'bonne', note: '', pieces: [] };
+    const content = [{ type: 'thinking' }, { type: 'text', text: '{"name":"Coupé' }, { type: 'text', text: JSON.stringify(meuble) }];
+    const repondre = (r) => lire('window.reponse = ' + JSON.stringify(r));
+    // une réponse hors de la forme demandée n'est pas lue, même si son texte a l'air bon
+    await repondre({ stop_reason: 'schema_enforcement_failed', content });
+    await clic(await bouton('Analyser la photo'));
+    await attendre('(document.querySelector(".ai-status") || {}).textContent === "La réponse de Claude est incomplète. Réessayez."', 'le refus d’une réponse hors de la forme demandée');
+    // une bonne réponse se lit dans son dernier bloc de texte
+    await repondre({ stop_reason: 'end_turn', model: 'claude-sonnet-5-6', content, usage: { input_tokens: 5000, output_tokens: 4000 } });
+    await clic(await bouton('Analyser la photo'));
+    await attendre('[...document.querySelectorAll(".dialog input")].some((i) => i.value === "Coffre")', 'le meuble du dernier bloc');
+    egal(await lire('document.getElementById("toast").textContent'), 'Photo analysée (environ 0,05 $)', 'le prix');
+    egal(await lire('recu.map((r) => [r[0], r[1], r[2].model, r[2].fallbacks])'), Array(2).fill(['https://api.anthropic.com/v1/messages', 'server-side-fallback-2026-07-01', 'claude-sonnet-5-6', 'default']), 'ce qui part vers Claude');
+    egal(await lire('localStorage.getItem("simu3d.modeleClaude")'), 'claude-sonnet-5-6', 'le choix gardé');
+    await lire(`(() => {
+      S3D.UI.closeModal();
+      window.fetch = vraiFetch;
+      window.S3D_CLE = cleDuSite;
+      for (const k of ['simu3d.cleClaude', 'simu3d.modeleClaude']) localStorage.removeItem(k);
+    })()`);
   }],
   ['dans l’application de bureau, le champ de la clé n’écrit rien d’autre', async () => {
     // l'application garde la clé elle-même : ni bouton « Protéger… », ni texte à côté du champ

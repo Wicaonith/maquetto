@@ -5,7 +5,7 @@ const http = require('node:http'), net = require('node:net'), path = require('no
 const { spawn } = require('node:child_process');
 
 const CLE = 'cle-fictive', corps = JSON.stringify({ image: 'A'.repeat(400), hint: '', bases: [{ id: 'box', name: 'Bloc' }] });
-let faux, serveur, base, appels = 0;
+let faux, serveur, base, appels = 0, demande = null, beta = '';
 
 const portLibre = () => new Promise((ok) => {
   const s = net.createServer().listen(0, '127.0.0.1', () => {
@@ -14,11 +14,17 @@ const portLibre = () => new Promise((ok) => {
   });
 });
 before(async () => {
-  faux = http.createServer((q, r) => q.resume().on('end', () => {
-    appels++;
-    r.setHeader('content-type', 'application/json');
-    r.end(JSON.stringify({ id: 'm', type: 'message', role: 'assistant', model: 'claude-opus-5-5', stop_reason: 'end_turn', content: [{ type: 'text', text: '{"name":"Essai"}' }], usage: { input_tokens: 1, output_tokens: 1 } }));
-  }));
+  // le faux service note la dernière demande reçue, et répond au nom du modèle demandé
+  faux = http.createServer((q, r) => {
+    let recu = '';
+    q.setEncoding('utf8').on('data', (d) => (recu += d)).on('end', () => {
+      appels++;
+      demande = JSON.parse(recu);
+      beta = q.headers['anthropic-beta'];
+      r.setHeader('content-type', 'application/json');
+      r.end(JSON.stringify({ id: 'm', type: 'message', role: 'assistant', model: demande.model, stop_reason: 'end_turn', content: [{ type: 'text', text: '{"name":"Essai"}' }], usage: { input_tokens: 1, output_tokens: 1 } }));
+    });
+  });
   await new Promise((r) => faux.listen(0, '127.0.0.1', r));
   const port = await portLibre();
   base = 'http://127.0.0.1:' + port;
@@ -53,6 +59,12 @@ test('chaque visiteur a son quota, même s’il invente une adresse', async () =
   // le proxy ajoute la vraie adresse à la fin de ce que le visiteur a envoyé
   assert.equal((await poster('5.5.5.5, 1.1.1.1', {}, '/api/plan')).status, 200);
   assert.equal((await poster('6.6.6.6, 1.1.1.1')).status, 429);
+});
+
+test('la demande part vers le modèle par défaut, avec le repli', () => {
+  assert.equal(demande.model, 'claude-opus-5-6');
+  assert.equal(demande.fallbacks, 'default');
+  assert.match(beta, /server-side-fallback-2026-07-01/);
 });
 
 test('le quota du jour vaut pour tout le monde', async () => {

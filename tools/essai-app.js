@@ -36,8 +36,9 @@ const dansLaPage = async () => {
   M.importJSON(M.exportJSON());
   verifie(M.level.furniture.length === avant + 1, 'un plan enregistré puis rouvert a perdu un meuble');
   await window.S3D_APP.setKey('cle-fictive');
-  const a = await window.S3D_APP.analyse({ kind: 'meuble', model: 'claude-opus-5-5', image: 'A'.repeat(400), hint: '', bases: window.S3D.Catalog.photoBases().map((d) => ({ id: d.id, name: d.name })) });
+  const a = await window.S3D_APP.analyse({ kind: 'meuble', model: 'claude-sonnet-5-6', image: 'A'.repeat(400), hint: '', bases: window.S3D.Catalog.photoBases().map((d) => ({ id: d.id, name: d.name })) });
   verifie(a.out && a.out.name === 'Essai', 'l’import par photo ne répond pas : ' + (a.error || ''));
+  verifie(a.model === 'claude-sonnet-5-6', 'le modèle choisi n’est pas celui demandé à Claude : ' + a.model);
   await window.S3D_APP.forgetKey();
   verifie(!(await window.S3D_APP.keyState()).has, 'la clé oubliée est encore là');
   // le plan est enregistré, et sa copie du jour est écrite
@@ -50,10 +51,12 @@ const dansLaPage = async () => {
   return r;
 };
 
+// le faux service répond au nom du modèle demandé
 const service = http.createServer((q, res) => {
-  q.resume().on('end', () => {
+  let recu = '';
+  q.setEncoding('utf8').on('data', (d) => (recu += d)).on('end', () => {
     res.setHeader('content-type', 'application/json');
-    res.end(JSON.stringify({ id: 'm', type: 'message', role: 'assistant', model: 'claude-opus-5-5', stop_reason: 'end_turn', content: [{ type: 'text', text: '{"name":"Essai"}' }], usage: { input_tokens: 1, output_tokens: 1 } }));
+    res.end(JSON.stringify({ id: 'm', type: 'message', role: 'assistant', model: JSON.parse(recu).model, stop_reason: 'end_turn', content: [{ type: 'text', text: '{"name":"Essai"}' }], usage: { input_tokens: 1, output_tokens: 1 } }));
   });
 });
 

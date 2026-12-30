@@ -7,9 +7,10 @@
   // La page envoie la photo à api.anthropic.com avec la clé de l'utilisateur, qui ne sert qu'à cet appel.
   // Pas de SDK : index.html s'ouvre en double-clic, sans compilation.
   const AI_KEY = 'simu3d.cleClaude', AI_MODEL = 'simu3d.modeleClaude';
-  const AI_MODELS = [ // prix en dollars par million de tokens (entrée, sortie)
-    { id: 'claude-opus-5-5', name: 'Opus 5.5 (le plus précis)', pin: 4, pout: 20, fb: true },
-    { id: 'claude-sonnet-5-5', name: 'Sonnet 5.5 (moitié prix)', pin: 2, pout: 10, fb: true },
+  // prix en dollars par million de tokens (entrée, sortie) ; avant : le modèle remplacé, pour un choix gardé sous son nom
+  const AI_MODELS = [
+    { id: 'claude-opus-5-6', avant: 'claude-opus-5-5', name: 'Opus 5.6 (le plus précis)', pin: 4, pout: 20, fb: true },
+    { id: 'claude-sonnet-5-6', avant: 'claude-sonnet-5-5', name: 'Sonnet 5.6 (moitié prix)', pin: 2, pout: 10, fb: true },
     { id: 'claude-haiku-5-5', name: 'Haiku 5.5 (presque gratuit, moins précis)', pin: 0.1, pout: 0.5 },
   ];
 
@@ -90,8 +91,10 @@
     const j = await r.json().catch(() => null);
     if (!r.ok || !j) throw new Error(aiError(r.status, j));
     if (j.stop_reason === 'refusal') throw new Error('Claude a refusé cette photo. Essayez-en une autre.');
+    // coupée, ou hors de la forme demandée (schema_enforcement_failed) : rien n'est à lire
     if (j.stop_reason !== 'end_turn') throw new Error('La réponse de Claude est incomplète. Réessayez.');
-    const blk = (j.content || []).find((b) => b.type === 'text');
+    // le dernier bloc de texte : un bloc plus tôt peut porter un JSON inachevé
+    const blk = (j.content || []).filter((b) => b.type === 'text').pop();
     let out;
     try {
       out = JSON.parse(blk.text);
@@ -295,7 +298,9 @@
     frow(cfg.fileLabel, photo.file);
     frow('Cote connue', hint);
     const sel = el('select', null, AI_MODELS.map((m) => el('option', { value: m.id }, m.name)));
-    sel.value = AI_MODELS.some((m) => m.id === lire(AI_MODEL)) ? lire(AI_MODEL) : AI_MODELS[0].id;
+    // le modèle gardé la dernière fois ; un modèle remplacé mène à son successeur, un inconnu au premier de la liste
+    const garde = lire(AI_MODEL);
+    sel.value = (AI_MODELS.find((m) => m.id === garde || m.avant === garde) || AI_MODELS[0]).id;
     const cle = champCle(appMode, locked);
     if (!relay) {
       frow('Modèle', sel);

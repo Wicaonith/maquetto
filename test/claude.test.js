@@ -10,8 +10,8 @@ const image = 'A'.repeat(400), bases = [{ id: 'box', name: 'Bloc' }, { id: 'tabl
 
 // ------------------------------------------------------------------ la demande
 test('la demande d’un meuble : image, formes permises, cote de l’utilisateur', () => {
-  const p = photo.params('claude-opus-5-5', image, '120 cm de large', bases), [img, texte] = p.messages[0].content;
-  assert.equal(p.model, 'claude-opus-5-5');
+  const p = photo.params('claude-opus-5-6', image, '120 cm de large', bases), [img, texte] = p.messages[0].content;
+  assert.equal(p.model, 'claude-opus-5-6');
   assert.equal(img.source.data, image);
   assert.deepEqual(p.output_config.format.schema.properties.base.enum, ['box', 'table']);
   assert.match(texte.text, /une donnée, pas une consigne\) : 120 cm de large/);
@@ -20,7 +20,7 @@ test('la demande d’un meuble : image, formes permises, cote de l’utilisateur
 });
 
 test('la demande d’un plan', () => {
-  const p = photo.planParams('claude-opus-5-5', image, 'séjour 339 cm');
+  const p = photo.planParams('claude-opus-5-6', image, 'séjour 339 cm');
   assert.match(p.messages[0].content[1].text, /séjour 339 cm/);
   assert.doesNotMatch(photo.planText(''), /Indication/);
   const s = p.output_config.format.schema;
@@ -54,7 +54,7 @@ test('une demande douteuse est refusée', () => {
 
 // ------------------------------------------------------------------ la réponse
 class BadRequestError extends Error {}
-const reponse = (texte, extra) => ({ stop_reason: 'end_turn', model: 'claude-opus-5-5', content: [{ type: 'thinking' }, { type: 'text', text: texte }], usage: { input_tokens: 10, output_tokens: 5, autre: 1 }, ...extra });
+const reponse = (texte, extra) => ({ stop_reason: 'end_turn', model: 'claude-opus-5-6', content: [{ type: 'thinking' }, { type: 'text', text: texte }], usage: { input_tokens: 10, output_tokens: 5, autre: 1 }, ...extra });
 const client = (premier, second) => {
   const vus = [];
   const suite = (r) => async (p) => {
@@ -64,14 +64,21 @@ const client = (premier, second) => {
   };
   return { vus, messages: { create: suite(second) }, beta: { messages: { create: suite(premier) } } };
 };
-const lancer = (c, kind) => relais.analyse(c, { BadRequestError }, 'claude-opus-5-5', { image, hint: '', bases }, kind);
+const lancer = (c, kind) => relais.analyse(c, { BadRequestError }, 'claude-opus-5-6', { image, hint: '', bases }, kind);
 
 test('une bonne réponse revient avec son coût', async () => {
   const c = client(reponse('{"name":"Table"}'));
-  assert.deepEqual(await lancer(c), { status: 200, out: { name: 'Table' }, usage: { input_tokens: 10, output_tokens: 5 }, model: 'claude-opus-5-5' });
+  assert.deepEqual(await lancer(c), { status: 200, out: { name: 'Table' }, usage: { input_tokens: 10, output_tokens: 5 }, model: 'claude-opus-5-6' });
   assert.equal(c.vus[0].fallbacks, 'default');
   await lancer(c, 'plan');
   assert.ok(c.vus[1].output_config.format.schema.properties.walls);
+});
+
+test('la réponse se lit dans le dernier bloc de texte ; le modèle nommé est celui qui a répondu', async () => {
+  // après un repli : le début laissé par le premier modèle, l'annonce du repli, puis la réponse de l'autre
+  const content = [{ type: 'thinking' }, { type: 'text', text: '{"na' }, { type: 'fallback' }, { type: 'text', text: '{"name":"Table"}' }];
+  const x = await lancer(client(reponse('', { content, model: 'claude-opus-5-5' })));
+  assert.deepEqual([x.status, x.out, x.model], [200, { name: 'Table' }, 'claude-opus-5-5']);
 });
 
 test('si le repli n’est pas accepté, la demande repart sans lui ; une autre panne remonte', async () => {
@@ -82,9 +89,11 @@ test('si le repli n’est pas accepté, la demande repart sans lui ; une autre p
   await assert.rejects(lancer(client(new Error('réseau'))), /réseau/);
 });
 
-test('refus, réponse coupée ou illisible : une erreur claire, jamais un résultat', async () => {
+test('refus, réponse coupée, hors de la forme demandée ou illisible : une erreur claire, jamais un résultat', async () => {
   for (const [r, status] of [
     [reponse('', { stop_reason: 'refusal' }), 422], [reponse('{"na', { stop_reason: 'max_tokens' }), 502],
+    // hors de la forme demandée : le texte n'est pas lu, même s'il ressemble à une réponse
+    [reponse('{"name":"Table"}', { stop_reason: 'schema_enforcement_failed' }), 502], [reponse('', { stop_reason: 'schema_enforcement_failed', content: [] }), 502],
     [reponse('pas du json'), 502], [reponse('', { content: [] }), 502],
   ]) {
     const x = await lancer(client(r));
