@@ -147,6 +147,7 @@
     },
   };
 
+  // le carreau d'un motif de papier peint, sur un canevas : fond c, motif c2
   function dessin(m, c, c2) {
     const cv = document.createElement('canvas'), ctx = cv.getContext('2d');
     cv.width = cv.height = S;

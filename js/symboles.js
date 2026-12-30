@@ -6,6 +6,7 @@
 
   // rectangle aux coins arrondis ; le rayon est ramené à ce que le rectangle peut porter
   const rr = (ctx, x, y, w, h, r) => U.rectArrondi(ctx, x, y, w, h, Math.max(0, Math.min(r, w / 2, h / 2)));
+  // trait droit
   const ln = (ctx, x1, y1, x2, y2) => {
     ctx.beginPath();
     ctx.moveTo(x1, y1);

@@ -103,6 +103,7 @@
       g.add(f);
     },
   };
+  // la fonction de dessin 3D d'un assemblage : chaque pièce à sa place, puis l'ensemble étiré aux mesures du meuble
   const construire = (as) => (g, o) => {
     const tout = new T.Group();
     for (const q of as.liste) {

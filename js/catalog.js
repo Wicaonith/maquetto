@@ -7,6 +7,7 @@
 
   // ---------------------------------------------------------------- matériaux
   const mats = new Map();
+  /** Matière three.js, gardée en mémoire : la même pour la même couleur, la même rugosité, le même métal et les mêmes options. */
   const mat = (S3D.mat = function (color, rough, metal, extra) {
     rough = rough == null ? 0.8 : rough;
     metal = metal || 0;
@@ -35,12 +36,14 @@
     g.add(mesh);
     return mesh;
   }
+  // cylindre ou cône posé à la hauteur y : rayon r1 en haut, r2 en bas
   function cyl(g, r1, r2, h, x, y, z, m, seg) {
     const mesh = new T.Mesh(new T.CylinderGeometry(Math.max(r1, 0.001), Math.max(r2, 0.001), Math.max(h, 0.002), seg || 28), m);
     mesh.position.set(x, y + h / 2, z);
     g.add(mesh);
     return mesh;
   }
+  // boule de rayon r, centrée en (x, y, z)
   function ball(g, r, x, y, z, m) {
     const mesh = new T.Mesh(new T.IcosahedronGeometry(r, 1), m);
     mesh.position.set(x, y, z);
@@ -50,6 +53,7 @@
   function legs(g, w, d, h, m, inset, r) {
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) cyl(g, r || 0.02, (r || 0.02) * 0.8, h, sx * (w / 2 - inset), 0, sz * (d / 2 - inset), m, 12);
   }
+  // suite de nombres entre 0 et 1, toujours la même pour une graine
   function seeded(n) {
     let s = n | 0;
     return () => {
@@ -149,6 +153,7 @@
   const customOf = (id) => (S3D.Model.state.custom || []).find((c) => c.id === id) || (S3D.Lib && S3D.Lib.get(id)) || (S3D.Groupes && S3D.Groupes.modele(id)) || null;
   C.customs = () => Array.from(new Set((S3D.Model.state.custom || []).concat(S3D.Lib ? S3D.Lib.list() : []).map((c) => c.id))).map((id) => C.get(id)).filter(Boolean);
   C.customModel = customOf;
+  /** Fiche d'un modèle : celle du catalogue, ou celle d'un meuble sur mesure, bâtie sur son modèle de base. null s'il est inconnu. */
   C.get = function (type) {
     if (defs.has(type)) return defs.get(type);
     const cu = customOf(type);
@@ -162,7 +167,6 @@
     });
   };
 
-  // groupe 3D d'un meuble (origine au sol, centre de l'emprise)
   // réglages propres à un modèle (def.params) : ceux du meuble, complétés par les valeurs par défaut
   // Un réglage est une longueur en mètres, un nombre brut (type 'num'), une case ('check'), un choix dans une liste ('choix')
   // ou l'intérieur d'une armoire ('interieur', formes-pax.js).
@@ -182,6 +186,7 @@
     }
     return Object.keys(o).length ? o : null;
   };
+  /** Réglages d'un meuble, un par réglage de son modèle : sa valeur quand elle est valable, celle du modèle sinon. */
   C.opt = function (f, d) {
     d = d || C.get(f.type);
     const o = {}, lu = C.lireOpt(d, f.opt) || {};
@@ -191,6 +196,7 @@
   // contenu des cases d'un casier (KALLAX), d'après un fichier
   C.CASES = ['', 'door', 'drawers', 'box', 'shelf'];
   C.lireCases = (d, brut) => (d && d.grid && Array.isArray(brut) && brut.length ? brut.slice(0, d.grid[0] * d.grid[1]).map((c) => (C.CASES.includes(c) ? c : '')) : null);
+  /** Groupe 3D d'un meuble (origine au sol, centre de l'emprise), avec les ombres de ses pièces réglées. */
   C.build = function (f, d) {
     d = d || C.get(f.type) || defs.get('box');
     const g = new T.Group();

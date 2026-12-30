@@ -17,6 +17,7 @@
   X.floor = (id) => X.FLOORS.find((f) => f.id === id) || X.FLOORS[0];
 
   X.hasard = rng;
+  // suite de nombres entre 0 et 1, toujours la même pour une graine
   function rng(seed) {
     return () => {
       seed = (seed + 0x6d2b79f5) | 0;
@@ -108,6 +109,7 @@
   const RES = { parquet: 1024, carrelage: 512, mosaique: 512, damier: 256, beton: 512, moquette: 256, uni: 16 };
 
   const canvases = new Map(), textures = new Map(), materials = new Map(), patterns = new Map();
+  /** Carreau d'un revêtement de sol dans une couleur, dessiné une fois puis gardé (60 au plus). */
   X.canvas = function (type, color) {
     const def = X.floor(type), key = def.id + '|' + color;
     let cv = canvases.get(key);
@@ -122,6 +124,7 @@
     }
     return cv;
   };
+  /** Texture three.js d'un revêtement, répétée à la taille réelle de son carreau. */
   X.texture = function (type, color) {
     const def = X.floor(type), key = def.id + '|' + color;
     let t = textures.get(key);
@@ -135,6 +138,7 @@
     }
     return t;
   };
+  /** Matière three.js d'un revêtement, gardée par revêtement et par couleur. */
   X.material = function (type, color) {
     const def = X.floor(type), key = def.id + '|' + color;
     let m = materials.get(key);
@@ -157,6 +161,7 @@
     p.setTransform(rot ? new DOMMatrix([0, k, k, 0, ox, oy]) : new DOMMatrix([k, 0, 0, k, ox, oy]));
     return p;
   };
+  /** Échantillon d'un revêtement pour l'interface : une image de px pixels qui montre environ 1,20 m de sol. */
   X.swatch = function (type, color, px) {
     const def = X.floor(type), src = X.canvas(type, color);
     const cv = document.createElement('canvas');
