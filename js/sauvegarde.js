@@ -28,6 +28,7 @@
     });
     return Sv.copier();
   };
+  /** Écrit la copie de sauvegarde, si le plan a changé depuis la dernière ou si la dernière écriture a échoué. */
   Sv.copier = async function () {
     if (!ecrireCopie || enCours || !Sv.actif() || !Plans.disponible()) return;
     enCours = true;

@@ -9,6 +9,7 @@
   // un groupe venu d'un fichier est vérifié champ par champ
   const nombre = (v, lo, hi, d) => (Number.isFinite(v) ? U.clamp(v, lo, hi) : d);
   const couleur = (v) => (/^#[0-9a-f]{6}$/i.test(v || '') ? v.toLowerCase() : undefined), id = (v) => (/^[\w-]{1,60}$/.test(v || '') ? v : undefined);
+  // un meuble de groupe venu d'un fichier ou du stockage : chaque champ borné ; null si son modèle est inconnu
   function meuble(f, custom) {
     if (!f || typeof f !== 'object') return null;
     const cu = custom.find((c) => c.id === f.type), def = C.modele(cu ? cu.base : f.type);
@@ -21,6 +22,7 @@
     };
     return JSON.parse(JSON.stringify(m)); // sans les champs absents
   }
+  // un groupe valable, ou null : ses meubles vérifiés un à un, avec les modèles sur mesure qu'il emporte
   function verifier(g) {
     if (!g || typeof g !== 'object' || !Array.isArray(g.meubles)) return null;
     const custom = (Array.isArray(g.custom) ? g.custom : []).slice(0, MAX).map(Lib.verifier).filter(Boolean);
@@ -28,6 +30,7 @@
     return meubles.length ? { id: /^grp_\w{1,40}$/.test(g.id || '') ? g.id : 'grp_' + U.uid(), nom: String(g.nom || 'Groupe').slice(0, 80), meubles, custom } : null;
   }
 
+  // relit les groupes gardés dans le navigateur
   function lire() {
     try {
       const o = JSON.parse(localStorage.getItem(KEY) || '[]');
@@ -36,6 +39,7 @@
       items = []; // stockage indisponible ou illisible : la liste reste en mémoire
     }
   }
+  // garde les groupes dans le navigateur ; false si le stockage refuse
   function ecrire() {
     try {
       localStorage.setItem(KEY, JSON.stringify(items));

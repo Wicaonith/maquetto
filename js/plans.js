@@ -60,6 +60,7 @@
       throw e;
     }
   }
+  // ouvre un plan gardé, et retient son texte pour ne le réécrire que s'il change
   async function ouvrirId(id) {
     const o = await magasin.lire(id);
     if (!o) throw new Error('Plan introuvable');
@@ -104,6 +105,7 @@
     if (id === M.planId) await Plans.sauver(true);
     return JSON.parse((await magasin.lire(id)).texte);
   };
+  /** Copie un plan gardé, rangée juste derrière l'original. Rend l'identifiant de la copie. */
   Plans.dupliquer = async function (id) {
     const o = await lire(id), f = fiches.get(id), nom = o.state.name + ' (copie)';
     o.state.name = nom;
@@ -113,6 +115,7 @@
     fiches.set(c.id, c);
     return c.id;
   };
+  /** Renomme un plan, qu'il soit ouvert ou seulement gardé. */
   Plans.renommer = async function (id, nom) {
     if (id === M.planId) {
       M.state.name = nom;

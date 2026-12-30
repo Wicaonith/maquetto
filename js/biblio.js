@@ -26,6 +26,7 @@
   Lib.verifier = clean;
   const sig = (c) => JSON.stringify([c.name, c.base, c.w, c.d, c.h, c.elev || 0, c.color, c.color2, c.pieces, c.opt, c.cells]);
 
+  // relit les meubles gardés dans le navigateur ; first : rien n'y a encore été écrit
   function read() {
     try {
       const raw = localStorage.getItem(KEY);
@@ -34,6 +35,7 @@
       items = Array.isArray(o) ? o.map(clean).filter(Boolean) : [];
     } catch (e) { /* stockage indisponible : la bibliothèque reste en mémoire */ }
   }
+  // garde les meubles dans le navigateur ; false si le stockage refuse
   function write() {
     try {
       localStorage.setItem(KEY, JSON.stringify(items));
