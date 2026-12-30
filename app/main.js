@@ -32,7 +32,7 @@ ipcMain.handle('cle:oublier', () => {
   fs.rmSync(keyFile(), { force: true });
   return true;
 });
-// ce que la page affiche quand Claude refuse la demande ou ne répond pas
+/** Ce que la page affiche quand Claude refuse la demande ou ne répond pas. @param {any} e l'erreur levée */
 function messageDErreur(e) {
   if (e instanceof Anthropic.AuthenticationError) return 'Claude refuse cette clé. Vérifiez-la avec « Changer la clé ».';
   if (e instanceof Anthropic.PermissionDeniedError) return 'Cette clé n’a pas le droit d’utiliser ce modèle.';
@@ -62,7 +62,7 @@ ipcMain.handle('copie:ecrire', (ev, texte) => {
   try {
     return copies.ecrire(dossierCopies(), texte);
   } catch (e) {
-    console.error('Copie automatique : ' + e.message);
+    console.error('Copie automatique : ' + /** @type {Error} */ (e).message);
     return { ok: false };
   }
 });
@@ -101,7 +101,7 @@ function createWindow() {
     fs.mkdirSync(dir, { recursive: true });
     for (const n of ['Local State', 'cle-claude.bin', 'Local Storage']) if (fs.existsSync(path.join(old, n))) fs.cpSync(path.join(old, n), path.join(dir, n), { recursive: true });
   } catch (e) {
-    console.error('Reprise des données de Simu3D impossible : ' + e.message);
+    console.error('Reprise des données de Simu3D impossible : ' + /** @type {Error} */ (e).message);
   }
 })();
 

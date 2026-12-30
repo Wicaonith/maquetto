@@ -128,6 +128,9 @@ Avant d'écrire une petite fonction d'aide, regarder si elle existe :
   fichier a un bloc `/** … */` avec ses paramètres.
 - `npm run lint` refuse, dans le code de l'application, une fonction de plus de 60 lignes, de plus de 15 embranchements ou de plus de
   4 niveaux d'imbrication. Quand une fonction grossit, en sortir un morceau qui porte un nom.
+- Le code qui tourne hors de la page (`server.js`, `app/`, `lib/`, et `js/meuble-photo.js` qu'ils chargent) écrit ses types dans ses
+  commentaires : `@param`, `@returns`, `@type`. `npm run types` les vérifie avec TypeScript, sans rien compiler, et refuse un paramètre sans
+  type. La demande envoyée à Claude y est comparée aux types du SDK.
 - Une suite de `if` sur un genre ou un outil devient une table, une fonction par cas : `GLISSER` et `SAISIR` dans `editor2d-souris.js`,
   `ZONE` dans `formes-pax.js`, `DESSIN_TETE` dans `formes-lit.js`.
 - Un dessin de meuble long se coupe en parties (pour un lit : `tete`, `dessous`, `couchage`). Elles reçoivent le même objet `k`, qui porte le
@@ -208,6 +211,7 @@ son dessin d'origine : les plans déjà faits ne changent pas.
   catalogue, plan rouvert, import par photo, copie automatique. `npm run essai` fait le même contrôle sur `dist/Maquetto.exe` ; la publication
   le joue avant de publier.
 - `npm run lint` cherche les variables oubliées et les noms inconnus, et refuse les fonctions trop longues (voir « Écrire du code »).
+- `npm run types` vérifie les types de `server.js`, `app/` et `lib/`. Les réglages sont dans `tsconfig.json`.
 - `npm run empreinte` construit chaque meuble du catalogue, avec chaque valeur de chacun de ses réglages, et compare ses pièces 3D, son symbole
   de plan et sa fiche à la référence `test/dessin-des-meubles.json`. Il nomme les modèles dont le dessin a bougé. Compter deux minutes.
   GitHub le lance à chaque envoi. Quand le changement est voulu (meuble ajouté, forme retouchée), `npm run empreinte -- --noter` réécrit la

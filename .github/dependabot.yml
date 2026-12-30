@@ -20,6 +20,9 @@ updates:
       # three.js et esbuild font vendor/three.bundle.js : ils se mettent à jour à la main, avec « npm run three »
       - dependency-name: three
       - dependency-name: esbuild
+      # les types de Node restent ceux de la version de Node utilisée, la 24
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
   - package-ecosystem: github-actions
     directory: /
     schedule:

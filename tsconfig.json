@@ -1,0 +1,15 @@
+// Vérification des types du code qui tourne hors de la page : npm run types
+// Les types sont écrits en commentaire (JSDoc) dans les fichiers. Rien n'est compilé.
+{
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "strict": true,
+    "module": "nodenext",
+    "types": ["node"],
+    "skipLibCheck": true
+  },
+  // js/meuble-photo.js est vérifié aussi : lib/claude-relais.js le charge
+  "include": ["server.js", "app/*.js", "lib/*.js"]
+}

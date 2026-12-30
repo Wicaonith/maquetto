@@ -16,23 +16,25 @@
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path');
 const relais = require('./lib/claude-relais.js');
+/** @import { Client, Sdk } from './lib/claude-relais.js' */
 
-const root = __dirname, port = +process.env.PORT || 5173, host = process.env.HOST || '127.0.0.1';
+const root = __dirname, port = Number(process.env.PORT) || 5173, host = process.env.HOST || '127.0.0.1';
 const MODEL = process.env.SIMU3D_MODELE || 'claude-opus-5-5';
-const MAX_IP = +process.env.SIMU3D_MAX_PAR_IP || 10, MAX_DAY = +process.env.SIMU3D_MAX_PAR_JOUR || 100;
+const MAX_IP = Number(process.env.SIMU3D_MAX_PAR_IP) || 10, MAX_DAY = Number(process.env.SIMU3D_MAX_PAR_JOUR) || 100;
 const BEHIND_PROXY = process.env.SIMU3D_PROXY === '1';
 const MAX_BODY = 4 * 1024 * 1024;
 
-let Anthropic = null, client = null;
+// le client Claude et la classe du SDK ; null sans clé : le paquet n'est alors pas chargé
+/** @type {?{client: Client, Anthropic: Sdk}} */
+let claude = null;
 if (process.env.ANTHROPIC_API_KEY) {
-  const sdk = require('@anthropic-ai/sdk');
-  Anthropic = sdk.default || sdk;
-  client = new Anthropic(); // lit ANTHROPIC_API_KEY
+  const sdk = require('@anthropic-ai/sdk'), Anthropic = sdk.default || sdk;
+  claude = { client: new Anthropic(), Anthropic }; // lit ANTHROPIC_API_KEY
 }
 
 // ---- limites d'usage, en mémoire, remises à zéro chaque jour
 let day = '', total = 0, perIp = new Map();
-// compte une demande de plus pour cette adresse ; rend le message de refus si une limite du jour est atteinte, sinon null
+/** Compte une demande de plus pour cette adresse ; rend le message de refus si une limite du jour est atteinte, sinon null. @param {string} ip */
 function allow(ip) {
   const today = new Date().toISOString().slice(0, 10);
   if (today !== day) {
@@ -47,15 +49,17 @@ function allow(ip) {
   perIp.set(ip, n + 1);
   return null;
 }
-// le proxy ajoute l'adresse réelle à la fin ; ce qui précède vient du visiteur, qui peut l'inventer
-const ipOf = (req) => (BEHIND_PROXY && String(req.headers['x-forwarded-for'] || '').split(',').pop().trim()) || req.socket.remoteAddress || '?';
+/** Le proxy ajoute l'adresse réelle à la fin ; ce qui précède vient du visiteur, qui peut l'inventer. @param {http.IncomingMessage} req */
+const ipOf = (req) => (BEHIND_PROXY && (String(req.headers['x-forwarded-for'] || '').split(',').pop() || '').trim()) || req.socket.remoteAddress || '?';
 
+/** @param {http.ServerResponse} res @param {number} status @param {object} obj */
 const json = (res, status, obj) => {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
   res.end(JSON.stringify(obj));
 };
-// lit le corps de la demande en entier ; échoue s'il dépasse MAX_BODY
+/** Lit le corps de la demande en entier ; échoue s'il dépasse MAX_BODY. @param {http.IncomingMessage} req @returns {Promise<string>} */
 const readBody = (req) => new Promise((ok, ko) => {
+  /** @type {Buffer[]} */
   const parts = [];
   let size = 0;
   req.on('data', (c) => {
@@ -69,7 +73,7 @@ const readBody = (req) => new Promise((ok, ko) => {
   req.on('error', ko);
 });
 
-// la demande vient-elle de la page servie ici ? Sans en-tête Origin, oui
+/** La demande vient-elle de la page servie ici ? Sans en-tête Origin, oui. @param {http.IncomingMessage} req */
 function memeOrigine(req) {
   const origin = req.headers.origin;
   if (!origin) return true;
@@ -79,16 +83,19 @@ function memeOrigine(req) {
   } catch (e) { /* origine illisible */ }
   return h === req.headers.host;
 }
-// note dans le journal pourquoi Claude n'a pas répondu : la page, elle, n'en reçoit pas le détail
-function noterErreur(e) {
+/** Note dans le journal pourquoi Claude n'a pas répondu : la page, elle, n'en reçoit pas le détail. @param {any} e l'erreur levée @param {Sdk} Anthropic */
+function noterErreur(e, Anthropic) {
   if (e instanceof Anthropic.AuthenticationError) console.error('Maquetto : clé API refusée par Claude');
   else if (e instanceof Anthropic.RateLimitError) console.error('Maquetto : limite de débit Claude atteinte');
   else if (e instanceof Anthropic.APIError) console.error('Maquetto : erreur Claude ' + e.status + ' : ' + e.message);
   else console.error('Maquetto : ' + (e && e.message));
 }
-// relaie une analyse de photo vers Claude, après les contrôles : même origine, JSON, photo lisible, limites du jour
+/**
+ * Relaie une analyse de photo vers Claude, après les contrôles : même origine, JSON, photo lisible, limites du jour.
+ * @param {http.IncomingMessage} req @param {http.ServerResponse} res @param {'plan' | 'meuble'} kind
+ */
 async function relay(req, res, kind) {
-  if (!client) return json(res, 404, { error: 'Relais non configuré.' });
+  if (!claude) return json(res, 404, { error: 'Relais non configuré.' });
   if (!memeOrigine(req)) return json(res, 403, { error: 'Demande refusée.' });
   if (!/^application\/json/i.test(req.headers['content-type'] || '')) return json(res, 415, { error: 'Demande refusée.' });
   let input = null;
@@ -99,22 +106,23 @@ async function relay(req, res, kind) {
   const no = allow(ipOf(req));
   if (no) return json(res, 429, { error: no });
   try {
-    const r = await relais.analyse(client, Anthropic, MODEL, input, kind);
+    const r = await relais.analyse(claude.client, claude.Anthropic, MODEL, input, kind);
     json(res, r.status, r.out ? { out: r.out } : { error: r.error });
   } catch (e) {
-    noterErreur(e);
+    noterErreur(e, claude.Anthropic);
     json(res, 502, { error: 'L’import par photo est indisponible. Réessayez plus tard.' });
   }
 }
 
 // ---- fichiers du site : seulement ce dont la page a besoin
+/** @type {{[ext: string]: string}} */
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml' };
 const PUBLIC = /^\/(index\.html|favicon\.(svg|png)|(css|js|vendor)\/[A-Za-z0-9._\-/]+)$/;
-// sert un fichier de la page ; un chemin que PUBLIC n'autorise pas répond « Introuvable »
+/** Sert un fichier de la page ; un chemin que PUBLIC n'autorise pas répond « Introuvable ». @param {http.IncomingMessage} req @param {http.ServerResponse} res */
 function serve(req, res) {
   let p;
   try {
-    p = decodeURIComponent(req.url.split('?')[0]);
+    p = decodeURIComponent((req.url || '').split('?')[0]);
   } catch (e) {
     p = '';
   }
@@ -123,7 +131,7 @@ function serve(req, res) {
     res.writeHead(404);
     return res.end('Introuvable');
   }
-  if (p === '/js/cle-protegee.js' && client) { // relais actif : la page n'a besoin ni de clé ni de mot de passe
+  if (p === '/js/cle-protegee.js' && claude) { // relais actif : la page n'a besoin ni de clé ni de mot de passe
     res.writeHead(200, { 'Content-Type': types['.js'], 'Cache-Control': 'no-store' });
     return res.end('window.S3D_CLE = null;\nwindow.S3D_RELAIS = "/api/meuble";\n');
   }
@@ -144,4 +152,4 @@ http.createServer((req, res) => {
     return res.end();
   }
   serve(req, res);
-}).listen(port, host, () => console.log('Maquetto : http://' + host + ':' + port + (client ? ', import par photo actif (' + MODEL + ', ' + MAX_IP + '/visiteur/jour, ' + MAX_DAY + '/jour)' : ', sans import par photo (ANTHROPIC_API_KEY absente)')));
+}).listen(port, host, () => console.log('Maquetto : http://' + host + ':' + port + (claude ? ', import par photo actif (' + MODEL + ', ' + MAX_IP + '/visiteur/jour, ' + MAX_DAY + '/jour)' : ', sans import par photo (ANTHROPIC_API_KEY absente)')));

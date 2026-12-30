@@ -1,4 +1,4 @@
-# Les tests à chaque envoi sur master et à chaque pull request : code (ESLint), calculs, dessin des meubles, puis l'interface dans Chrome sans fenêtre.
+# Les tests à chaque envoi sur master et à chaque pull request : code (ESLint), types, calculs, dessin des meubles, puis l'interface dans Chrome sans fenêtre.
 name: tests
 
 on:
@@ -32,6 +32,8 @@ jobs:
           ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
       - name: Vérifier le code
         run: npm run lint
+      - name: Vérifier les types
+        run: npm run types
       # le fichier livré doit être celui que donne la recette, ni retouché, ni en retard sur package.json
       - name: Vérifier three.js
         run: npm run three && git diff --exit-code --stat vendor

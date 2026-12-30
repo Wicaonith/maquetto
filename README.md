@@ -80,11 +80,12 @@ Il faut Node.js 24. On peut aussi ouvrir `index.html` dans un navigateur, sans r
 npm install
 npm run app          # ouvre l'application
 npm run lint         # vérifie le code et la taille des fonctions (ESLint)
+npm run types        # vérifie les types du serveur et de l'application de bureau (TypeScript)
 npm test             # teste les calculs, avec un seuil de couverture
 npm run interface    # clique, tape et glisse dans Chrome ou Edge, sans fenêtre
 ```
 
-GitHub lance ces trois vérifications à chaque envoi sur `master`, et vérifie que le dessin d'aucun meuble n'a changé.
+GitHub lance ces quatre vérifications à chaque envoi sur `master`, et vérifie que le dessin d'aucun meuble n'a changé.
 Une fois par mois, il propose les mises à jour des paquets dans une demande de fusion. three.js et esbuild n'en font pas partie :
 ils se mettent à jour à la main, avec `npm run three`.
 
