@@ -14,7 +14,8 @@
     "three": "esbuild tools/three.entree.mjs --bundle --minify --format=iife --global-name=THREE --legal-comments=inline --outfile=vendor/three.bundle.js",
     "portable": "electron-builder --win --publish never",
     "mac": "electron-builder --mac --publish never",
-    "essai": "node tools/essai-app.js dist/Maquetto.exe"
+    "essai": "node tools/essai-app.js dist/Maquetto.exe",
+    "essai:code": "node tools/essai-app.js ."
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.23.0"

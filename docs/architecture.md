@@ -202,6 +202,9 @@ son dessin d'origine : les plans déjà faits ne changent pas.
 
 - `npm test` charge le code dans Node, sans navigateur : modèle, catalogue, calculs. Les fichiers de calcul doivent rester couverts à 100 % des lignes.
 - `npm run interface` ouvre la vraie page dans Chrome ou Edge et y clique. Un essai est une ligne dans `ESSAIS` (`tools/essai-interface.js`).
+- `npm run essai:code` ouvre l'application de bureau depuis le code, avec un dossier de données jetable et un faux service Claude : 3D,
+  catalogue, plan rouvert, import par photo, copie automatique. `npm run essai` fait le même contrôle sur `dist/Maquetto.exe` ; la publication
+  le joue avant de publier.
 - `npm run lint` cherche les variables oubliées et les noms inconnus, et refuse les fonctions trop longues (voir « Écrire du code »).
 - `npm run empreinte -- empreinte-avant.json` relève chaque meuble du catalogue, avec chaque valeur de chacun de ses réglages : ses pièces 3D,
   son symbole de plan, sa fiche. On le fait avant et après avoir touché à une forme, puis

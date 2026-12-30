@@ -1,12 +1,15 @@
-// Ouvre un Maquetto fabriqué et vérifie qu'il marche, avec un dossier de données jetable et un faux service Claude :
+// Ouvre l'application de bureau et vérifie qu'elle marche, avec un dossier de données jetable et un faux service Claude :
 //   node tools/essai-app.js dist/Maquetto.exe
 //   node tools/essai-app.js dist/mac-universal/Maquetto.app/Contents/MacOS/Maquetto
+//   node tools/essai-app.js .          sans rien fabriquer : l'application est lancée depuis le code
 // Sort en erreur si quelque chose ne va pas : la pipeline ne publie alors rien.
 'use strict';
 const http = require('http'), fs = require('fs'), os = require('os'), path = require('path');
 const { spawn, spawnSync } = require('child_process');
 
-const exe = path.resolve(process.argv[2] || 'dist/Maquetto.exe'), PORT = 9444, API = 5178;
+const cible = path.resolve(process.argv[2] || 'dist/Maquetto.exe'), PORT = 9444, API = 5178;
+// le dossier du code (celui du package.json) au lieu d'un programme : Electron ouvre l'application qui s'y trouve
+const duCode = fs.existsSync(path.join(cible, 'package.json')), exe = duCode ? require('electron') : cible;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const data = fs.mkdtempSync(path.join(os.tmpdir(), 'maquetto-essai-'));
 
@@ -82,7 +85,7 @@ async function essai() {
   const env = Object.assign({}, process.env, { ANTHROPIC_BASE_URL: 'http://127.0.0.1:' + API, MAQUETTO_COPIES: path.join(data, 'copies') });
   delete env.ELECTRON_RUN_AS_NODE;
   // swiftshader : la 3D se dessine sans carte graphique, comme sur les machines Windows de GitHub
-  const t0 = Date.now(), app = spawn(exe, ['--user-data-dir=' + data, '--remote-debugging-port=' + PORT, '--enable-unsafe-swiftshader'], { env });
+  const t0 = Date.now(), app = spawn(exe, ['--user-data-dir=' + data, '--remote-debugging-port=' + PORT, '--enable-unsafe-swiftshader', ...(duCode ? [cible] : [])], { env });
   const fini = new Promise((r) => app.on('exit', r));
   const lire = (p) => fetch('http://127.0.0.1:' + PORT + p).then((r) => r.json()).catch(() => null);
   try {
