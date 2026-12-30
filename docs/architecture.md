@@ -132,7 +132,7 @@ Avant d'écrire une petite fonction d'aide, regarder si elle existe :
 - Un dessin de meuble long se coupe en parties (pour un lit : `tete`, `dessous`, `couchage`). Elles reçoivent le même objet `k`, qui porte le
   groupe three.js, les réglages, les mesures et les matières.
 - Le dessin d'un modèle ne change pas sans raison : les plans déjà faits l'utilisent. En découpant, garder l'ordre de création des pièces
-  et les mêmes mesures.
+  et les mêmes mesures. `npm run empreinte` le vérifie.
 
 ## Le soleil
 
@@ -181,6 +181,7 @@ def('banc_simple', 'Banc simple', 'salon', 1.2, 0.35, 0.45, {
 - `bas(f, haut)` : parties du sol, dans le repère du meuble, où il reste moins de `haut` sous lui. Elles ne comptent pas dans la surface loi
   Carrez. Les escaliers et la sous-pente l'ont. `dessous(f, q)` est la hauteur sous une pente, pour s'y baisser pendant la visite.
 - `test/catalogue.test.js` vérifie tout seul que chaque modèle se construit et tient dans ses dimensions.
+- Le modèle ajouté, `npm run empreinte -- --noter` écrit sa ligne dans la référence des dessins (voir « Les tests »).
 
 ## Ajouter un réglage à un meuble
 
@@ -206,9 +207,13 @@ son dessin d'origine : les plans déjà faits ne changent pas.
   catalogue, plan rouvert, import par photo, copie automatique. `npm run essai` fait le même contrôle sur `dist/Maquetto.exe` ; la publication
   le joue avant de publier.
 - `npm run lint` cherche les variables oubliées et les noms inconnus, et refuse les fonctions trop longues (voir « Écrire du code »).
-- `npm run empreinte -- empreinte-avant.json` relève chaque meuble du catalogue, avec chaque valeur de chacun de ses réglages : ses pièces 3D,
-  son symbole de plan, sa fiche. On le fait avant et après avoir touché à une forme, puis
-  `npm run empreinte -- empreinte-avant.json empreinte-apres.json` nomme les modèles dont le dessin a bougé.
+- `npm run empreinte` construit chaque meuble du catalogue, avec chaque valeur de chacun de ses réglages, et compare ses pièces 3D, son symbole
+  de plan et sa fiche à la référence `test/dessin-des-meubles.json`. Il nomme les modèles dont le dessin a bougé. Compter deux minutes.
+  GitHub le lance à chaque envoi. Quand le changement est voulu (meuble ajouté, forme retouchée), `npm run empreinte -- --noter` réécrit la
+  référence, à envoyer avec le changement.
+- Pour voir ce qui a bougé dans un modèle : `npm run empreinte -- empreinte-avant.json` avant de toucher au code, la même commande avec
+  `empreinte-apres.json` après, puis `npm run empreinte -- empreinte-avant.json empreinte-apres.json` nomme les variantes changées.
+  `--detail "identifiant|variante"` montre tout ce qui est relevé pour l'une d'elles.
   Avec `--paires "^lit$"`, il relève à la place toutes les combinaisons de deux réglages, pour un modèle sur huit de la famille.
 - Une fonction de calcul a sa place dans un fichier sans page ni canvas, pour pouvoir être testée. `impression.js` et `editor2d-impression.js` en
   sont un exemple.

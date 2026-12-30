@@ -1,4 +1,6 @@
 // Empreinte du catalogue : vérifie qu'un changement de code ne modifie le dessin d'aucun meuble.
+//   node tools/empreinte-catalogue.js                         compare le catalogue à la référence du dépôt (npm run empreinte)
+//   node tools/empreinte-catalogue.js --noter                 réécrit la référence, quand le changement est voulu
 //   node tools/empreinte-catalogue.js avant.json              relève l'empreinte avant le changement
 //   node tools/empreinte-catalogue.js apres.json              la relève après
 //   node tools/empreinte-catalogue.js avant.json apres.json   compare les deux et nomme ce qui a changé
@@ -7,8 +9,9 @@
 //   … --detail "identifiant|variante"  affiche tout ce qui est relevé pour une variante
 // Chaque modèle est construit sous plusieurs réglages : tailles, couleurs, chaque valeur de chaque réglage, quelques mélanges.
 // L'empreinte retient ses pièces 3D dans l'ordre (forme, matière, place), les appels de son symbole de plan et sa fiche.
+// La référence, test/dessin-des-meubles.json, garde une ligne par modèle : l'empreinte de toutes ses variantes réunies.
 'use strict';
-const crypto = require('node:crypto'), fs = require('node:fs');
+const crypto = require('node:crypto'), fs = require('node:fs'), path = require('node:path');
 const { C } = require('../test/outils.js');
 
 const sha = (s) => crypto.createHash('sha1').update(s).digest('hex').slice(0, 14);
@@ -219,9 +222,41 @@ function detail(cle) {
   console.log('Variante inconnue : ' + cle);
 }
 
+// ---------------------------------------------------------------- la référence du dépôt
+const REFERENCE = path.join(__dirname, '../test/dessin-des-meubles.json');
+const AUTRES = { '@liste': 'les fiches du catalogue ou leur ordre', '@rubriques': 'les rubriques', '@photo': 'les modèles de base de l’import par photo' };
+// une ligne par modèle : l'empreinte de ses variantes réunies
+function resumer(releve) {
+  const parModele = {};
+  for (const k of Object.keys(releve).sort()) {
+    const id = k.split('|')[0];
+    (parModele[id] = parModele[id] || []).push(k + '=' + releve[k]);
+  }
+  return Object.fromEntries(Object.entries(parModele).map(([id, lignes]) => [id, sha(lignes.join('\n'))]));
+}
+const lireReference = () => (fs.existsSync(REFERENCE) ? JSON.parse(fs.readFileSync(REFERENCE, 'utf8')) : {});
+const differents = (a, b) => [...new Set(Object.keys(a).concat(Object.keys(b)))].filter((k) => a[k] !== b[k]).sort();
+// compare le catalogue à la référence, et sort en erreur s'il a changé
+function verifier() {
+  const ref = lireReference(), vu = resumer(releverTout()), change = differents(ref, vu);
+  if (!change.length) return console.log('Le dessin d’aucun meuble n’a changé.');
+  console.log(change.length + ' ligne(s) changée(s) :');
+  for (const k of change) console.log('  ' + (AUTRES[k] || k) + (k in ref ? '' : ' (nouveau)') + (k in vu ? '' : ' (disparu)'));
+  console.log('Si c’est voulu : npm run empreinte -- --noter');
+  process.exitCode = 1;
+}
+// une ligne par modèle dans le fichier : un changement se lit dans le diff
+function noter() {
+  const vu = resumer(releverTout()), change = differents(lireReference(), vu);
+  fs.writeFileSync(REFERENCE, '{\n' + Object.keys(vu).sort().map((k) => JSON.stringify(k) + ': ' + JSON.stringify(vu[k])).join(',\n') + '\n}\n');
+  console.log('Référence écrite : ' + change.length + ' ligne(s) changée(s) sur ' + Object.keys(vu).length);
+}
+
 const args = process.argv.slice(2), option = (nom) => (args.includes(nom) ? args.splice(args.indexOf(nom), 2)[1] : null);
 const exprPaires = option('--paires'), chaque = +option('--chaque') || 8, cle = option('--detail');
 if (cle) detail(cle);
+else if (args.includes('--noter')) noter();
 else if (args.length === 2) comparer(args[0], args[1]);
 else if (args.length === 1) fs.writeFileSync(args[0], JSON.stringify(exprPaires ? releverPaires(exprPaires, chaque) : releverTout()));
-else console.log('Usage : node tools/empreinte-catalogue.js sortie.json [--paires "expression" [--chaque n]] | avant.json apres.json | --detail "identifiant|variante"');
+else if (!args.length && !exprPaires) verifier();
+else console.log('Usage : node tools/empreinte-catalogue.js [--noter] | sortie.json [--paires "expression" [--chaque n]] | avant.json apres.json | --detail "identifiant|variante"');

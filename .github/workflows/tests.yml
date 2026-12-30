@@ -1,4 +1,4 @@
-# Les tests à chaque envoi sur master et à chaque pull request : code (ESLint), calculs, puis l'interface dans Chrome sans fenêtre.
+# Les tests à chaque envoi sur master et à chaque pull request : code (ESLint), calculs, dessin des meubles, puis l'interface dans Chrome sans fenêtre.
 name: tests
 
 on:
@@ -37,6 +37,9 @@ jobs:
         run: npm run three && git diff --exit-code --stat vendor
       - name: Tester les calculs
         run: npm test
+      # un meuble ne change pas de dessin par accident : il doit rester celui que note test/dessin-des-meubles.json
+      - name: Vérifier le dessin des meubles
+        run: npm run empreinte
       - name: Tester l'interface
         run: npm run interface
         env:

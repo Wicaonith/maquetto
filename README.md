@@ -84,7 +84,7 @@ npm test             # teste les calculs, avec un seuil de couverture
 npm run interface    # clique et tape dans Chrome ou Edge, sans fenêtre
 ```
 
-GitHub lance ces trois vérifications à chaque envoi sur `master`.
+GitHub lance ces trois vérifications à chaque envoi sur `master`, et vérifie que le dessin d'aucun meuble n'a changé.
 
 Le format des plans, le rôle de chaque fichier, les règles d'écriture et la façon d'ajouter un meuble ou un réglage sont dans
 **[Comment Maquetto est fait](docs/architecture.md)**.
@@ -94,7 +94,7 @@ Le format des plans, le rôle de chaque fichier, les règles d'écriture et la f
 | `js/`, `css/` | Plan 2D, vue 3D, catalogue et interface |
 | `app/` | Application de bureau (Electron) |
 | `lib/` | Appel à Claude, copies automatiques, recherche d'une nouvelle version |
-| `test/` | Tests des calculs |
+| `test/` | Tests des calculs, référence du dessin des meubles |
 | `tools/` | Essais de l'application et de l'interface, empreinte du catalogue, notes de version, serveur local, recette de three.js |
 | `vendor/` | [three.js](https://threejs.org), sous licence MIT |
 
@@ -106,7 +106,7 @@ npm run essai        # ouvre dist/Maquetto.exe et le vérifie
 npm run essai:code   # même vérification sur le code, sans fabriquer l'application
 npm run mac          # fabrique dist/Maquetto-mac.zip (sur un Mac)
 npm run three        # refait vendor/three.bundle.js, après un changement de version de three dans package.json
-npm run empreinte    # relève le dessin de chaque meuble, pour comparer avant et après un changement de code
+npm run empreinte    # vérifie que le dessin d'aucun meuble n'a changé ; avec -- --noter, accepte un changement voulu
 ```
 
 ### Publier une version
