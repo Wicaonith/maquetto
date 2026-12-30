@@ -188,7 +188,10 @@
         } else garder(AI_KEY, '');
         drawKey();
       } }, locked ? 'Oublier' : 'Changer la clé'));
-      else keyRow.append(key, locked || appMode ? null : el('button', { type: 'button', class: 'mini', title: 'Chiffrer la clé avec un mot de passe', onclick: () => UI.lockDialog() }, 'Protéger…'));
+      else {
+        keyRow.append(key);
+        if (!locked && !appMode) keyRow.append(el('button', { type: 'button', class: 'mini', title: 'Chiffrer la clé avec un mot de passe', onclick: () => UI.lockDialog() }, 'Protéger…'));
+      }
     };
     // fait accepter ce qu'on vient de taper : l'application range la clé, ou le mot de passe ouvre celle du site
     const accepter = async (typed) => {

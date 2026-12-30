@@ -603,6 +603,14 @@ const ESSAIS = [
     egal(await lire('document.querySelector(".dialog").textContent.includes("Dimensions estimées par Claude")'), true, 'résultat');
     await lire('S3D.UI.closeModal(); window.fetch = vraiFetch; delete window.S3D_RELAIS');
   }],
+  ['dans l’application de bureau, le champ de la clé n’écrit rien d’autre', async () => {
+    // l'application garde la clé elle-même : ni bouton « Protéger… », ni texte à côté du champ
+    await lire(`(() => { window.S3D_APP = { keyState: async () => ({ has: false }) }; S3D.UI.photoDialog(); })()`);
+    await sleep(60);
+    const champ = await lire('(() => { const c = document.querySelector(".ai-key"); return [c.textContent, c.querySelectorAll("input").length, c.querySelectorAll("button").length]; })()');
+    await lire('S3D.UI.closeModal(); delete window.S3D_APP');
+    egal(champ, ['', 1, 0], 'à côté du champ');
+  }],
   ['lister les meubles', async () => {
     await clic(await bouton('Exporter ▾'));
     await clic(await bouton('Liste des meubles…'));
