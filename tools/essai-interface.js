@@ -1,4 +1,4 @@
-// Essaie l'interface dans un vrai navigateur sans fenêtre (Chrome, Chromium ou Edge) : clics, double-clics et saisies au clavier.
+// Essaie l'interface dans un vrai navigateur sans fenêtre (Chrome, Chromium ou Edge) : clics, double-clics, glisser-déposer et saisies au clavier.
 //   node tools/essai-interface.js
 // CHROME=chemin choisit le navigateur. RALENTI=6 ralentit le processeur six fois, pour trouver les essais trop pressés. Sort en erreur au premier essai raté.
 'use strict';
@@ -29,7 +29,7 @@ function navigateur() {
 
 // ---- protocole de débogage du navigateur : une connexion, des réponses rangées par numéro
 async function connecter(url) {
-  const ws = new WebSocket(url), attente = new Map(), erreurs = [];
+  const ws = new WebSocket(url), attente = new Map(), guets = new Map(), erreurs = [];
   let n = 0;
   await new Promise((ok, ko) => ((ws.onopen = ok), (ws.onerror = () => ko(new Error('connexion au navigateur impossible')))));
   ws.onmessage = (e) => {
@@ -37,6 +37,9 @@ async function connecter(url) {
     if (m.id && attente.has(m.id)) {
       attente.get(m.id)(m);
       attente.delete(m.id);
+    } else if (guets.has(m.method)) {
+      guets.get(m.method)(m.params);
+      guets.delete(m.method);
     } else if (m.method === 'Runtime.exceptionThrown') erreurs.push(m.params.exceptionDetails.exception ? m.params.exceptionDetails.exception.description : m.params.exceptionDetails.text);
     else if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') erreurs.push(m.params.args.map((a) => a.value || a.description).join(' '));
   };
@@ -45,7 +48,9 @@ async function connecter(url) {
     attente.set(id, r);
     ws.send(JSON.stringify({ id, method, params: params || {} }));
   });
-  return { envoyer, erreurs, fermer: () => ws.close() };
+  // la prochaine annonce du navigateur qui porte ce nom
+  const guetter = (method) => new Promise((r) => guets.set(method, r));
+  return { envoyer, guetter, erreurs, fermer: () => ws.close() };
 }
 
 let cdp;
@@ -65,6 +70,24 @@ async function clic(p, fois) {
 }
 const doubleClic = (p) => clic(p, 2);
 const bouger = (p) => souris('mouseMoved', p, { button: 'none' });
+// glisser-déposer : le navigateur retient ce que la page laisse glisser, puis le lâche où on le lui dit. Rend le texte transporté
+async function glisser(de, vers) {
+  await cdp.envoyer('Input.setInterceptDrags', { enabled: true });
+  try {
+    const pris = cdp.guetter('Input.dragIntercepted');
+    await bouger(de);
+    await souris('mousePressed', de, { clickCount: 1 });
+    await souris('mouseMoved', { x: de.x + 12, y: de.y + 12 }, { buttons: 1 });
+    const glisse = await Promise.race([pris, sleep(3000)]);
+    if (!glisse) throw new Error('rien ne se laisse glisser à cet endroit');
+    for (const type of ['dragEnter', 'dragOver', 'drop']) await cdp.envoyer('Input.dispatchDragEvent', { type, x: vers.x, y: vers.y, data: glisse.data });
+    return glisse.data.items.map((i) => i.data).join('');
+  } finally {
+    await souris('mouseReleased', vers, { clickCount: 1 });
+    await cdp.envoyer('Input.setInterceptDrags', { enabled: false });
+    await sleep(80);
+  }
+}
 const TOUCHES = { Enter: 13, Escape: 27, Backspace: 8, Delete: 46 };
 async function touche(key, mod) {
   const car = key.length === 1, code = car ? (/\d/.test(key) ? 'Digit' + key : 'Key' + key.toUpperCase()) : key;
@@ -618,6 +641,52 @@ const ESSAIS = [
     egal(vu, await lire('S3D.Model.level.furniture.length'), 'meubles dans la liste');
     await clic(await bouton('Fermer'));
     egal(await lire('S3D.UI.modalOpen()'), false, 'fenêtre ouverte');
+  }],
+  ['glisser une fiche du catalogue sur le plan, puis dans la vue 3D', async () => {
+    await clic(await bouton('2D + 3D'));
+    await lire(`(() => { const M = S3D.Model; M.load(M.blank()); Object.assign(S3D.Editor.view, { scale: 60, ox: 40, oy: 40 }); S3D.Editor.requestDraw(); })()`);
+    await sleep(200);
+    const poses = () => lire('S3D.Model.level.furniture.map((f) => [f.type, f.x, f.y])');
+    const fiche = () => centre(`[...document.querySelectorAll('.card')].find((c) => c.offsetParent && c.textContent === 'Fauteuil')`);
+    // lâchée sur le plan : le meuble se pose sous le curseur
+    egal(await glisser(await fiche(), await ecran({ x: 3, y: 2 })), 'armchair', 'ce que la fiche transporte');
+    egal(await poses(), [['armchair', 3, 2]], 'meuble lâché sur le plan');
+    egal(await lire('[S3D.dragType, S3D.Model.sel.kind]'), [null, 'furniture'], 'glisser fini, meuble choisi');
+    // lâchée dans la vue 3D : le meuble se pose au sol, sous le curseur
+    const vue = await lire(`(() => { const r = S3D.View3D.base.etat.dom.getBoundingClientRect(); return { x: r.left + r.width * 0.3, y: r.top + r.height * 0.7 }; })()`);
+    await glisser(await fiche(), vue);
+    const ecart = await lire(`(() => { const f = S3D.Model.level.furniture[1], e = S3D.View3D.base.etat, r = e.dom.getBoundingClientRect(), p = new THREE.Vector3(f.x, 0, f.y).project(e.camera);
+      return Math.round(Math.hypot(r.left + (p.x + 1) / 2 * r.width - ${vue.x}, r.top + (1 - p.y) / 2 * r.height - ${vue.y})); })()`);
+    egal([(await poses()).length, ecart < 12], [2, true], 'meuble lâché dans la vue 3D, à ' + ecart + ' px du curseur');
+  }],
+  ['créer un meuble sur mesure, dans les bornes', async () => {
+    const avant = await lire('S3D.Lib.list().length');
+    await clic(await centre(`document.getElementById('btnNewFurn')`));
+    egal(await lire(`document.querySelector('.dialog h2').textContent`), 'Créer un meuble sur mesure', 'fenêtre');
+    const saisir = async (champ, texte) => {
+      await clic(await centre(`document.querySelectorAll('#modal input[type=text], #modal input[type=number]')[${champ}]`));
+      await touche('a', CTRL);
+      await taper(texte);
+    };
+    // nom, largeur, profondeur, hauteur : une profondeur nulle est ignorée, une hauteur démesurée est ramenée à 10 m
+    for (const [champ, texte] of [[0, 'Coffre'], [1, '120'], [2, '0'], [3, '99999']]) await saisir(champ, texte);
+    await clic(await bouton('Créer et placer'));
+    const garde = await lire('(() => { const d = S3D.Lib.list().slice(-1)[0]; return [S3D.Lib.list().length, d.name, d.w, d.d, d.h, d.elev]; })()');
+    egal(garde, [avant + 1, 'Coffre', 1.2, 0.5, 10, 0], 'modèle gardé dans « Mes meubles »');
+    egal(await lire('(() => { const M = S3D.Model, f = M.furnById(M.sel.id); return [f.type === S3D.Lib.list().slice(-1)[0].id, f.w, f.d, f.h]; })()'), [true, 1.2, 0.5, 10], 'meuble posé');
+    egal(await lire(`[...document.querySelectorAll('.card')].filter((c) => c.offsetParent && c.querySelector('span').textContent === 'Coffre').length`), 1, 'fiche dans le catalogue');
+  }],
+  ['mesurer de la télé au canapé', async () => {
+    await clic(await bouton('Plan 2D'));
+    await lire(`(() => { S3D.sample(); Object.assign(S3D.Editor.view, { scale: 80, ox: 60, oy: 60 }); S3D.Editor.requestDraw(); })()`);
+    await clic(await centre(`document.querySelector('[data-tool="measure"]')`));
+    // devant la télé, près de son coin : le coin attire avant le bord. Puis près du bord du canapé : la mesure se met d'équerre
+    await clic(await ecran({ x: 0.385, y: 5.5 }));
+    await clic(await ecran({ x: 2.55, y: 5.5 }));
+    egal(await lire('S3D.Editor.base.etat.mesures.map(([a, b]) => [a.x, a.y, b.x, b.y].map((v) => Math.round(v * 1000) / 1000))'), [[0.375, 5.525, 2.575, 5.525]], 'points de la mesure');
+    await touche('Escape');
+    await touche('Escape');
+    egal(await lire('[S3D.Editor.base.etat.mesures.length, S3D.Editor.tool]'), [0, 'select'], 'après deux Échap');
   }],
 ];
 

@@ -81,7 +81,7 @@ npm install
 npm run app          # ouvre l'application
 npm run lint         # vérifie le code et la taille des fonctions (ESLint)
 npm test             # teste les calculs, avec un seuil de couverture
-npm run interface    # clique et tape dans Chrome ou Edge, sans fenêtre
+npm run interface    # clique, tape et glisse dans Chrome ou Edge, sans fenêtre
 ```
 
 GitHub lance ces trois vérifications à chaque envoi sur `master`, et vérifie que le dessin d'aucun meuble n'a changé.
