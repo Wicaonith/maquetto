@@ -90,7 +90,6 @@ function createWindow() {
   });
   win.webContents.on('will-navigate', (e) => e.preventDefault());
   win.loadFile(path.join(__dirname, '..', 'index.html'));
-  return win;
 }
 
 // Le logiciel s'est d'abord appelé Simu3D : au premier lancement, reprend le plan, la bibliothèque et la clé de l'ancien dossier
@@ -118,18 +117,6 @@ app.on('second-instance', () => {
 app.whenReady().then(() => {
   // pas de menu sous Windows ; sur Mac, il faut le menu Édition pour copier et coller dans les champs
   Menu.setApplicationMenu(process.platform === 'darwin' ? Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }, { role: 'windowMenu' }]) : null);
-  const win = createWindow();
-  // essai automatique en développement uniquement : exécute un script dans la page, écrit son résultat, puis quitte
-  if (!app.isPackaged && process.env.SIMU3D_ESSAI) win.webContents.once('did-finish-load', async () => {
-    let out;
-    try {
-      out = await win.webContents.executeJavaScript(fs.readFileSync(process.env.SIMU3D_ESSAI, 'utf8'), true);
-    } catch (e) {
-      out = { erreur: String(e && e.message) };
-    }
-    if (process.env.SIMU3D_ESSAI_IMAGE) fs.writeFileSync(process.env.SIMU3D_ESSAI_IMAGE, (await win.webContents.capturePage()).toPNG());
-    console.log('ESSAI ' + JSON.stringify(out));
-    app.quit();
-  });
+  createWindow();
 });
 app.on('window-all-closed', () => app.quit());
