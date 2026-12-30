@@ -16,6 +16,9 @@ js/cle-protegee.js
 !.env.example
 *.pem
 
+# Relevés du catalogue (npm run empreinte)
+empreinte-*.json
+
 # Divers
 .claude/
 *.log

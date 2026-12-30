@@ -92,7 +92,7 @@ Le format des plans, le rôle de chaque fichier et la façon d'ajouter un meuble
 | `app/` | Application de bureau (Electron) |
 | `lib/` | Appel à Claude, copies automatiques, recherche d'une nouvelle version |
 | `test/` | Tests des calculs |
-| `tools/` | Essais de l'application et de l'interface, notes de version, serveur local, recette de three.js |
+| `tools/` | Essais de l'application et de l'interface, empreinte du catalogue, notes de version, serveur local, recette de three.js |
 | `vendor/` | [three.js](https://threejs.org), sous licence MIT |
 
 Autres commandes :
@@ -102,6 +102,7 @@ npm run portable     # fabrique dist/Maquetto.exe
 npm run essai        # ouvre dist/Maquetto.exe et le vérifie
 npm run mac          # fabrique dist/Maquetto-mac.zip (sur un Mac)
 npm run three        # refait vendor/three.bundle.js, après un changement de version de three dans package.json
+npm run empreinte    # relève le dessin de chaque meuble, pour comparer avant et après un changement de code
 ```
 
 ### Publier une version
