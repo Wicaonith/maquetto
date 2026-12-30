@@ -280,6 +280,7 @@
   }
   M.openingRange = (w, width) => openingRange(w, width, M.derived.joints);
 
+  // remet chaque ouverture dans son mur : allège, hauteur, place le long du mur ; shrink : la rétrécit si le mur est devenu trop court
   function clampOpenings(lv, joints, shrink) {
     const byId = new Map(lv.walls.map((w) => [w.id, w]));
     for (const o of lv.openings) {
@@ -332,6 +333,7 @@
     }
     return cur === start ? loop : null;
   }
+  // les pièces d'un niveau : chaque boucle de murs de plus de 0,25 m² ; les contours qui restent trouent la pièce qui les entoure
   function detectRooms(lv, joints) {
     const { nodes, hes } = demiAretes(lv, joints);
     const rooms = [], others = [];
@@ -408,6 +410,7 @@
       return { p0, p1, len: U.dist(p0, p1), dir, n: { x: -dir.y, y: dir.x }, kStart: f.from, kEnd: l.to, wallIds: r.hes.map((h) => h.wall.id) };
     });
   }
+  // une pièce, depuis sa boucle de murs : contour à l'axe (poly), contour intérieur (inner), surface, cotes, hauteur sous plafond
   function makeRoom(loop, poly, joints) {
     let inner = loopCorners(loop, joints), area = U.area(inner);
     if (!(area > 0.01) || inner.length < 3) {
@@ -440,6 +443,7 @@
     }
   }
 
+  // tout ce qui se déduit d'un niveau : raccords de murs, pièces (chacune avec son nom et son sol retrouvés), pièce de chaque face de mur
   function computeLevel(lv, shrink) {
     const joints = computeJoints(lv.walls);
     clampOpenings(lv, joints, shrink);
@@ -508,6 +512,7 @@
   // écrit le plan ouvert dans localStorage, avec ses images à décalquer s'il y a la place
   function persist() {
     const o = { id: M.planId, date: (M.gardeLe = Date.now()), state: M.state };
+    // tente une écriture ; false si le stockage est plein ou bloqué
     const ecrire = (plus) => {
       try {
         localStorage.setItem(LS_KEY, JSON.stringify(Object.assign({}, o, plus)));
@@ -543,6 +548,7 @@
     M.emit('change', {});
     M.emit('history');
   };
+  // revient à l'état i de l'historique et prévient tout le monde
   function restoreAt(i) {
     hi = i;
     const before = M.state.cur;
@@ -667,6 +673,7 @@
     M.load(st, o.bgs);
   };
 
+  // charge l'image à décalquer gardée sous cet identifiant, puis fait redessiner
   function loadBgImg(id) {
     const bg = M.bgs[id];
     if (!bg) return;
@@ -1005,8 +1012,8 @@
     if (movesStart(run.dir, other)) slideNode(run.kStart, U.mul(run.dir, -1), delta);
     else slideNode(run.kEnd, run.dir, delta);
   };
-  // le côté de pièce auquel appartient une face de mur (null côté extérieur)
   const sensDe = (side) => (side === 'L' ? 1 : -1);
+  // le côté de pièce auquel appartient une face de mur (null côté extérieur)
   M.wallRun = function (wallId, side, i) {
     if (i == null) i = M.state.cur;
     const r = (M.derivedOf(i).wallRooms.get(wallId) || {})[side], w = M.wallById(wallId, M.state.levels[i]);
