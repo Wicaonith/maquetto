@@ -12,6 +12,7 @@
     garde = null;
   });
   const dansLePlan = (f, poly) => poly.map((q) => U.add(f, U.rot(q, U.rad(f.rot || 0))));
+  // relève ce qui compte pour marcher dans la maquette, niveau par niveau : murs, trémies, marches d'escalier et dessous en pente
   function lire() {
     const niveaux = M.state.levels.map((lv, i) => {
       const d = M.derivedOf(i), base = M.levelBase(i), n = { base, rooms: d.rooms, murs: [], trous: [], marches: [], pentes: [] };
@@ -89,6 +90,7 @@
     let q = { x: p.x, y: p.y, h: p.h };
     for (let i = 0; i < n; i++) {
       const coince = gener(q, q.h).some((g) => Math.hypot(g.x, g.y) > 0.03), vide = Vi.sol(q, q.h) == null;
+      // un pas de (ex, ey) : la place atteinte et la hauteur du sol, ou null si quelque chose l'empêche
       const essai = (ex, ey) => {
         const brut = U.add(q, { x: ex / n, y: ey / n }), r = coince ? brut : degager(brut, q.h);
         if (!r) return null;

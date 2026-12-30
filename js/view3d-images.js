@@ -45,6 +45,7 @@
     sc.add(lampe);
     return sc;
   }
+  // vrai si le groupe 3D contient au moins une pièce à dessiner
   const aDesFormes = (g) => {
     let n = 0;
     g.traverse((m) => {

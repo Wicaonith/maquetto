@@ -56,6 +56,7 @@
       etat.dom.setPointerCapture(e.pointerId);
     }
   }
+  // la souris bouge, bouton enfoncé : le meuble saisi suit, ou le regard tourne pendant la visite
   function onMove(e) {
     if (!down) return;
     if (!down.moved && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 4) down.moved = true;
@@ -99,6 +100,7 @@
     if (h.level != null && h.level !== M.state.cur) M.setLevel(h.level);
     CLIC[h.kind](h, e);
   }
+  // bouton relâché : fin du glisser, ou clic sur ce qui était sous le curseur si la souris n'a pas bougé
   function onUp(e) {
     if (etat.dom.hasPointerCapture(e.pointerId)) etat.dom.releasePointerCapture(e.pointerId);
     const d = down;

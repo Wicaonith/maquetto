@@ -200,6 +200,7 @@
   function buildFace(g, w, j, side, ops, H, Y0, fills, span) {
     const s = (p) => U.dot(U.sub(p, w.a), j.d), [s0, s1] = side === 'L' ? [s(j.aL), s(j.bL)] : [-s(j.bR), -s(j.aR)];
     const tris = trianglesFace(s, side, s0, s1, ops, H, Y0, fills), m4 = repereFace(w, j, side);
+    // ajoute à la face un morceau fait de ces triangles, dans le repère du mur
     const ajouter = (pos, uv, matiere) => {
       const geo = new T.BufferGeometry();
       geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
@@ -281,6 +282,7 @@
     if (o.y1 < H - EPS) m.quad(v3(o.x0, o.y1, 1), v3(o.x1, o.y1, 1), v3(o.x1, o.y1, -1), v3(o.x0, o.y1, -1), BAS);
     if (!o.floor) m.quad(v3(o.x0, o.y0, 1), v3(o.x1, o.y0, 1), v3(o.x1, o.y0, -1), v3(o.x0, o.y0, -1), HAUT);
   }
+  // les tranches d'un mur : le dessus, les deux abouts, les tableaux des ouvertures et le comblement des angles
   function buildEdges(w, j, ops, H, Y0, fills) {
     const m = maillage(), { d, n } = j, hT = w.t / 2, d3 = new T.Vector3(d.x, 0, d.y), d3n = d3.clone().negate();
     const pt = (s, side) => ({ x: w.a.x + d.x * s + n.x * hT * side, y: w.a.y + d.y * s + n.y * hT * side }), v3 = (s, y, side) => p3(pt(s, side), y);

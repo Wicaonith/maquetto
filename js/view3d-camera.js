@@ -108,6 +108,7 @@
     const b = sceneBox();
     return { x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2 };
   }
+  // passe en visite à pied, au point at ou au point de départ ; la vue de la maquette est gardée pour le retour
   function entrerVisite(at) {
     if (V.mode !== 'walk') {
       // la maquette retrouvera sa vue, et le visiteur regarde d'abord dans le même sens qu'elle
@@ -122,6 +123,7 @@
     V.mode = 'walk';
     applyWalk();
   }
+  // revient à la maquette, avec la vue qu'elle avait avant la visite
   function quitterVisite() {
     if (V.mode === 'walk' && walk.saved) {
       etat.camera.position.copy(walk.saved.pos);

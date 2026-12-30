@@ -184,6 +184,7 @@
     wall(seg, sel) {
       const w = M.wallById(sel.id), j = M.derived.joints.get(sel.id);
       if (!w || !j) return false;
+      // le rectangle d'une face, du sol au haut du mur
       const face = (a, b) => {
         seg(a, 0, b, 0);
         seg(b, 0, b, w.h);
@@ -202,6 +203,7 @@
       return true;
     },
   };
+  // le contour de ce qui est sélectionné, en traits 3D ; null s'il n'y a rien à entourer
   function contour(sel, L) {
     if (sel.kind === 'furniture') return contourMeuble(sel, L);
     const pts = [], tracer = TRAITS[sel.kind];
