@@ -29,6 +29,7 @@
   // fenêtre qui demande un nom ; fn(nom) fait l'enregistrement et rend false s'il a échoué
   function demanderNom(titre, sous, nom, bouton, fn) {
     const inp = el('input', { type: 'text', value: nom, maxlength: 80, 'aria-label': 'Nom du groupe', style: { width: '100%' } });
+    // valide le nom tapé : refuse un nom vide, sinon ferme la fenêtre et appelle fn
     const ok = () => {
       const v = inp.value.trim();
       if (!v) return UI.toast('Donnez un nom au groupe'), false;

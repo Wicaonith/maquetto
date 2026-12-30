@@ -177,6 +177,7 @@
     const field = (ph) => el('input', { type: 'text', inputmode: 'decimal', placeholder: ph });
     const a = field('ex. 450'), b = field('ex. 420');
     const val = (i) => parseFloat(String(i.value).replace(',', '.'));
+    // met le plan à l'échelle : la longueur relevée sur le plan devient la vraie ; rend false pour garder la fenêtre ouverte
     const apply = () => {
       const va = val(a), vb = val(b);
       if (!(va > 0) || !(vb > 0)) return UI.toast('Indiquez les deux longueurs, en centimètres'), false;
@@ -328,6 +329,7 @@
   // choix d'un papier peint ; son fond est la couleur du mur
   function papierPanel({ lire, ecrire }) {
     const P = () => Ha.lirePapier(lire()), boite = el('div', { class: 'motifs' });
+    // rend le clic d'un motif : pose ce papier peint en gardant la taille du motif déjà choisie ; sans id, l'enlève
     const choisir = (id) => () => {
       const p = P();
       ecrire(id && Object.assign(Ha.papier(id), p && { k: p.k }));

@@ -76,6 +76,7 @@
     const boxes = flat ? [] : M.furniture.filter((f) => !(C.get(f.type) || {}).flat && (f.elev || 0) < 1.2).map((f) => U.bbox(M.furnCorners(f)));
     const rooms = M.derived.rooms;
     const inside = (q, r) => U.inPoly(q, r.inner) && !r.holes.some((h) => h.inner.length > 2 && U.inPoly(q, h.inner));
+    // vrai si le meuble tient à la place p : il ne touche aucun autre meuble et reste en entier dans une pièce
     const ok = (p) => {
       const x0 = p.x - w / 2 - 0.05, x1 = p.x + w / 2 + 0.05, y0 = p.y - d / 2 - 0.05, y1 = p.y + d / 2 + 0.05;
       if (boxes.some((k) => k.x0 < x1 && k.x1 > x0 && k.y0 < y1 && k.y1 > y0)) return false;
@@ -221,6 +222,7 @@
   // titre d'une rubrique, avec le nombre de ses meubles : un clic la plie ou la déplie. q : un filtre est en cours
   function titreRubrique(cat, n, shut, q) {
     const title = el('button', { class: 'cat-title', type: 'button', 'aria-expanded': String(!shut) }, (shut ? '▸ ' : '▾ ') + cat.name, el('span', { class: 'cat-count' }, String(n)));
+    // un clic plie ou déplie la rubrique ; pendant une recherche (q), ce choix ne dure que le temps de la recherche
     title.onclick = () => {
       if (q) plies[shut ? 'delete' : 'add'](cat.id);
       else {

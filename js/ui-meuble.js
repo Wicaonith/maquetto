@@ -25,6 +25,7 @@
   function chevauchements(id) {
     const p = el('p', { class: 'alerte', role: 'status' }), nom = (x) => '«\u00a0' + (x.name || (C.get(x.type) || {}).name) + '\u00a0»';
     ajoute(p);
+    // affiche ou cache l'alerte : avec quels meubles celui-ci se chevauche, et s'il entre dans un mur
     const sync = () => {
       if (S3D.Editor.base.etat.drag) return;
       const c = M.state.settings.showClash && S3D.Chevauchements.actuels().get(id), avec = c ? [...new Set(c.avec.map((x) => M.furnById(x)).filter(Boolean).map(nom))] : [];
@@ -197,6 +198,7 @@
     }));
     note(X.avis(q(), F()));
     const grille = el('div', { class: 'cell-grid', style: { gridTemplateColumns: 'repeat(' + n + ', minmax(58px, 1fr))' } });
+    // une liste de choix dans la grille : lire donne sa valeur, ecrire la change, apres ajuste la liste à chaque rafraîchissement
     const liste = (nom, options, lire, ecrire, apres) => {
       const s = el('select', { 'aria-label': X.colonne + ' ' + nom }, options.map(([v, t]) => el('option', { value: v }, t)));
       const sync = () => {
@@ -233,6 +235,7 @@
     };
     sect('Contenu des cases');
     note('Cliquez une case pour changer son contenu (vide, porte, 2 tiroirs, boîte, tablette).');
+    // met chaque bouton au contenu de sa case
     const sync = () => {
       const c = cur();
       boutons.forEach((b, i) => {

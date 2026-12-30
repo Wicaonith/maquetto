@@ -70,6 +70,7 @@
   };
   // appel direct à Claude avec la clé de l'utilisateur. Rend { out, cost } : la réponse lue et son prix. Une panne lève une erreur à montrer telle quelle
   async function aiFurniture(key, model, kind, jpeg, hint) {
+    // envoie la demande ; fallback : avec le repli de l'API sur un autre modèle
     const send = (fallback) => {
       const headers = { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2026-10-21', 'anthropic-dangerous-direct-browser-access': 'true' };
       const body = kind === 'plan' ? S3D_PHOTO.planParams(model.id, jpeg, hint) : S3D_PHOTO.params(model.id, jpeg, hint, aiBaseList());
@@ -179,6 +180,7 @@
     const key = el('input', { type: 'password', placeholder: locked ? 'mot de passe' : 'sk-ant-…', autocomplete: 'off', spellcheck: 'false' });
     const keyRow = el('div', { class: 'ai-key' });
     const gardee = () => (appMode ? (hasKey ? 'app' : '') : lire(AI_KEY));
+    // redessine la rangée de la clé : « Enregistrée » et son bouton, ou le champ à remplir
     const drawKey = () => {
       keyRow.textContent = '';
       if (gardee()) keyRow.append(el('span', null, 'Enregistrée sur cet ordinateur'), el('button', { type: 'button', class: 'mini', onclick: () => {

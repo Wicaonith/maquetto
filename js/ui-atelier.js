@@ -61,6 +61,7 @@
   function champsCouleurs(boite, s, preview) {
     boite.textContent = '';
     const labels = C.couleurs({ type: s.base, opt: s.opt }, forme(s));
+    // une ligne de couleur : son nuancier, qui change s[key] et rafraîchit l'aperçu
     const one = (label, key) => {
       const cp = colorPicker(() => s[key], FURN_COLORS, (c) => {
         s[key] = c;

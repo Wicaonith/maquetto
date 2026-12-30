@@ -152,6 +152,7 @@
       e.target.value = '';
       if (!file) return;
       const rd = new FileReader();
+      // le fichier est lu : l'image se pose au milieu de la vue, large de 10 m en attendant sa mise à l'échelle
       rd.onload = () => {
         const img = new Image();
         img.onload = () => {
@@ -233,6 +234,7 @@
     const largeurs = lireObjet('simu3d.largeurs');
     for (const [id, [variable, panneau, sens]] of Object.entries(PANNEAUX)) {
       const grip = $(id), largeur = () => $(panneau).getBoundingClientRect().width;
+      // donne sa largeur au panneau, entre 200 et 640 px (null : sa largeur d'origine) ; retenir : la garde pour la prochaine fois
       const poser = (px, retenir) => {
         if (px == null) app.style.removeProperty(variable);
         else app.style.setProperty(variable, U.clamp(Math.round(px), 200, 640) + 'px');
@@ -267,6 +269,7 @@
   function brancherRepli() {
     const app = $('app'), sideBtn = { left: $('toggleLeft'), right: $('toggleRight') };
     let sideOff = lire('simu3d.panneaux');
+    // affiche ou replie les deux panneaux de côté, met leurs boutons à jour et retient le choix
     const applySides = () => {
       for (const k of ['left', 'right']) {
         const off = sideOff.includes(k[0]), b = sideBtn[k];
