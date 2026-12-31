@@ -609,9 +609,9 @@ const ESSAIS = [
       for (const t0 = Date.now(); !(await lire(expr)); await sleep(100)) if (Date.now() - t0 > 20000) throw new Error('pas de ' + quoi);
     };
     await pret('!!document.querySelector(".plan")', 'liste des plans');
-    // les boutons restent dans leur carte, sur une ligne, et passent à la ligne si elle est étroite
-    const boutons = () => lire(`[...document.querySelectorAll('.plan-actions')].map((a) => { const b = [...a.children].map((x) => x.getBoundingClientRect()), c = a.getBoundingClientRect(); return [b.every((x) => x.left >= c.left - 0.5 && x.right <= c.right + 0.5), new Set(b.map((x) => Math.round(x.top))).size === 1]; }).every((x) => x[0] && x[1])`);
-    egal(await boutons(), true, 'boutons dans leur carte, sur une ligne');
+    // les boutons restent dans leur carte ; ils passent à la ligne si la police est large
+    const boutons = () => lire(`[...document.querySelectorAll('.plan-actions')].map((a) => { const b = [...a.children].map((x) => x.getBoundingClientRect()), c = a.getBoundingClientRect(); return b.every((x) => x.left >= c.left - 0.5 && x.right <= c.right + 0.5); }).every(Boolean)`);
+    egal(await boutons(), true, 'boutons dans leur carte');
     await lire('document.querySelector(".plans").style.width = "200px"');
     egal(await lire(`[...document.querySelectorAll('.plan-actions')].every((a) => a.scrollWidth <= a.clientWidth)`), true, 'boutons dans une carte étroite');
     await lire('document.querySelector(".plans").style.width = ""');
