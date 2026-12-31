@@ -154,7 +154,7 @@
       { label: 'Fermer', primary: true },
     ]);
     const d = document.querySelector('.dialog');
-    d.classList.add('large');
+    d.classList.add('plans-dialog');
     d.querySelector('.actions .primary').focus(); // pas le nom du premier plan : une touche le changerait
   };
 

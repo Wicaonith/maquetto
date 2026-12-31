@@ -389,7 +389,8 @@ button.mini { white-space: nowrap; }
 .face-choix input { accent-color: var(--accent); }
 
 /* ---------- mes plans ---------- */
-.plans { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+.plans { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr)); gap: 14px; }
+.dialog.plans-dialog { width: min(980px, calc(100vw - 32px)); }
 .plan { display: flex; flex-direction: column; gap: 4px; padding: 8px; border: 1px solid var(--line); border-radius: 10px; }
 .plan.on { border-color: var(--accent); background: var(--accent-soft); }
 .plan-image { position: relative; padding: 0; aspect-ratio: 1.6; overflow: hidden; background: #fff; border-color: var(--line); }
@@ -398,7 +399,7 @@ button.mini { white-space: nowrap; }
 .plan > input { width: 100%; font-weight: 600; border-color: transparent; background: transparent; }
 .plan > input:hover, .plan > input:focus { border-color: var(--line-strong); background: #fff; }
 .plan p { margin: 0 8px; font-size: 12px; color: var(--muted); }
-.plan-actions { display: flex; gap: 5px; margin-top: 4px; }
+.plan-actions { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
 .plan-actions .danger { margin-left: auto; background: transparent; border-color: transparent; color: #b3261e; }
 
 /* ---------- liste des meubles ---------- */
