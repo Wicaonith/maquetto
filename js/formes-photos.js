@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, C = S3D.Catalog;
-  const { B, mat, glass, chrome, box, cyl, ball, rod, legs } = C.atelier;
+  const { B, mat, glass, chrome, box, cyl, ball, rod, legs, vasqueRect } = C.atelier;
 
   // Quand on change les dimensions, les vides et les façades s'étirent. Les panneaux, poignées et pieds gardent leur épaisseur.
 
@@ -236,8 +236,7 @@
     box(g, w, top, d, 0, h - top, 0, mat('#c9cacb', 0.5), 0.004);
     // vasque centrée, avancée vers le bord du plan ; le mitigeur est derrière elle, contre le mur, sous le miroir
     const bw = Math.min(0.5, w * 0.7), bd = Math.min(0.34, d * 0.74), bz = d / 2 - bd / 2 - 0.01, tz = (-d / 2 + bz - bd / 2) / 2;
-    box(g, bw, 0.12, bd, 0, h, bz, blk, 0.04);
-    box(g, bw - 0.05, 0.004, bd - 0.05, 0, h + 0.118, bz, mat('#0b0b0c', 0.3, 0.3));
+    vasqueRect(g, { x: 0, y: h, z: bz, l: bw, p: bd, h: 0.12, f: 0.05, cl: bw - 0.036, cp: bd - 0.036 }, blk);
     cyl(g, 0.018, 0.018, 0.27, 0, h, tz, blk, 12);
     box(g, 0.022, 0.02, 0.15, 0, h + 0.22, tz + 0.07, blk, 0.008);
   };

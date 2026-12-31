@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, T = window.THREE;
-  const { FORMES, SYM, B, mat, chrome, box, cyl, tube, legs, body, ln, contour, mitigeurDeLavabo, canape, meubleVasque, lit, bureauRegle } = S3D.Catalog.atelier;
+  const { FORMES, SYM, B, mat, chrome, box, cyl, tube, legs, body, ln, contour, vasqueRonde, vasqueRect, mitigeurDeLavabo, canape, meubleVasque, lit, bureauRegle } = S3D.Catalog.atelier;
   const LITERIE = '#e9e6df', noir = () => mat('#141517', 0.2, 0.3), miroir = () => mat('#dfe7ea', 0.05, 0.9);
 
   // ---------------------------------------------------------------- salle de bain et chauffage
@@ -11,8 +11,7 @@
     const { w, d, h } = o;
     B.cabinet(g, { w, d, h: h - 0.02, c1: o.c1, c2: o.c2 }, { plinth: p && p.sol ? 0.08 : 0, rows: 2, cols: w > 1.1 ? 2 : 1 });
     box(g, w, 0.02, d, 0, h - 0.02, 0, mat('#f3f1ec', 0.25));
-    const v = cyl(g, 0.5, 0.42, 0.12, 0, h, 0.02, mat('#f7f6f3', 0.15), 36);
-    v.scale.set(Math.min(0.5, w * 0.6), 1, d * 0.68);
+    vasqueRonde(g, 0, h, 0.02, Math.min(0.5, w * 0.6), d * 0.68, 0.12, '#f7f6f3');
     mitigeurDeLavabo(g, h, d);
   };
   // armoire de toilette : un corps peu profond et des portes en miroir
@@ -26,8 +25,7 @@
     const { w, d, h } = o, bac = p && p.laveMains ? 0.09 : 0;
     B.toilet(g, { w, d, h: h - bac, c1: o.c1 });
     if (!bac) return;
-    box(g, w, bac - 0.012, 0.24, 0, h - bac + 0.012, -d / 2 + 0.12, mat(o.c1, 0.15), 0.02);
-    box(g, w - 0.08, 0.004, 0.14, 0, h - 0.002, -d / 2 + 0.14, mat('#cfd3d4', 0.2));
+    vasqueRect(g, { x: 0, y: h - bac + 0.012, z: -d / 2 + 0.12, l: w, p: 0.24, h: bac - 0.012, f: 0.03, cl: w - 0.08, cp: 0.14, dz: 0.02 }, mat(o.c1, 0.15));
     cyl(g, 0.01, 0.012, 0.12, 0, h, -d / 2 + 0.04, chrome(), 12);
     box(g, 0.018, 0.014, 0.08, 0, h + 0.11, -d / 2 + 0.07, chrome(), 0.005);
   };

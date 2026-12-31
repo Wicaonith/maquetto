@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, T = window.THREE;
-  const { gamme, FORMES, SYM, B, mat, chrome, box, cyl, tube, legs, body, ln, ell, contour, couche, boule, lumiere, decale, miroir, forme, facadeFour, meubleVasque, TEINTES } = S3D.Catalog.atelier;
+  const { gamme, FORMES, SYM, B, mat, chrome, box, cyl, tube, legs, body, ln, ell, contour, couche, boule, lumiere, decale, miroir, forme, facadeFour, meubleVasque, vasqueRonde, vasqueRect, TEINTES } = S3D.Catalog.atelier;
   const { BLANC, CHENE, CHENE_FONCE, NOYER, PIN, NOIR, BEIGE, GRAPHITE, TAUPE, SAUGE, CERAMIQUE } = TEINTES;
   const suspendu = { elev: 0.33, wall: true }, cotes = [-1, 1], INOX = '#c9cdd1', PLAN = '#3b3e42';
   const bois = (c) => mat(c, 0.6), tissu = (c, k) => mat(k ? U.shade(c, k) : c, 0.95), noir = () => mat('#141517', 0.2, 0.3), inox = (c) => mat(c || INOX, 0.35, 0.7), email = (c) => mat(c, 0.15);
@@ -288,8 +288,7 @@
     decale(g, 0, bas, 0, (s) => B.cabinet(s, { w, d, h: 0.5, c1: o.c1, c2: o.c1 }, { rows: 2, cols: 2 }));
     box(g, w, 0.02, d, 0, h - 0.02, 0, email('#f3f1ec'));
     for (const x of cotes) {
-      const v = cyl(g, 0.5, 0.42, 0.11, x * w * 0.25, h, 0.03, email('#f7f6f3'), 36);
-      v.scale.set(Math.min(0.42, w * 0.32), 1, d * 0.66);
+      vasqueRonde(g, x * w * 0.25, h, 0.03, Math.min(0.42, w * 0.32), d * 0.66, 0.11, '#f7f6f3');
       mitigeur(g, x * w * 0.25, h, -d / 2 + 0.045, y * 0.65, 0.11);
     }
     box(g, 0.05, bas, 0.05, 0, 0, -d / 2 + 0.03, chrome());
@@ -298,15 +297,13 @@
   const lavaboColonne = (g, o) => {
     const { w, d, h } = o, m = email(o.c1);
     cyl(g, 0.075, 0.1, h - 0.16, 0, 0, -d * 0.16, m, 28);
-    box(g, w, 0.17, d, 0, h - 0.17, 0, m, 0.07);
-    box(g, w - 0.14, 0.006, d - 0.18, 0, h - 0.004, 0.03, mat('#dde1e2', 0.2), 0.002);
+    vasqueRect(g, { x: 0, y: h - 0.17, z: 0, l: w, p: d, h: 0.17, f: 0.08, cl: w - 0.1, cp: d - 0.18, dz: 0.05 }, m);
     mitigeur(g, 0, h, -d / 2 + 0.05, 0.13, 0.1);
   };
   const laveMains = (g, o) => {
     const { w, d, h } = o;
     B.cabinet(g, { w, d, h: h - 0.09, c1: o.c1, c2: o.c1 }, { cols: 1, plinth: 0.05, handleAt: 'top' });
-    box(g, w, 0.09, d, 0, h - 0.09, 0, email(CERAMIQUE), 0.02);
-    box(g, w * 0.6, 0.004, d * 0.6, -w * 0.1, h - 0.002, 0.01, mat('#d5dadb', 0.2));
+    vasqueRect(g, { x: 0, y: h - 0.09, z: 0, l: w, p: d, h: 0.09, f: 0.036, cl: w * 0.6, cp: d * 0.7, dx: -w * 0.1 }, email(CERAMIQUE));
     mitigeur(g, w * 0.36, h, 0, 0.11, 0.06);
   };
   // WC suspendu : bâti habillé contre le mur, cuvette sans pied

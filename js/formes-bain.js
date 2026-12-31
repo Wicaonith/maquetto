@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, C = S3D.Catalog, T = window.THREE;
-  const { SYM, EP, mat, chrome, box, cyl, legs, ln, ell, rectangle, pointilles, battantes, battantesPlan, tiroir, listeDeChoix, longueurAuto, nombreAuto, reglable, symboleRegle, decaler } = C.atelier;
+  const { SYM, EP, mat, chrome, box, cyl, legs, ln, ell, rectangle, pointilles, battantes, battantesPlan, tiroir, listeDeChoix, longueurAuto, nombreAuto, reglable, symboleRegle, decaler, bonde, vasqueRonde } = C.atelier;
   const MAX = 6, SORTIE = 0.32; // longueur dont un tiroir ouvert avance
 
   const CONTENUS = { t: '1 tiroir', d: '2 tiroirs', r: '3 tiroirs', p: 'Portes', n: 'Serviettes', '-': 'Vide' };
@@ -180,22 +180,16 @@
   }
   // vasque posée sur le plan, creuse
   function cuve(g, x, y, m, q) {
-    const c = EMAUX[q.email], hv = 0.12, e = mat(c, 0.15, 0, { side: T.DoubleSide });
+    const c = EMAUX[q.email], hv = 0.12;
     if (q.vasque === 'rect') {
-      const t = 0.014;
+      const t = 0.014, e = mat(c, 0.15, 0, { side: T.DoubleSide });
       for (const s of [-1, 1]) {
         box(g, t, hv, m.bd, x + s * (m.bw / 2 - t / 2), y, m.bz, e);
         box(g, m.bw - 2 * t, hv, t, x, y, m.bz + s * (m.bd / 2 - t / 2), e);
       }
       box(g, m.bw - 2 * t, 0.02, m.bd - 2 * t, x, y, m.bz, mat(U.shade(c, -0.05), 0.2));
-    } else {
-      const profil = [[0, 0], [0.34, 0], [0.42, 0.25], [0.485, 0.75], [0.5, 1], [0.475, 1], [0.44, 0.7], [0.33, 0.25], [0, 0.17]].map(([r, v]) => new T.Vector2(r, v * hv)), bol = new T.Mesh(new T.LatheGeometry(profil, 48), e);
-      bol.scale.set(m.bw, 1, m.bd);
-      bol.position.set(x, y, m.bz);
-      bol.castShadow = bol.receiveShadow = true;
-      g.add(bol);
-    }
-    cyl(g, 0.02, 0.02, 0.004, x, y + 0.021, m.bz, chrome(), 20);
+      bonde(g, x, y + 0.021, m.bz);
+    } else vasqueRonde(g, x, y, m.bz, m.bw, m.bd, hv, c);
   }
   function robinet(g, x, y, m, q, d, fini) {
     if (q.robinet === 'sans') return;
