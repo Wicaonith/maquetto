@@ -1,22 +1,23 @@
 /* Meubles composés de pièces simples, pour ce qu'aucune forme du catalogue ne représente (arbre à chat, meuble atypique).
    Claude décrit les pièces d'après une photo ; elles sont gardées avec le modèle (cu.pieces), en mètres :
-   { dim: [largeur, profondeur, hauteur], liste: [{ f, x, y, z, l, p, h, i, r, c }] }
+   { dim: [largeur, profondeur, hauteur], liste: [{ f, x, y, z, l, p, h, i, r, c, t }] }
    f : forme ; x, y, z : centre (x vers la droite depuis le milieu, y depuis le sol, z vers l'avant depuis le milieu) ; l, p, h : taille avant rotation ;
-   i, r : inclinaison vers l'avant et vers la gauche, en degrés ; c : 1 couleur principale, 2 couleur secondaire, ou '#rrggbb'. */
+   i, r : inclinaison vers l'avant et vers la gauche, en degrés ; c : 1 couleur principale, 2 couleur secondaire, ou '#rrggbb' ;
+   t : transparence, de 0,1 à 0,95, absente pour une pièce opaque. */
 (function () {
   'use strict';
   const S3D = window.S3D, U = S3D.U, T = window.THREE, C = S3D.Catalog;
   const { def, RETIRE, SYM, mat, box, cyl } = C.atelier;
   const A = (S3D.Assemblage = {});
-  const FORMES = ['bloc', 'cylindre', 'cone', 'boule', 'coupe', 'niche'], MAX = 60, HEX = /^#[0-9a-f]{6}$/i;
+  const FORMES = ['bloc', 'cylindre', 'cone', 'boule', 'coupe', 'niche', 'bombe'], MAX = 60, HEX = /^#[0-9a-f]{6}$/i;
   const borne = (v, lo, hi, d) => (typeof v === 'number' && Number.isFinite(v) ? U.r3(U.clamp(v, lo, hi)) : d);
 
   // ---------------------------------------------------------------- lecture et contrôle
-  const piece = (q) => q && FORMES.includes(q.f) && {
+  const piece = (q) => q && FORMES.includes(q.f) && Object.assign({
     f: q.f, x: borne(q.x, -20, 20, 0), y: borne(q.y, 0, 10, 0), z: borne(q.z, -20, 20, 0),
     l: borne(q.l, 0.003, 20, 0.1), p: borne(q.p, 0.003, 20, 0.1), h: borne(q.h, 0.003, 10, 0.1),
     i: borne(q.i, -180, 180, 0), r: borne(q.r, -180, 180, 0), c: q.c === 2 || HEX.test(q.c) ? q.c : 1,
-  };
+  }, q.t > 0 && { t: borne(q.t, 0.1, 0.95, 0.5) });
   // coins d'une pièce, une fois tournée
   function coins(q) {
     const i = U.rad(q.i), r = U.rad(q.r), out = [];
@@ -63,7 +64,24 @@
 
   // ---------------------------------------------------------------- 3D
   const teinte = (q, o) => (q.c === 1 ? o.c1 : q.c === 2 ? o.c2 : q.c);
+  // contour d'une pièce à l'avant bombé, vue de dessus : dos droit, côtés droits, puis une courbe sur le dernier tiers
+  const contourBombe = (s, x, z, l, p) => {
+    const cote = z + p * 0.14;
+    s.moveTo(x - l / 2, z - p / 2);
+    s.lineTo(x + l / 2, z - p / 2);
+    s.lineTo(x + l / 2, cote);
+    s.quadraticCurveTo(x, z + p * 0.86, x - l / 2, cote);
+    s.closePath();
+    return s;
+  };
   const VOLUMES = {
+    // capot, console : bloc dont l'avant est bombé
+    bombe(g, q, m) {
+      const b = new T.Mesh(new T.ExtrudeGeometry(contourBombe(new T.Shape(), 0, 0, q.l, q.p), { depth: q.h, bevelEnabled: false, curveSegments: 24 }), m);
+      b.rotation.x = Math.PI / 2;
+      b.position.y = q.h / 2;
+      g.add(b);
+    },
     bloc: (g, q, m) => box(g, q.l, q.h, q.p, 0, -q.h / 2, 0, m, 0.012),
     cylindre: (g, q, m) => cyl(g, 0.5, 0.5, q.h, 0, -q.h / 2, 0, m, 28).scale.set(q.l, 1, q.p),
     cone: (g, q, m) => cyl(g, 0.3, 0.5, q.h, 0, -q.h / 2, 0, m, 28).scale.set(q.l, 1, q.p),
@@ -108,7 +126,7 @@
     const tout = new T.Group();
     for (const q of as.liste) {
       const p = new T.Group(), couleur = teinte(q, o);
-      VOLUMES[q.f](p, q, mat(couleur, 0.95), couleur);
+      VOLUMES[q.f](p, q, q.t ? mat(couleur, 0.05, 0, { transparent: true, opacity: U.r3(1 - q.t), depthWrite: false }) : mat(couleur, 0.95), couleur);
       p.rotation.set(U.rad(q.i), 0, U.rad(q.r));
       p.position.set(q.x, q.y, q.z);
       tout.add(p);
@@ -121,12 +139,15 @@
   SYM.assemblage = (ctx, f, px, d) => {
     const as = d.pieces, kx = f.w / as.dim[0], kz = f.d / as.dim[1], o = { c1: f.color || d.c1, c2: f.color2 || d.c2 };
     for (const q of as.liste.slice().sort((a, b) => a.y + a.h / 2 - b.y - b.h / 2)) {
-      const [[x0, x1], , [z0, z1]] = cadre([q]), l = (x1 - x0) * kx, p = (z1 - z0) * kz, x = ((x0 + x1) / 2) * kx, z = ((z0 + z1) / 2) * kz;
+      const alpha = ctx.globalAlpha, [[x0, x1], , [z0, z1]] = cadre([q]), l = (x1 - x0) * kx, p = (z1 - z0) * kz, x = ((x0 + x1) / 2) * kx, z = ((z0 + z1) / 2) * kz;
       ctx.fillStyle = U.mix(teinte(q, o), '#ffffff', 0.42);
       ctx.beginPath();
       if (['bloc', 'niche'].includes(q.f) || q.i || q.r) ctx.rect(x - l / 2, z - p / 2, l, p);
+      else if (q.f === 'bombe') contourBombe(ctx, x, z, l, p);
       else ctx.ellipse(x, z, l / 2, p / 2, 0, 0, Math.PI * 2);
+      if (q.t) ctx.globalAlpha = alpha * (1 - q.t); // ce qui est dessous reste visible
       ctx.fill();
+      if (q.t) ctx.globalAlpha = alpha;
       ctx.stroke();
     }
   };

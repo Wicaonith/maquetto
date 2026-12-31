@@ -49,7 +49,7 @@ test('une pièce penchée : l’avant ou la gauche descend', () => {
 });
 
 test('chaque forme de pièce remplit sa taille, même étirée', () => {
-  for (const f of ['bloc', 'cylindre', 'cone', 'boule', 'coupe', 'niche']) {
+  for (const f of ['bloc', 'cylindre', 'cone', 'boule', 'coupe', 'niche', 'bombe']) {
     const as = A.lire({ dim: [0.4, 0.3, 0.5], liste: [{ f, x: 0, y: 0.25, z: 0, l: 0.4, p: 0.3, h: 0.5, i: 0, r: 0, c: 1 }] });
     const t = taille(cadre(as)), grand = taille(cadre(as, { w: 0.8, d: 0.6, h: 1 }));
     [0.4, 0.5, 0.3].forEach((v, k) => {
@@ -117,4 +117,22 @@ test('la niche est creuse, son entrée est devant', () => {
   presque(touche([0.17, 0.2, 1], [0, 0, -1]), 0.8, 'à côté de l’entrée, la façade', 0.005);
   presque(touche([0, 0.38, 1], [0, 0, -1]), 0.8, 'au-dessus aussi', 0.005);
   for (const v of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0]]) presque(touche([0, 0.2, 0], v), 0.18, 'paroi ' + v, 0.005);
+});
+
+test('une pièce transparente laisse voir dessous, en 3D comme sur le plan', () => {
+  const capot = { f: 'bombe', x: 0, y: 0.1, z: 0, l: 0.4, p: 0.3, h: 0.1, i: 0, r: 0, c: '#dbe6ea' };
+  const lue = (t) => A.lire({ dim: [0.4, 0.3, 0.2], liste: [{ ...capot, t }] }).liste[0];
+  assert.deepEqual([0.8, 5, 0.01].map((t) => lue(t).t), [0.8, 0.95, 0.1]);
+  for (const t of [undefined, 0, -1, 'x']) assert.ok(!('t' in lue(t)), 'opaque : ' + t);
+  const as = A.lire({ dim: [0.4, 0.3, 0.2], liste: [{ ...capot, t: 0.8 }, { ...capot, f: 'bloc', y: 0.02, h: 0.04, c: 1 }] });
+  const mailles = [];
+  C.build({ type: 'x', w: 0.4, d: 0.3, h: 0.2 }, { ...C.get('box'), ...A.definition(as) }).traverse((o) => o.isMesh && mailles.push(o));
+  assert.deepEqual(mailles.map((o) => [o.material.transparent, o.material.opacity, o.castShadow]), [[true, 0.2, false], [false, 1, true]]);
+  const opacites = [], courbes = [], rien = () => {};
+  const ctx = { globalAlpha: 0.5, beginPath: rien, stroke: rien, rect: rien, moveTo: rien, lineTo: rien, closePath: rien, quadraticCurveTo: (...c) => courbes.push(c), fill() { opacites.push(this.globalAlpha); } };
+  C.atelier.SYM.assemblage(ctx, { type: 'x', w: 0.4, d: 0.3, h: 0.2 }, 0.01, { ...C.get('box'), ...A.definition(as) });
+  assert.equal(courbes.length, 1, 'avant bombé');
+  presque(opacites[0], 0.5, 'le bloc garde l’opacité en cours');
+  presque(opacites[1], 0.1, 'le capot');
+  assert.equal(ctx.globalAlpha, 0.5);
 });
