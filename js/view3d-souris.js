@@ -134,6 +134,11 @@
     S3D.dragType = null;
   }
 
+  /** Rayon qui part de la caméra et passe sous la souris. */
+  V.base.rayon = (e) => {
+    setRay(e);
+    return raycaster.ray;
+  };
   /** Branche la souris sur le canvas de la vue 3D. */
   V.base.ecouter = function () {
     const { dom } = etat;

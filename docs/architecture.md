@@ -93,7 +93,7 @@ Un fichier de plan est du JSON, et le même texte sert dans IndexedDB. Le nom `s
 | `plans.js`, `magasin.js` | « Mes plans » et leur enregistrement |
 | `sauvegarde.js` | Tout dans un fichier, copie automatique |
 | `assemblage.js`, `biblio.js` | Meubles faits de pièces simples, « Mes meubles » |
-| `chevauchements.js`, `inventaire.js`, `impression.js` | Alertes, liste des meubles, PDF |
+| `chevauchements.js`, `hauteur.js`, `inventaire.js`, `impression.js` | Alertes, hauteur de pose, liste des meubles, PDF |
 | `visite.js` | Visite à pied : murs, escaliers, étages |
 | `comparaison.js` | Différences entre deux plans |
 | `face.js` | Mur vu de face : ce qui est contre lui, ses cotes, sa place sur la feuille |

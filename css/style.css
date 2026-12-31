@@ -170,6 +170,20 @@ input[type="number"], input[type="text"], input[type="search"], select {
 #views.v2d #pane3d, #views.v2d #divider, #views.v3d #pane2d, #views.v3d #divider { display: none; }
 #views.v2d #pane2d { flex: 1 1 0; }
 .plan-canvas, .view3d-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
+/* flèche de hauteur de la vue 3D : posée au-dessus du meuble choisi par view3d-hauteur.js */
+.hauteur-traits { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.hauteur-traits path { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.hauteur-fleche {
+  position: absolute; top: -16px; left: -16px; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;
+  border: 2px solid var(--accent); border-radius: 50%; background: #fff; cursor: ns-resize; touch-action: none;
+}
+.hauteur-fleche:hover, .hauteur-fleche:active { background: var(--accent-soft); }
+.hauteur-fleche svg { width: 20px; height: 20px; fill: none; stroke: var(--accent); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.hauteur-cote {
+  position: absolute; top: -11px; left: 22px; padding: 2px 8px; border-radius: 4px; background: var(--accent); color: #fff;
+  font-size: 12px; font-weight: 600; line-height: 18px; white-space: nowrap; pointer-events: none;
+}
+.hauteur-fleche[hidden], .hauteur-cote[hidden] { display: none; }
 .pane-tools {
   position: absolute; top: 10px; right: 10px; z-index: 5;
   display: flex; align-items: center; gap: 5px; flex-wrap: wrap; justify-content: flex-end; max-width: calc(100% - 20px);

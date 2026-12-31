@@ -274,6 +274,63 @@ const ESSAIS = [
     await touche('Escape');
     egal(await lire('S3D.View3D.mode'), 'orbit', 'vue après Échap');
   }],
+  ['tourner un meuble avec le rond qui l’entoure', async () => {
+    await clic(await bouton('Plan 2D'));
+    await lire(`(() => { const M = S3D.Model; M.load(M.blank()); S3D.Editor.setTool('select'); Object.assign(S3D.Editor.view, { scale: 100, ox: 250, oy: 250 }); M.addFurniture('desk', 1, 1, { w: 1.6, d: 0.7 }); M.addFurniture('fridge', 1, 2.3, { w: 0.6, d: 0.6 }); M.commit(); M.select({ kind: 'furniture', id: M.furniture[0].id }); })()`);
+    // un point du rond, à un angle donné depuis le haut ; on peut le prendre n'importe où
+    const rond = (deg) => lire(`(() => { const ${PLAN}, h = E.base.furnHandles(S3D.Model.furniture[0]).find((x) => x.type === 'rotate'), a = ${deg} * Math.PI / 180; return { x: r.left + h.c.x + Math.sin(a) * h.rayon, y: r.top + h.c.y - Math.cos(a) * h.rayon }; })()`);
+    const angle = () => lire('Math.round(S3D.Model.furniture[0].rot * 10) / 10');
+    const tourner = async (de, a, options) => {
+      const p = await rond(de), q = await rond(a);
+      await bouger(p);
+      egal(await lire('S3D.Editor.base.canvas.style.cursor'), 'grab', 'curseur sur le rond');
+      await souris('mousePressed', p, { clickCount: 1 });
+      await souris('mouseMoved', { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }, options);
+      await souris('mouseMoved', q, options);
+      await souris('mouseReleased', q, { clickCount: 1 });
+      await sleep(60);
+    };
+    await tourner(200, 246);
+    egal(await angle(), 45, 'angle, par crans de 15°');
+    await touche('z', CTRL);
+    egal(await angle(), 0, 'angle après Ctrl+Z');
+    // un simple clic sur le rond prend le meuble qu'il recouvre
+    await lire('S3D.Model.select({ kind: "furniture", id: S3D.Model.furniture[0].id })');
+    await clic(await rond(180));
+    egal(await lire('S3D.Model.selFurn().map((f) => f.type)'), ['fridge'], 'meuble sous le rond');
+  }],
+  ['monter un meuble en 3D avec sa flèche, et le poser sur un bureau', async () => {
+    await lire(`(() => { const M = S3D.Model; M.load(M.blank()); [[0, 0, 4, 0], [4, 0, 4, 3], [4, 3, 0, 3], [0, 3, 0, 0]].forEach(([a, b, c, d]) => M.addWall({ x: a, y: b }, { x: c, y: d }, { t: 0.1 })); M.addFurniture('desk', 2, 1.5, { h: 0.73 }); M.addFurniture('g_ecran_27_pouces', 2, 1.5, { elev: 0 }); M.commit(); M.select(null); })()`);
+    await clic(await bouton('Vue 3D'));
+    await lire('S3D.View3D.fit()');
+    await sleep(400);
+    const visible = () => lire('!document.querySelector(".hauteur-fleche").hidden');
+    egal(await visible(), false, 'flèche sans meuble choisi');
+    await lire('S3D.Model.select({ kind: "furniture", id: S3D.Model.furniture[1].id })');
+    await attendre('!document.querySelector(".hauteur-fleche").hidden', 'flèche du meuble choisi');
+    const pos = () => lire('Math.round(S3D.Model.furniture[1].elev * 1000)'), fleche = () => centre('document.querySelector(".hauteur-fleche")');
+    // chemin de la souris, en pixels, pour monter de 72 cm depuis le dessus du meuble
+    const chemin = await lire('(() => { const { etat } = S3D.View3D.base, y = (h) => { const p = etat.camera.position.clone().set(2, h, 1.5).project(etat.camera); return ((1 - p.y) / 2) * etat.container.clientHeight; }; return y(0.6) - y(1.32); })()');
+    const p = await fleche(), q = { x: p.x, y: p.y - chemin };
+    await souris('mousePressed', p, { clickCount: 1 });
+    for (const k of [0.3, 0.7, 1]) await souris('mouseMoved', { x: p.x, y: p.y + (q.y - p.y) * k });
+    await attendre('document.querySelector(".hauteur-cote").textContent.includes("·")', 'nom du meuble qui l’attire');
+    egal(await lire('document.querySelector(".hauteur-cote").textContent.replace(/\\u00a0/g, " ")'), '73 cm · Bureau', 'cote pendant le glisser');
+    await souris('mouseReleased', q, { clickCount: 1 });
+    await sleep(100);
+    egal(await pos(), 730, 'posé sur le bureau');
+    egal(await lire('S3D.Model.furniture.map((f) => [f.x, f.y])'), [[2, 1.5], [2, 1.5]], 'rien n’a bougé sur le plan');
+    // au clavier, puis Ctrl+Z
+    await lire('document.querySelector(".hauteur-fleche").focus()');
+    await cdp.envoyer('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'ArrowUp', code: 'ArrowUp', windowsVirtualKeyCode: 38 });
+    egal([await pos(), await lire('S3D.Model.furniture[1].y')], [800, 1.5], 'un appui sur la flèche du haut');
+    await touche('z', CTRL);
+    await touche('z', CTRL);
+    egal(await pos(), 0, 'hauteur après deux Ctrl+Z');
+    await lire('S3D.Model.addFurniture("tremie", 1, 1); S3D.Model.commit(); S3D.Model.select({ kind: "furniture", id: S3D.Model.furniture[2].id })');
+    await sleep(200);
+    egal(await visible(), false, 'pas de flèche pour une trémie');
+  }],
   ['éclairer avec le vrai soleil, et indiquer le nord', async () => {
     await lire('S3D.sample()');
     await clic(await bouton('Soleil'));

@@ -40,6 +40,7 @@ Le programme n'est pas signé : Windows et macOS demandent une confirmation au p
   bureaux se composent dans le panneau de droite.
 - Matériel informatique et multimédia : écrans, ordinateurs, claviers, imprimantes, réseau, son, projection.
 - Matériel de sport et jeux : appareils de musculation et de cardio, bancs, haltères, ping-pong, baby-foot, billard.
+- Un rond autour du meuble pour le tourner sur le plan, une flèche au-dessus de lui pour le monter ou le descendre en 3D.
 - Étagères murales avec équerres au choix, à crémaillère ou d'angle.
 - Sélection de plusieurs meubles pour les aligner, les répartir, les grouper ou les copier d'un plan à l'autre.
 - « Mes groupes », pour reposer d'un clic une table et ses chaises.

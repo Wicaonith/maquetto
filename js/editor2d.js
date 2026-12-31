@@ -18,6 +18,7 @@
     drag: null, // glisser en cours : { type, … }, voir editor2d-souris.js
     hover: null, // objet survolé : { kind, id }
     dropGhost: null, // meuble du catalogue qu'on glisse : { type, x, y }
+    anneau: false, // le curseur est sur le rond qui tourne le meuble choisi
     snapInfo: null, // point aimanté sous le curseur, avec ses guides
     draft: null, typed: '', // mur en cours : { from }, et longueur tapée au clavier
     roomDraft: null, // pièce en cours : { a, b, click }

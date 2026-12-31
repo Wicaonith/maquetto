@@ -103,7 +103,7 @@
     add('Mesurer', 'Cliquez deux points : coins et bords des murs et des meubles attirent le curseur. Échap efface les mesures.');
     add('Note', 'Cliquez où écrire. Pour une flèche, glissez de ce que vous montrez vers la place du texte. Les notes sortent aussi sur le PDF.');
     h('Meubler');
-    add('Clic / glisser', 'Poser un meuble du catalogue. Il se colle aux murs proches. Ses poignées servent à le redimensionner et à le pivoter.');
+    add('Clic / glisser', 'Poser un meuble du catalogue. Il se colle aux murs proches. Ses quatre coins changent sa taille. Le rond qui l’entoure le tourne, par crans de 15° (Alt pour un angle libre).');
     add('Plusieurs meubles', 'Maj + clic les ajoute un par un. Maj + glisser dans le vide trace un cadre. Ils se déplacent, tournent et se copient ensemble. Le panneau de droite les aligne et les répartit.');
     add('Groupe', 'Un clic prend tout le groupe, un double-clic un seul de ses meubles. Rangé dans « Mes groupes », il se repose d’un clic dans tous vos plans.');
     add('Contour orange', 'Le meuble en chevauche un autre ou entre dans un mur. Son panneau dit lequel. Cette alerte se coupe à droite, dans « Affichage du plan ».');
@@ -111,7 +111,7 @@
     add('Plomberie', 'Même principe : arrivées d’eau (EF froide, EC chaude), évacuations avec leur diamètre, gaz. Les hauteurs proposées sont courantes, vérifiez-les dans la notice de l’appareil.');
     h('Naviguer');
     add('Molette', 'Zoomer. Pour déplacer le plan, glissez dans le vide ou avec le clic droit.');
-    add('Vue 3D', 'Glisser pour tourner, clic droit pour décaler, molette pour zoomer. Un meuble se déplace une fois sélectionné.');
+    add('Vue 3D', 'Glisser pour tourner, clic droit pour décaler, molette pour zoomer. Un meuble se déplace une fois sélectionné. La flèche au-dessus de lui le monte ou le descend, et s’arrête au dessus des meubles proches (Alt pour une hauteur libre).');
     add('Visite', 'Double-clic sur un sol en 3D pour visiter la pièce. Flèches ou ZQSD pour avancer, Échap pour sortir. Les murs arrêtent, les escaliers se montent, les meubles se traversent.');
     add('Soleil', 'En 3D, il éclaire le logement selon le jour et l’heure. Indiquez d’abord où est le nord. Le panneau dit quand chaque pièce a du soleil.');
     h('Garder et partager');

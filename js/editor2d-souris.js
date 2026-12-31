@@ -46,8 +46,9 @@
     select: {
       appui: (p, e) => selectDown(p, e.shiftKey || e.ctrlKey || e.metaKey),
       bouge(p) {
-        etat.hover = hitTest(p);
-        canvas.style.cursor = etat.hover && etat.hover.kind !== 'room' ? 'move' : 'default';
+        etat.anneau = (poigneeSous(M.sel) || {}).type === 'rotate';
+        etat.hover = etat.anneau ? null : hitTest(p);
+        canvas.style.cursor = etat.anneau ? 'grab' : etat.hover && etat.hover.kind !== 'room' ? 'move' : 'default';
       },
     },
     wall: {
@@ -153,11 +154,13 @@
   }
   // pointe de la flèche d'une note
   const pointeSous = (n, near) => (n && n.fx != null && near(toS({ x: n.fx, y: n.fy })) ? { type: 'pointe', n } : null);
-  // coin ou poignée de rotation du meuble m
+  // direction du point p vu du centre du meuble m, en degrés
+  const angleVers = (m, p) => U.deg(Math.atan2(p.y - m.y, p.x - m.x));
+  // coin du meuble m, ou le rond qui l'entoure
   function coinSous(m, near) {
-    const h = m && furnHandles(m).find((x) => near(x.p));
+    const h = m && furnHandles(m).find((x) => (x.type === 'rotate' ? Math.abs(Math.hypot(mouse.sx - x.c.x, mouse.sy - x.c.y) - x.rayon) < 8 : near(x.p)));
     if (!h) return null;
-    if (h.type === 'rotate') return { type: 'rotate', id: m.id };
+    if (h.type === 'rotate') return { type: 'rotate', id: m.id, rot0: m.rot || 0, a0: angleVers(m, mouse.w) };
     const fix = U.add(m, U.rot({ x: (-h.sx * m.w) / 2, y: (-h.sy * m.d) / 2 }, U.rad(m.rot))); // coin opposé, qui ne bouge pas
     return { type: 'resize', id: m.id, hx: h.sx, hy: h.sy, fix, w0: m.w, d0: m.d, h0: m.h };
   }
@@ -203,7 +206,7 @@
     rotate(drag, p) {
       const m = M.furnById(drag.id);
       if (!m) return;
-      let a = U.deg(Math.atan2(p.y - m.y, p.x - m.x)) + 90;
+      let a = drag.rot0 + angleVers(m, p) - drag.a0; // on prend le rond où l'on veut : seul compte le chemin parcouru
       if (!keys.alt) a = U.snap(a, 15);
       m.rot = ((a % 360) + 360) % 360;
     },
@@ -259,6 +262,13 @@
     GLISSER[drag.type](drag, p, st.snap && !keys.alt ? st.grid : 0);
     M.touch();
   }
+  // simple clic sur le rond : il ne cache pas ce qu'il recouvre, le clic va dessous
+  function clicSousAnneau(id) {
+    const h = hitTest(mouse.w);
+    if (!h || h.kind === 'room' || h.id === id) return;
+    if (h.kind === 'furniture') M.selectFurn(M.groupe(h.id));
+    else M.select(h);
+  }
   // fin d'un glisser : ce qui a bougé est validé
   function finGlisser(d) {
     etat.drag = null;
@@ -267,6 +277,7 @@
     if (d.type === 'cadre') {
       if (d.moved) M.selectFurn(d.avant.concat(M.furnInRect(d.a, d.b)));
     } else if (d.type !== 'pan' && d.moved) M.commit();
+    else if (d.type === 'rotate') clicSousAnneau(d.id);
     else if (d.type === 'furn' && M.sel && M.sel.kind === 'multi') M.selectFurn(M.groupe(d.id)); // simple clic dans une sélection : ne garde que lui
   }
   // la souris bouge : le glisser en cours continue, sinon l'outil suit le curseur

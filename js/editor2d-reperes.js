@@ -16,6 +16,26 @@
     ctx.fill();
     ctx.stroke();
   }
+  // le rond qui tourne le meuble, en pixels ; actif : sous le curseur ou en train de tourner, il montre ses crans de 15° et l'angle
+  function rond({ c, rayon, p }, angle, actif) {
+    ctx.save();
+    ctx.strokeStyle = ACCENT;
+    ctx.beginPath();
+    ctx.arc(c.x, c.y, rayon, 0, Math.PI * 2);
+    ctx.globalAlpha = actif ? 0.32 : 0.14;
+    ctx.lineWidth = 11;
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    ctx.lineWidth = 1.3;
+    ctx.stroke();
+    if (actif) for (let a = 0; a < 360; a += 15) {
+      const u = { x: Math.sin(U.rad(a)), y: -Math.cos(U.rad(a)) }, l = a % 90 ? 3 : 6;
+      segments([c.x + u.x * (rayon - l), c.y + u.y * (rayon - l), c.x + u.x * (rayon + l), c.y + u.y * (rayon + l)]);
+    }
+    ctx.restore();
+    handle(p, true);
+    if (actif) tag(U.fmt(angle, angle % 1 ? 1 : 0) + '°', c.x, c.y, ETIQUETTE);
+  }
   const point = (m) => !!(C.get(m.type) || {}).reseau; // prise, arrivée d'eau…
   const contourMeuble = (m) => {
     ctx.beginPath();
@@ -68,11 +88,11 @@
       ctx.lineWidth = 1.6;
       contourMeuble(m);
       for (const h of furnHandles(m)) {
-        if (h.type === 'rotate') segments([h.from.x, h.from.y, h.p.x, h.p.y]);
-        handle(h.p, h.type === 'rotate');
+        if (h.type === 'rotate') rond(h, m.rot || 0, etat.anneau || (etat.drag && etat.drag.type === 'rotate'));
+        else handle(h.p);
       }
-      const cs = M.furnCorners(m).map(toS), by = Math.max(cs[0].y, cs[1].y, cs[2].y, cs[3].y), cx = (cs[0].x + cs[2].x) / 2;
-      tag(taille(m), cx, by + (point(m) ? 46 : 18), ETIQUETTE);
+      const cs = M.furnCorners(m).map(toS), by = Math.max(cs[0].y, cs[1].y, cs[2].y, cs[3].y), cx = (cs[0].x + cs[2].x) / 2, tour = furnHandles(m).find((h) => h.type === 'rotate');
+      tag(taille(m), cx, tour ? tour.c.y + tour.rayon + 22 : by + 46, ETIQUETTE);
     },
     multi() {
       const liste = M.selFurn();

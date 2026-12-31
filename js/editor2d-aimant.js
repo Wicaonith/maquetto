@@ -189,14 +189,15 @@
   }
   /** Milieu, dans le plan, du symbole d'une prise, d'une arrivée d'eau… */
   const centreSymbole = (f) => U.add(f, U.rot(C.centrePoint(f, 1 / view.scale), U.rad(f.rot || 0)));
-  // poignées d'un meuble sélectionné, à l'écran : quatre coins pour sa taille, et une au-dessus pour le tourner
+  // poignées d'un meuble sélectionné, à l'écran : quatre coins pour sa taille, et un rond autour pour le tourner
   function furnHandles(f) {
     if ((C.get(f.type) || {}).reseau) return []; // trop petit pour des poignées
     const r = U.rad(f.rot), out = [];
     const loc = (lx, ly) => toS(U.add(f, U.rot({ x: lx, y: ly }, r)));
     for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) out.push({ type: 'resize', sx, sy, p: loc((sx * f.w) / 2, (sy * f.d) / 2) });
-    const top = loc(0, -f.d / 2), up = U.rot({ x: 0, y: -1 }, r);
-    out.push({ type: 'rotate', p: { x: top.x + up.x * 24, y: top.y + up.y * 24 }, from: top });
+    // le rond passe au large des coins ; son point est du côté du dos, il montre où est l'angle
+    const c = toS(f), rayon = (Math.hypot(f.w, f.d) / 2) * view.scale + 20, dos = U.rot({ x: 0, y: -1 }, r);
+    out.push({ type: 'rotate', c, rayon, p: { x: c.x + dos.x * rayon, y: c.y + dos.y * rayon } });
     return out;
   }
 
