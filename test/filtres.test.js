@@ -21,6 +21,7 @@ test('le nom du meuble précise sa rubrique', () => {
     'Table de chevet': ['chambre'], 'Bureau assis-debout': ['chambre', 'bureau'], 'NATURALE buffet 140': ['cuisine', 'salon'], 'ADA table ronde 120': ['cuisine'],
     'SENSEA NATURAL armoire de toilette 90': ['sdb'], 'NATERIAL LYRA table extensible 180': ['jardin'], 'HEMNES banc à chaussures 85': ['entree'], 'TÄRNÖ chaise de balcon': ['jardin'],
     'MAMMUT chaise enfant': ['enfant'], Sansevieria: ['deco'], 'KALLAX 77 × 147 debout': ['rangement'], 'Tapis de yoga 173 × 61': ['sport'], 'Étagère ouverte': ['structure'],
+    'Presse à cuisses': ['sport'], 'Banc de musculation incliné': ['sport'],
   };
   for (const nom of Object.keys(attendu)) assert.deepEqual(F.pieces(nomme(nom)), attendu[nom], nom);
 });

@@ -5,7 +5,7 @@
 
   const PIECES = [
     ['salon', 'Salon'], ['cuisine', 'Cuisine & repas'], ['chambre', 'Chambre'], ['sdb', 'Salle de bain'], ['bureau', 'Bureau'], ['entree', 'Entrée'], ['rangement', 'Rangement'],
-    ['deco', 'Déco & luminaires'], ['enfant', 'Enfant'], ['jardin', 'Jardin & garage'], ['sport', 'Sport'], ['elec', 'Électricité'], ['eau', 'Plomberie'], ['structure', 'Formes, escaliers'],
+    ['deco', 'Déco & luminaires'], ['enfant', 'Enfant'], ['jardin', 'Jardin & garage'], ['sport', 'Sport & jeux'], ['elec', 'Électricité'], ['eau', 'Plomberie'], ['structure', 'Formes, escaliers'],
   ];
   // Pièce d'une rubrique, à défaut d'indice dans le nom du meuble. Rubriques d'enseigne : la fin de l'identifiant (ik_salon, ca_sdb…).
   const RUBRIQUES = { kallax: 'rangement', rang: 'rangement', repas: 'cuisine', retire: 'rangement' };

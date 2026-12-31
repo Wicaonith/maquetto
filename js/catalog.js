@@ -90,6 +90,7 @@
     { id: 'cuisine', name: 'Cuisine & repas' },
     { id: 'sdb', name: 'Salle de bain' },
     { id: 'deco', name: 'Déco & luminaires' },
+    { id: 'sport', name: 'Sport & jeux' },
     { id: 'elec', name: 'Électricité' },
     { id: 'eau', name: 'Plomberie' },
     { id: 'structure', name: 'Formes, escaliers' },
@@ -115,7 +116,6 @@
     { id: 'ca_sdb', name: 'Castorama · Salle de bain & chauffage', fold: true },
     { id: 'ca_rang', name: 'Castorama · Rangement & atelier', fold: true },
     { id: 'ca_jardin', name: 'Castorama · Jardin', fold: true },
-    { id: 'sport', name: 'Sport', fold: true },
   ];
   const RETIRE = 'retire'; // rubrique des modèles qui ne sont plus proposés (cat-retires.js)
   const defs = new Map();

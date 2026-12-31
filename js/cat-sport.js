@@ -1,49 +1,10 @@
-/* Rubrique Sport : appareils et matériel. Formes simplifiées, repère décrit dans catalog.js (dos en -z, sol à y = 0) */
+/* Rubrique Sport & jeux : modèles sans marque (formes-sport.js), puis appareils de Decathlon. Formes simplifiées, repère décrit dans catalog.js (dos en -z, sol à y = 0) */
 (function () {
   'use strict';
-  const S3D = window.S3D, C = S3D.Catalog, T = window.THREE;
+  const S3D = window.S3D, C = S3D.Catalog;
   const { gamme, FORMES, SYM, mat, chrome, box, cyl, tube, body, ln, ell, emprise } = C.atelier;
-  const NOIR = '#1f2124', ANTHRACITE = '#3a3d42', GRIS = '#8f9499', BLEU = '#2b5c9e', ROUGE = '#c2242b', GOMME = () => mat('#121314', 0.95);
-  const cotes = [-1, 1];
-
-  // ---------------------------------------------------------------- pièces communes
-  // disque ou cylindre couché, axe en x (`axe` = 'z' : axe vers l'avant)
-  function disque(g, r, e, x, y, z, m, seg, axe) {
-    const c = cyl(g, r, r, e, 0, 0, 0, m, seg || 32);
-    if (axe === 'z') c.rotation.x = Math.PI / 2;
-    else c.rotation.z = Math.PI / 2;
-    c.position.set(x, y, z);
-    return c;
-  }
-  // un anneau de rayon r et d'épaisseur e, vu de face ; plan : 'sol' le couche, 'cote' le met de profil
-  function anneau(g, r, e, x, y, z, m, plan) {
-    const a = new T.Mesh(new T.TorusGeometry(r, e, 10, 36), m);
-    if (plan === 'sol') a.rotation.x = Math.PI / 2;
-    else if (plan === 'cote') a.rotation.y = Math.PI / 2;
-    a.position.set(x, y, z);
-    g.add(a);
-    return a;
-  }
-  // une boule étirée aux mesures w, h, d, centrée en (x, y, z)
-  function boule(g, w, h, d, x, y, z, m) {
-    const b = new T.Mesh(new T.SphereGeometry(0.5, 32, 20), m);
-    b.scale.set(w, h, d);
-    b.position.set(x, y, z);
-    g.add(b);
-    return b;
-  }
-  // deux barres au sol, devant et derrière
-  const patins = (g, w, d, m) => cotes.forEach((s) => box(g, w, 0.05, 0.07, 0, 0, s * (d / 2 - 0.035), m, 0.015));
-  const console_ = (g, l, y, z, m) => {
-    box(g, l, 0.18, 0.05, 0, y, z, m, 0.015);
-    box(g, l * 0.7, 0.09, 0.004, 0, y + 0.06, z + 0.026, mat('#4f86a8', 0.3));
-  };
-  // haltère couché : axe en x ou en z
-  function haltere(g, x, y, z, l, r, axe) {
-    const e = l * 0.28;
-    disque(g, 0.014, l * 0.5, x, y, z, chrome(), 12, axe);
-    for (const s of cotes) disque(g, r, e, x + (axe === 'z' ? 0 : (s * (l - e)) / 2), y, z + (axe === 'z' ? (s * (l - e)) / 2 : 0), GOMME(), 6, axe);
-  }
+  const { NOIR, ANTHRACITE, ROUGE, GOMME, cotes, disque, anneau, boule, patins, console_, haltere, barreChargee, pave, rond, forme } = C.atelier.sport;
+  const GRIS = '#8f9499', BLEU = '#2b5c9e';
 
   // ---------------------------------------------------------------- appareils
   const tapisCourse = (g, { w, d, h, c1, c2 }) => {
@@ -199,15 +160,7 @@
     anneau(g, w * 0.32, w * 0.07, 0, h - w * 0.39, 0, m);
   };
 
-  const barre = (g, { w, h }) => {
-    const y = h / 2;
-    disque(g, 0.014, w, 0, y, 0, chrome(), 16);
-    for (const s of cotes) {
-      disque(g, 0.025, 0.4, s * (w / 2 - 0.2), y, 0, chrome(), 16);
-      disque(g, h / 2, 0.05, s * (w / 2 - 0.4), y, 0, GOMME(), 40);
-      disque(g, h * 0.36, 0.04, s * (w / 2 - 0.35), y, 0, mat(ROUGE, 0.7), 40);
-    }
-  };
+  const barre = (g, { w, h }) => barreChargee(g, w, h / 2, h / 2, 0);
 
   // ---------------------------------------------------------------- jeux, boxe, tapis
   const pingpong = (g, { w, d, h, c1, c2 }) => {
@@ -304,15 +257,6 @@
   };
 
   // ---------------------------------------------------------------- symboles de plan (vus de dessus)
-  const pave = (ctx, x, y, w, h) => {
-    ctx.fillRect(x - w / 2, y - h / 2, w, h);
-    ctx.strokeRect(x - w / 2, y - h / 2, w, h);
-  };
-  const rond = (ctx, x, y, r) => {
-    ell(ctx, x, y, r, r);
-    ctx.fill();
-    ctx.stroke();
-  };
   Object.assign(SYM, {
     tapisCourse(ctx, f) {
       body(ctx, f, 0.04);
@@ -368,7 +312,6 @@
   });
 
   // ---------------------------------------------------------------- modèles
-  const forme = (sym, labels, build, plus) => (p) => Object.assign({ sym, labels, build: (g, o) => build(g, o, p) }, plus);
   Object.assign(FORMES, {
     tapisCourse: forme('tapisCourse', ['Bâti', 'Repose-pieds'], tapisCourse, { c2: GRIS }),
     velo: forme('appareil', ['Bâti', 'Selle'], velo, { c2: NOIR }),
@@ -392,6 +335,18 @@
     panier: forme('panier', ['Panneau', 'Mât'], panier, { c2: ANTHRACITE }),
     bicyclette: forme('bicyclette', ['Cadre', 'Selle & guidon'], bicyclette, { c2: NOIR }),
   });
+
+  // Modèles sans marque, aux dimensions habituelles de chaque appareil : les plus gros d'après des fiches de fabricants, en décembre 2026.
+  // Leurs identifiants en « g_ » les laissent hors de l'import par photo, dont la liste de formes est pleine (150).
+  gamme('g_', 'sport', [
+    ['Presse à cuisses', 100, 213, 148, 'presse', NOIR], ['Banc de développé couché et sa barre', 220, 172, 122, 'developpe', NOIR], ['Banc de musculation incliné', 60, 135, 118, 'bancIncline', NOIR],
+    ['Station de musculation à charge guidée', 114, 168, 212, 'station', ANTHRACITE], ['Double poulie réglable', 160, 104, 212, 'doublePoulie', NOIR], ['Cadre guidé et sa barre', 215, 130, 215, 'cadreGuide', NOIR],
+    ['Rack à haltères', 150, 60, 100, 'rangePoids', NOIR], ['Arbre à disques', 56, 62, 112, 'arbreDisques', NOIR],
+    ['Barre de traction murale', 100, 50, 26, 'barreTraction', NOIR], ['Barres à dips', 62, 65, 78, 'barresDips', ANTHRACITE], ['Espalier en bois', 80, 16, 230, 'espalierBois', '#d8b27c'], ['Caisse de saut en bois', 51, 61, 76, 'caisseBois', '#d8b27c'],
+    ['Dalles de sol pour salle de sport', 240, 180, 1.2, 'dalles', ANTHRACITE],
+    ['Rameur à eau en bois', 56, 210, 53, 'rameurEau', '#8a5a35'], ['Vélo de biking', 55, 120, 118, 'biking', ANTHRACITE], ['Tapis de course plié', 80, 75, 150, 'tapisPlie', NOIR], ['Reformer de Pilates', 66, 240, 64, 'reformer', '#d8b27c'],
+    ['Baby-foot', 150, 112, 90, 'babyfoot', '#7a5a3c'], ['Billard', 225, 125, 80, 'billard', '#4a3021'], ['Cible de fléchettes', 45, 4, 45, 'flechettes', NOIR],
+  ]);
 
   // Dimensions relevées sur les fiches de Decathlon en décembre 2026 (longueur × largeur × hauteur en service). « cotes estimées » : aucune fiche
   // ne donnait l'encombrement complet. Même écriture que les autres gammes (gammes.js) : nom, l, p, h, forme, couleur, options.
