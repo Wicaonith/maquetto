@@ -1,9 +1,9 @@
-/* Rubrique Informatique & multimédia : modèles courants, sans marque, aux dimensions habituelles.
+/* Rubrique Informatique & multimédia : modèles courants, sans marque, aux dimensions habituelles, et les fauteuils Quersus.
    Ce qui se pose sur un bureau part à 75 cm du sol ; la hauteur de pose se change dans le panneau du meuble. */
 (function () {
   'use strict';
   const S3D = window.S3D, C = S3D.Catalog, T = window.THREE;
-  const { gamme, FORMES, SYM, mat, glass, chrome, box, cyl, tube, body, ln, ell, emprise, couche, boule, decale, forme, sport } = C.atelier;
+  const { gamme, FORMES, SYM, mat, glass, chrome, box, cyl, tube, body, ln, ell, emprise, couche, boule, decale, cale, forme, sport } = C.atelier;
   const { planche, anneau, pave } = sport;
   const NOIR = '#1f2023', ARGENT = '#c3c6ca', BLANC = '#f1f1ef', GRIS = '#5b5f64', BUREAU = 0.75, cotes = [-1, 1];
   const mate = (c) => mat(c, 0.55), alu = () => mat('#8b8f94', 0.35, 0.6), sombre = () => mat('#121315', 0.5), image = () => mat('#3f77a8', 0.2, 0, { emissive: 0x1b3852 });
@@ -335,6 +335,53 @@
       box(g, 0.09, 0.03, 0.27, k * (w / 2 - 0.045), y + 0.2, 0.03, n, 0.012);
     }
   };
+  // contour symétrique, de bas en haut : [demi-largeur, hauteur], extrudé vers l'avant sur e, bords arrondis de b
+  const galbe = (g, demi, e, z, m, b) => {
+    const pts = [...demi, ...demi.slice().reverse().map(([x, y]) => [-x, y])].map(([x, y]) => new T.Vector2(x, y));
+    const s = new T.Mesh(new T.ExtrudeGeometry(new T.Shape(pts), { depth: e, bevelEnabled: true, bevelSize: b, bevelThickness: b, bevelSegments: 3 }), m);
+    s.position.z = z;
+    g.add(s);
+  };
+  // Quersus VAOS.2, à ses dimensions : dossier plein à épaules et à ailes basses, appuie-tête en pointe, assise à rebords.
+  // p.ailes : la seconde couleur couvre aussi l'avant des ailes ; p.coutures : elle ne fait que les coutures
+  const vaos = cale((g, { c1, c2 }, p) => {
+    const q = p || {}, m = mat(c1, 0.85), a = mat(c2, 0.85), bord = q.coutures ? m : a, n = mat('#17181a', 0.35), fil = q.coutures ? a : mat('#24262a', 0.8), y = 0.46;
+    for (let i = 0; i < 5; i++) {
+      const t = (i / 5) * Math.PI * 2 + Math.PI / 2, x = Math.cos(t), z = Math.sin(t);
+      tube(g, [0, 0.13, 0], [x * 0.2, 0.115, z * 0.2], 0.028, n);
+      tube(g, [x * 0.2, 0.115, z * 0.2], [x * 0.32, 0.08, z * 0.32], 0.022, n);
+      boule(g, 0.06, 0.062, 0.06, x * 0.32, 0.031, z * 0.32, n);
+    }
+    cyl(g, 0.028, 0.034, 0.24, 0, 0.1, 0, n, 20);
+    box(g, 0.26, 0.05, 0.28, 0, 0.32, 0, n, 0.012);
+    // assise : coussin, rouleau à l'avant, rebords
+    box(g, 0.42, 0.1, 0.46, 0, y - 0.1, 0.02, m, 0.035);
+    box(g, 0.51, 0.1, 0.13, 0, y - 0.1, 0.235, m, 0.045);
+    for (const s of cotes) {
+      box(g, 0.075, 0.12, 0.4, s * 0.225, y - 0.09, -0.02, bord, 0.03);
+      box(g, 0.006, 0.004, 0.42, s * 0.185, y - 0.001, 0.01, fil);
+      // accoudoirs
+      box(g, 0.12, 0.03, 0.06, s * 0.24, 0.335, -0.02, n, 0.008);
+      box(g, 0.035, 0.18, 0.06, s * 0.3, 0.34, -0.02, chrome(), 0.008);
+      box(g, 0.045, 0.2, 0.07, s * 0.3, 0.5, -0.02, n, 0.012);
+      box(g, 0.1, 0.028, 0.24, s * 0.3, 0.7, 0.01, n, 0.012);
+    }
+    decale(g, 0, y - 0.06, -0.2, (s) => {
+      galbe(s, [[0.2, 0.01], [0.25, 0.08], [0.255, 0.2], [0.2, 0.34], [0.278, 0.6], [0.19, 0.725], [0.185, 0.76], [0.115, 0.878]], 0.07, -0.05, bord, 0.012);
+      galbe(s, [[0.115, 0.04], [0.12, 0.64]], 0.018, 0.028, m, 0.006);
+      for (const k of cotes) {
+        const aile = new T.Shape([[0.13, 0.04], [0.19, 0.03], [0.235, 0.09], [0.24, 0.2], [0.185, 0.34], [0.262, 0.6], [0.19, 0.7], [0.135, 0.64]].map(([x, v]) => new T.Vector2(k * x, v)));
+        const f = new T.Mesh(new T.ExtrudeGeometry(aile, { depth: 0.022, bevelEnabled: true, bevelSize: 0.006, bevelThickness: 0.008, bevelSegments: 2 }), q.ailes ? a : m);
+        f.position.z = 0.03;
+        s.add(f);
+        // aile basse, ressortie vers l'avant
+        box(s, 0.05, 0.24, 0.1, k * 0.222, 0.045, 0.045, q.ailes ? a : m, 0.024).rotation.y = -k * 0.35;
+        box(s, 0.004, 0.6, 0.004, k * 0.127, 0.04, 0.056, fil);
+      }
+      galbe(s, [[0.13, 0.655], [0.176, 0.755], [0.108, 0.866]], 0.026, 0.032, m, 0.008);
+      box(s, 0.27, 0.005, 0.004, 0, 0.645, 0.056, fil);
+    }).rotation.x = -0.13;
+  });
   // siège de simulation de conduite : châssis, volant, pédales
   const simulateur = (g, { w, d, h, c1, c2 }) => {
     const m = mat(c1, 0.5, 0.4), t = mat(c2, 0.8), z0 = -d / 2, x = w / 2 - 0.025, zv = d * 0.12, yv = h * 0.62;
@@ -449,6 +496,7 @@
     tablette: forme('ecranPC', ['Coque', 'Support'], tablette, { c2: ARGENT, ...pose }),
     consoleJeu: forme('rect', ['Coque', 'Éclairage'], consoleJeu, { c2: '#4aa8ff', elev: 0.5 }),
     fauteuilJeu: forme('chair', ['Revêtement', 'Bandes'], fauteuilJeu, { c2: '#c2242b' }),
+    vaos: forme('chair', ['Revêtement', 'Bords'], vaos, { c2: '#d8d3d2' }),
     simulateur: forme('simulateur', ['Châssis', 'Siège'], simulateur, { c2: '#26282b' }),
     projecteur: forme('rect', ['Coque'], projecteur, { elev: 2.25, plafond: true }),
     toile: forme('wall', ['Carter'], toile, mural(0.85)),
@@ -467,5 +515,11 @@
     ['Box internet', 22, 18, 5, 'boxInternet', BLANC], ['Routeur Wi-Fi', 26, 18, 18, 'routeur', NOIR], ['Serveur NAS', 20, 22, 17, 'nas', NOIR], ['Baie réseau murale', 60, 45, 50, 'baie', NOIR], ['Onduleur', 13, 34, 22, 'onduleur', NOIR], ['Multiprise', 36, 5.5, 4, 'multiprise', BLANC],
     ['Console de jeux et sa manette', 30, 38, 7, 'consoleJeu', NOIR], ['Fauteuil de jeu', 70, 68, 130, 'fauteuilJeu', NOIR], ['Siège de simulation de conduite', 60, 145, 115, 'simulateur', NOIR],
     ['Vidéoprojecteur au plafond', 32, 26, 25, 'projecteur', BLANC], ['Écran de projection 100 pouces', 239, 9, 150, 'toile', BLANC],
+  ]);
+  // Quersus VAOS.2 : 68 à 73 cm de large, 125 à 132 cm de haut, assise de 43 à 50 cm (schémas du fabricant). La profondeur est estimée, les teintes sont relevées à l'œil.
+  const q = (nom, c1, c2, o) => ['Fauteuil de jeu Quersus VAOS.' + nom, 70, 70, 128, 'vaos', c1, o || null, { c2 }];
+  gamme('g_', 'info', [
+    q('2.5 bleu saphir', '#3f5273', '#d8d3d2'), q('2.5 gris New York', '#484b50', '#8b8e93'), q('2.5 gris anthracite', '#2d3034', '#55585d'), q('2.5 noir onyx', '#1f2023', '#3a3c40'),
+    q('2.2 noir et gris titane', '#1f2023', '#85888c', { ailes: true }), q('2.3 noir à coutures rouges', '#1f2023', '#b3262c', { coutures: true }), q('2.4 blanc et noir', '#ececea', '#1f2023'),
   ]);
 })();

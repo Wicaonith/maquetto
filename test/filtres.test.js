@@ -26,10 +26,11 @@ test('le nom du meuble précise sa rubrique', () => {
   for (const nom of Object.keys(attendu)) assert.deepEqual(F.pieces(nomme(nom)), attendu[nom], nom);
 });
 
-test('l’enseigne vient de la rubrique, ou de la marque pour le sport', () => {
+test('l’enseigne vient de la rubrique, ou de la marque écrite dans le nom', () => {
   assert.equal(F.enseigne(nomme('KIVIK canapé 3 places')), 'IKEA');
   assert.equal(F.enseigne(nomme('Canapé 3 places')), 'Sans marque');
   assert.equal(F.enseigne(nomme('Ballon de gym DOMYOS 65')), 'Decathlon');
+  assert.equal(F.enseigne(nomme('Fauteuil de jeu Quersus VAOS.2.5 bleu saphir')), 'Quersus');
   assert.equal(F.enseigne(nomme('Tapis de yoga 173 × 61')), 'Sans marque');
 });
 

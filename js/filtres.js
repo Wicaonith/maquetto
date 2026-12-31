@@ -36,7 +36,8 @@
   ];
   // dans ces rubriques, la pièce est sûre : le nom ne peut qu'en ajouter une
   const SURES = new Set(['salon', 'chambre', 'cuisine', 'sdb', 'deco', 'info', 'sport', 'structure', 'jardin']);
-  const DECATHLON = /DOMYOS|CORENGTH|PONGORI|OUTSHOCK|TARMAK|VAN RYSEL/;
+  // marques reconnues au nom du modèle, dans les rubriques sans enseigne
+  const MARQUES = [[/DOMYOS|CORENGTH|PONGORI|OUTSHOCK|TARMAK|VAN RYSEL/, 'Decathlon'], [/Quersus/, 'Quersus']];
 
   const rubrique = (cat) => {
     const fin = cat.replace(/^[a-z]{2}_/, '');
@@ -55,7 +56,9 @@
   function enseigne(d) {
     if (d.custom) return 'Mes meubles';
     const nom = C.cats.find((c) => c.id === d.cat).name;
-    return nom.includes(' · ') ? nom.split(' · ')[0] : DECATHLON.test(d.name) ? 'Decathlon' : 'Sans marque';
+    if (nom.includes(' · ')) return nom.split(' · ')[0];
+    const marque = MARQUES.find(([motif]) => motif.test(d.name));
+    return marque ? marque[1] : 'Sans marque';
   }
   // Un modèle convient si chaque mot cherché est dans son nom ou celui de son enseigne (« canapé but »), et s'il passe les deux filtres.
   function convient(d, f) {
