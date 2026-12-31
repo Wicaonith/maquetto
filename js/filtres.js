@@ -8,9 +8,10 @@
     ['deco', 'Déco & luminaires'], ['enfant', 'Enfant'], ['jardin', 'Jardin & garage'], ['sport', 'Sport & jeux'], ['elec', 'Électricité'], ['eau', 'Plomberie'], ['structure', 'Formes, escaliers'],
   ];
   // Pièce d'une rubrique, à défaut d'indice dans le nom du meuble. Rubriques d'enseigne : la fin de l'identifiant (ik_salon, ca_sdb…).
-  const RUBRIQUES = { kallax: 'rangement', rang: 'rangement', repas: 'cuisine', retire: 'rangement' };
+  const RUBRIQUES = { kallax: 'rangement', rang: 'rangement', repas: 'cuisine', info: 'bureau', retire: 'rangement' };
   // Le nom précise la rubrique : ces pièces la remplacent, la première règle qui convient l'emporte. Noms sans accents, en minuscules.
   const REGLES = [
+    [/console de jeux|fauteuil de jeu|projection|videoprojecteur|caisson de basses/, ['salon']],
     [/jardin|balcon|applaro|lacko|naterial|garage|etabli|armoire (haute|basse) resine/, ['jardin']],
     [/plante|litiere|arbre a chat/, ['deco']],
     [/muret|mur avance/, ['structure']],
@@ -34,7 +35,7 @@
     [/radiateur/, ['deco']],
   ];
   // dans ces rubriques, la pièce est sûre : le nom ne peut qu'en ajouter une
-  const SURES = new Set(['salon', 'chambre', 'cuisine', 'sdb', 'deco', 'sport', 'structure', 'jardin']);
+  const SURES = new Set(['salon', 'chambre', 'cuisine', 'sdb', 'deco', 'info', 'sport', 'structure', 'jardin']);
   const DECATHLON = /DOMYOS|CORENGTH|PONGORI|OUTSHOCK|TARMAK|VAN RYSEL/;
 
   const rubrique = (cat) => {

@@ -90,6 +90,7 @@
     { id: 'cuisine', name: 'Cuisine & repas' },
     { id: 'sdb', name: 'Salle de bain' },
     { id: 'deco', name: 'Déco & luminaires' },
+    { id: 'info', name: 'Informatique & multimédia' },
     { id: 'sport', name: 'Sport & jeux' },
     { id: 'elec', name: 'Électricité' },
     { id: 'eau', name: 'Plomberie' },

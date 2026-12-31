@@ -38,6 +38,7 @@ Le programme n'est pas signé : Windows et macOS demandent une confirmation au p
   peuvent suivre un escalier.
 - Un catalogue de plus de 900 meubles redimensionnables, où l'on cherche par nom, par pièce ou par enseigne. Armoires, cuisines, canapés, lits et
   bureaux se composent dans le panneau de droite.
+- Matériel informatique et multimédia : écrans, ordinateurs, claviers, imprimantes, réseau, son, projection.
 - Matériel de sport et jeux : appareils de musculation et de cardio, bancs, haltères, ping-pong, baby-foot, billard.
 - Étagères murales avec équerres au choix, à crémaillère ou d'angle.
 - Sélection de plusieurs meubles pour les aligner, les répartir, les grouper ou les copier d'un plan à l'autre.
