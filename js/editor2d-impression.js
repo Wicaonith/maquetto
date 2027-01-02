@@ -60,8 +60,8 @@
     ecrit('0', x0, l1 + 6, 10, 'center');
     ecrit(m + ' m', x0 + l, l1 + 6, 10, 'center');
   }
-  // la page du niveau i : le plan centré, à l'échelle, puis le pied de page
-  function page(i, format, echelle) {
+  // la page du niveau i : son titre en haut, le plan centré, à l'échelle, puis le pied de page
+  function page(i, format, echelle, titre) {
     const b = cadre(i), f = P.feuille(format, echelle, b.w, b.h), scale = (1000 / echelle) * PX;
     M.state.cur = i;
     const vue = { scale, ox: (f.w * PX) / 2 - ((b.x0 + b.x1) / 2) * scale, oy: ((f.h - P.PIED) * PX) / 2 - ((b.y0 + b.y1) / 2) * scale };
@@ -69,6 +69,7 @@
     etat.zone = { x0: m, y0: m, x1: f.w * PX - m, y1: (f.h - P.PIED) * PX - m - 6 };
     const url = surFeuille(f.w * PX, f.h * PX, DPI / 96, vue, () => {
       drawPlan();
+      ecrit(M.level.name + ' · ' + titre, m, 8 * PX, 15, 'left', true);
       piedDePage(f, echelle, surfaces(), true);
     });
     return enPage(url, f);
@@ -120,22 +121,34 @@
     const pages = pagesFaces(faces, format);
     return pages && P.pdf(pages);
   };
+  // les pages de chaque plan, suivies de ses quantités ; celles d'un plan qui mêle les réseaux viennent à la fin
+  function pagesPlans(plans, format, echelle, notes) {
+    const vus = Object.keys(RESEAUX).filter((k) => plans.some((p) => p.quoi.includes(k))), faits = new Set();
+    const quantites = (k) => {
+      faits.add(k);
+      return pagesReseau(k, [...new Set(plans.filter((p) => p.quoi.includes(k)).flatMap((p) => p.niveaux))].sort((a, b) => a - b));
+    };
+    const pages = plans.flatMap((p) => {
+      etat.montrer = voir(p.quoi, notes);
+      return p.niveaux.map((i) => page(i, format, echelle, p.nom)).concat(RESEAUX[p.id] ? quantites(p.id) : []);
+    });
+    return pages.concat(vus.filter((k) => !faits.has(k)).flatMap(quantites));
+  }
+  const voir = (quoi, notes) => ({ meubles: quoi.includes('meubles'), elec: quoi.includes('elec'), eau: quoi.includes('eau'), notes });
   /**
-   * Le plan à l'échelle, une page par niveau, puis les quantités de l'électricité et de la plomberie s'il y en a, et les murs demandés. Tout se dessine dans le canvas du plan, remis en état avant de rendre la main.
-   * @param {number[]} niveaux @param {string} format 'A4' ou 'A3' @param {number} echelle 50 pour 1/50
-   * @param {{meubles: boolean, elec: boolean, eau: boolean, notes: boolean}} [montrer] tout par défaut
-   * @param {Object[]} [faces] murs vus de face à ajouter
+   * Les plans à l'échelle, une page par niveau, avec les quantités de l'électricité et de la plomberie, puis les murs demandés. Tout se dessine dans le canvas du plan, remis en état avant de rendre la main.
+   * @param {{id: string, nom: string, quoi: string[], niveaux: number[]}[]} plans choisis dans S3D.Impression.plans
+   * @param {string} format 'A4' ou 'A3' @param {number} echelle 50 pour 1/50
+   * @param {{notes?: boolean, faces?: Object[]}} [options] notes montrées, sauf avis contraire ; murs vus de face à ajouter
    * @returns {Uint8Array} fichier PDF
    */
-  E.toPDF = function (niveaux, format, echelle, montrer, faces = []) {
+  E.toPDF = function (plans, format, echelle, { notes = true, faces = [] } = {}) {
     const cur = M.state.cur, sel = M.sel, hover = etat.hover;
     M.sel = etat.hover = null;
-    etat.montrer = Object.assign({ meubles: true, elec: true, eau: true, notes: true }, montrer);
     etat.export = 'feuille';
     try {
-      const pages = niveaux.map((i) => page(i, format, echelle));
-      const murs = pagesFaces(faces.map((x) => F.filtrer(x, etat.montrer)), format) || [];
-      return P.pdf(pages.concat(Object.keys(RESEAUX).filter((k) => etat.montrer[k]).flatMap((k) => pagesReseau(k, niveaux)), murs));
+      const pages = pagesPlans(plans, format, echelle, notes), tout = voir(plans.flatMap((p) => p.quoi), notes);
+      return P.pdf(pages.concat(pagesFaces(faces.map((x) => F.filtrer(x, tout)), format) || []));
     } finally {
       M.state.cur = cur;
       etat.montrer = etat.zone = null;

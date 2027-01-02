@@ -252,6 +252,24 @@ const ESSAIS = [
     egal(await lire('String.fromCharCode(...telecharge.octets.slice(0, 8))'), '%PDF-1.4', 'début du fichier');
     egal(await vue(), avant, 'vue après le PDF');
   }],
+  ['réunir plusieurs plans et étages dans un PDF', async () => {
+    await lire(`(() => { S3D.sample(); const M = S3D.Model; M.addFurniture('elec_prise', 1, 1); M.addFurniture('eau_deux', 5, 1); M.addLevel(true); M.addFurniture('wardrobe', 2, 2); M.commit(); })()`);
+    const cases = () => lire("[...document.querySelectorAll('.plans-pdf label')].map((l) => l.textContent.trim() + (l.firstChild.checked ? ' +' : ''))");
+    const pages = () => lire("(new TextDecoder('latin1').decode(telecharge.octets).match(/Type \\/Page /g) || []).length");
+    await touche('p', CTRL);
+    egal(await cases(), ['Plan meublé +', 'Murs seuls', 'Électricité', 'Plomberie', 'Technique +'], 'plans proposés');
+    await clic(await bouton('Créer le PDF'));
+    egal(await pages(), 5, 'deux étages meublés, un technique, deux pages de quantités');
+    // rien de coché : la fenêtre reste ouverte
+    await touche('p', CTRL);
+    await clic(await centre("document.querySelectorAll('.plans-pdf input')[0]"));
+    await clic(await centre("document.querySelectorAll('.plans-pdf input')[4]"));
+    await clic(await bouton('Créer le PDF'));
+    egal(await lire('S3D.UI.modalOpen()'), true, 'fenêtre sans plan coché');
+    await clic(await centre("document.querySelectorAll('.plans-pdf input')[2]"));
+    await clic(await bouton('Créer le PDF'));
+    egal(await pages(), 2, 'électricité et ses quantités');
+  }],
   ['sélectionner en 3D, puis visiter à pied', async () => {
     await lire('S3D.sample()');
     await clic(await bouton('Vue 3D'));
@@ -365,7 +383,8 @@ const ESSAIS = [
     // le PDF d'une pièce : le plan, puis ses murs ; la vue 3D retrouve sa taille
     const taille = () => lire('[S3D.View3D.base.etat.dom.width, S3D.View3D.base.etat.dom.height]'), avant = await taille();
     const pages = (pdf) => lire(`(new TextDecoder('latin1').decode(${pdf}).match(/Type \\/Page /g) || []).length`);
-    egal([await pages("S3D.Editor.toPDF([0], 'A4', 50)"), (await pages("S3D.Editor.toPDF([0], 'A4', 50, {}, S3D.Face.pieces()[0].faces)")) > 1], [1, true], 'pages');
+    const pdf = (faces) => pages(`S3D.Editor.toPDF(S3D.Impression.plans([0]).filter((p) => p.id === 'complet'), 'A4', 50, { faces: ${faces} })`);
+    egal([await pdf('[]'), (await pdf('S3D.Face.pieces()[0].faces')) > 1], [1, true], 'pages');
     egal(await taille(), avant, 'taille de la vue 3D');
     await touche('Escape');
   }],
@@ -508,7 +527,7 @@ const ESSAIS = [
     await clic(await champ('Plomberie'));
     await clic(await ecran(s));
     egal(await lire('S3D.Model.selFurn().some((f) => f.type === "eau_deux")'), false, 'masquée, elle ne se choisit plus');
-    egal(await lire(`(() => { const n = (x) => (new TextDecoder('latin1').decode(S3D.Editor.toPDF([0], 'A4', 50, x)).match(/Type \\/Page /g) || []).length; return [n({}), n({ eau: false })]; })()`), [2, 1], 'page des quantités');
+    egal(await lire(`(() => { const n = (id) => (new TextDecoder('latin1').decode(S3D.Editor.toPDF(S3D.Impression.plans([0]).filter((p) => p.id === id), 'A4', 50)).match(/Type \\/Page /g) || []).length; return [n('eau'), n('murs')]; })()`), [2, 1], 'page des quantités');
   }],
   ['poser un papier peint et un soubassement, annuler et rétablir', async () => {
     await lire(`(() => { const M = S3D.Model; M.load(M.blank()); [[0, 0], [4, 0], [4, 3], [0, 3]].forEach(([x, y], i, l) => M.addWall({ x, y }, { x: l[(i + 1) % 4][0], y: l[(i + 1) % 4][1] })); M.commit(); const w = M.walls[0]; M.select({ kind: 'wall', id: w.id, side: M.wallSideRoom(w.id, 'L') ? 'L' : 'R' }); })()`);

@@ -1,8 +1,8 @@
 // Plan à l'échelle : choix de la feuille et fichier PDF.
 'use strict';
 const { test } = require('node:test'), assert = require('node:assert/strict');
-const { S3D } = require('./outils.js');
-const P = S3D.Impression;
+const { S3D, neuf } = require('./outils.js');
+const P = S3D.Impression, M = S3D.Model;
 
 test('la feuille se met dans le sens où le plan tient', () => {
   assert.deepEqual(P.feuille('A4', 50, 10, 6), { w: 297, h: 210 });
@@ -16,6 +16,24 @@ test('les échelles proposées conviennent à tous les niveaux', () => {
   assert.deepEqual(P.echelles('A4', [{ w: 10, h: 6 }]), [50, 75, 100, 200]);
   assert.deepEqual(P.echelles('A4', [{ w: 10, h: 6 }, { w: 20, h: 12 }]), [100, 200]);
   assert.deepEqual(P.echelles('A4', [{ w: 200, h: 6 }]), []);
+});
+
+test('les plans proposés suivent ce que contient chaque niveau', () => {
+  const lire = (niveaux) => P.plans(niveaux).map((p) => p.id + (p.coche ? '+' : '') + ' ' + p.niveaux.join());
+  neuf();
+  assert.deepEqual(lire([0]), ['murs+ 0']); // des notes seulement
+  M.addWall({ x: 0, y: 0 }, { x: 4, y: 0 });
+  assert.deepEqual(lire([0]), ['murs+ 0']);
+  M.addFurniture('elec_prise', 1, 1);
+  assert.deepEqual(lire([0]), ['murs 0', 'elec+ 0']);
+  M.addLevel(true);
+  M.addFurniture('wardrobe', 2, 2);
+  M.addFurniture('eau_deux', 1, 1);
+  assert.deepEqual(lire([0, 1]), ['complet+ 0,1', 'murs 0', 'elec 0', 'eau 1', 'technique+ 0,1']);
+  assert.deepEqual(lire([1]), ['complet+ 1', 'eau+ 1']);
+  // un escalier se voit avec les murs
+  M.addFurniture('railing', 3, 3);
+  assert.deepEqual(lire([1]), ['complet+ 1', 'murs 1', 'eau+ 1']);
 });
 
 test('le PDF a une page par image, à la taille de la feuille', () => {

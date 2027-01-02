@@ -1,7 +1,7 @@
 /* Plan à l'échelle : place sur la feuille et fichier PDF. Le dessin des pages est dans editor2d-impression.js */
 (function () {
   'use strict';
-  const S3D = window.S3D;
+  const S3D = window.S3D, M = S3D.Model, C = S3D.Catalog;
   const P = (S3D.Impression = {});
   P.FORMATS = { A4: [297, 210], A3: [420, 297] }; // en mm, en paysage
   P.ECHELLES = [20, 25, 50, 75, 100, 200];
@@ -21,6 +21,29 @@
   };
   /** Échelles auxquelles des plans, donnés par leurs tailles { w, h } en mètres, tiennent tous sur ce format ; la plus grande d'abord. */
   P.echelles = (format, tailles) => P.ECHELLES.filter((e) => tailles.every((t) => P.feuille(format, e, t.w, t.h)));
+
+  // plans au choix : [id, titre, ce qu'on y voit en plus des murs]
+  const PLANS = [['complet', 'Plan meublé', ['meubles', 'elec', 'eau']], ['murs', 'Murs seuls', []], ['elec', 'Électricité', ['elec']], ['eau', 'Plomberie', ['eau']], ['technique', 'Technique', ['elec', 'eau']]];
+  // ce que contient un niveau : 'murs' (avec escaliers et poteaux), 'meubles', 'elec', 'eau'
+  function contenu(i) {
+    const lv = M.state.levels[i], types = lv.furniture.map((f) => C.get(f.type) || {});
+    return new Set([...(lv.walls.length ? ['murs'] : []), ...types.map((d) => (d.arch ? 'murs' : d.reseau || d.tuyau || 'meubles'))]);
+  }
+  /**
+   * Plans qui ont quelque chose à montrer, avec leurs niveaux. « Technique » demande de l'électricité et de la plomberie.
+   * @param {number[]} niveaux
+   * @returns {{id: string, nom: string, quoi: string[], niveaux: number[], coche: boolean}[]} coche : choisi au départ
+   */
+  P.plans = function (niveaux) {
+    const contenus = new Map(niveaux.map((i) => [i, contenu(i)])), a = (k) => [...contenus.values()].some((c) => c.has(k)), deux = a('elec') && a('eau');
+    const plans = PLANS.filter(([id]) => (id === 'complet' ? a('meubles') : id === 'technique' ? deux : a(id))).map(([id, nom, quoi]) => ({
+      id, nom, quoi, niveaux: niveaux.filter((i) => (quoi.length ? quoi : ['murs']).some((k) => contenus.get(i).has(k))), coche: id === 'complet' || id === 'technique' || (id !== 'murs' && !deux),
+    }));
+    // un plan qui n'a que des notes
+    if (!plans.length) plans.push({ id: 'murs', nom: 'Murs seuls', quoi: [], niveaux, coche: true });
+    if (!plans.some((p) => p.coche)) plans[0].coche = true;
+    return plans;
+  };
 
   /**
    * Fichier PDF d'une image JPEG par page, à la taille exacte de la feuille.

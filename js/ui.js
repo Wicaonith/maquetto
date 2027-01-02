@@ -119,7 +119,7 @@
     add('Comparer', 'Dans « Mes plans », ce bouton met un autre plan à côté de celui qui est ouvert, en 2D ou en 3D. Ce qui a changé est en couleur et dans une liste.');
     add('Fichiers', 'Pour changer d’ordinateur ou garder une copie ailleurs : « Tout copier dans un fichier », dans « Mes plans », prend aussi « Mes meubles » et « Mes groupes ». « Ouvrir un fichier… » les reprend.');
     add('Mur de face', 'Sélectionnez un mur, puis « Vue de face » à droite. Ses meubles, prises et ouvertures y sont cotés. Le PDF peut aussi prendre tous les murs d’une pièce.');
-    add('Exporter', 'Images, plan à l’échelle en PDF avec les cotes, liste des meubles par pièce, et copie du plan dans un fichier.');
+    add('Exporter', 'Images, plan à l’échelle en PDF avec les cotes (tous les étages, avec ou sans meubles), liste des meubles par pièce, et copie du plan dans un fichier.');
     UI.modal('Aide et raccourcis', null, el('div', null, raccourcis, el('div', { class: 'help-grid' }, rows), UI.piedAide()), [{ label: 'Revoir la visite guidée', action: () => setTimeout(UI.visiteGuidee) }, { label: 'Fermer', primary: true }]);
     document.querySelector('.dialog').classList.add('large');
   };

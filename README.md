@@ -47,8 +47,8 @@ Le programme n'est pas signé : Windows et macOS demandent une confirmation au p
 - Autant de plans qu'on veut dans « Mes plans », enregistrés tout seuls. On peut dupliquer un plan pour essayer un autre aménagement.
 - Deux plans côte à côte, en 2D ou en 3D, avec la liste de ce qui a été déplacé, changé, ajouté ou retiré.
 - Création de meubles sur mesure, à retrouver dans « Mes meubles » et à exporter dans un fichier.
-- Plan à l'échelle en PDF (A4 ou A3), avec les quantités de l'électricité et de la plomberie pour un artisan. On choisit d'y montrer les meubles,
-  l'électricité, la plomberie et les notes.
+- Plan à l'échelle en PDF (A4 ou A3), avec les quantités de l'électricité et de la plomberie pour un artisan. Le même fichier
+  peut réunir tous les étages et plusieurs plans : meublé, murs seuls, électricité, plomberie, ou les deux réseaux ensemble.
 - Un mur vu de face avec ses meubles, ses prises et leurs cotes, en image ou à l'échelle. Le PDF peut prendre tous ceux d'une pièce.
 - Images du plan et de la 3D, et liste des meubles par pièce à imprimer ou à ouvrir dans un tableur.
 - En option, création d'un meuble à partir d'une photo, ou d'un plan à partir d'une image, avec Claude. Il faut sa propre clé API.

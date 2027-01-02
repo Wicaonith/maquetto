@@ -34,12 +34,28 @@
   };
 
   // ------------------------------------------------------------------ plan à l'échelle
-  /** Fenêtre « Plan à l'échelle » : niveau, format et échelle du PDF. */
+  // cases des plans à mettre dans le PDF. Rend { zone, maj(niveaux), choisis() } ; un choix reste quand on change de niveau
+  function choixPlans() {
+    const zone = el('div', { class: 'ctl plans-pdf' }), choix = {};
+    let plans = [];
+    const coche = (p) => choix[p.id] ?? p.coche;
+    return {
+      zone,
+      maj(niveaux) {
+        plans = P.plans(niveaux);
+        zone.replaceChildren(...plans.map((p) => UI.caseACocher(p.nom, coche(p), (oui) => {
+          choix[p.id] = oui;
+        })));
+      },
+      choisis: () => plans.filter(coche),
+    };
+  }
+  /** Fenêtre « Plan à l'échelle » : niveaux, plans, format et échelle du PDF. */
   UI.pdfDialog = function () {
     const tous = E.aImprimer(), affiche = tous.filter((n) => n.i === M.state.cur);
     if (!tous.length) return UI.toast('Le plan est vide');
     const liste = (options) => el('select', null, options.map(([v, t]) => el('option', { value: v }, t)));
-    const niveau = liste([...(affiche.length ? [['affiche', M.level.name]] : []), ...(tous.length > 1 || !affiche.length ? [['tous', 'Tous les niveaux, une page chacun']] : [])]);
+    const niveau = liste([...(tous.length > 1 || !affiche.length ? [['tous', 'Tous, une page chacun']] : []), ...(affiche.length ? [['affiche', M.level.name]] : [])]);
     const format = liste(Object.keys(P.FORMATS).map((f) => [f, f])), echelle = liste([]), note = el('p', { class: 'hint-text' });
     const choisis = () => (niveau.value === 'tous' ? tous : affiche);
     // seules les échelles où le plan tient sur la feuille sont proposées
@@ -48,15 +64,11 @@
       echelle.replaceChildren(...e.map((x) => el('option', { value: x }, '1/' + x + ' (1 m = ' + U.fmt(100 / x, Number.isInteger(100 / x) ? 0 : 1) + ' cm)')));
       note.textContent = e.length ? 'À l’impression, choisissez « Taille réelle » ou 100 %. La règle en bas de page permet de vérifier.' : 'Le plan est trop grand pour ce format, même à 1/200.';
     };
-    // n'imprimer que ce qui sert : un électricien ou un plombier se passe des meubles
-    const montrer = {}, a = (f) => M.state.levels.some(f), type = (f) => S3D.Catalog.get(f.type) || {};
-    const cases = [['meubles', 'Meubles', a((lv) => lv.furniture.some((f) => !type(f).reseau && !type(f).tuyau && !type(f).arch))], ['elec', 'Électricité', a((lv) => lv.furniture.some((f) => type(f).reseau === 'elec'))], ['eau', 'Plomberie', a((lv) => lv.furniture.some((f) => type(f).reseau === 'eau' || type(f).tuyau))], ['notes', 'Notes', a((lv) => lv.notes.length)]]
-      .filter(([, , existe]) => existe).map(([k, texte]) => {
-        montrer[k] = true;
-        return UI.caseACocher(texte, true, (oui) => {
-          montrer[k] = oui;
-        });
-      });
+    const plans = choixPlans();
+    let notes = true;
+    const caseNotes = choisis().some(({ i }) => M.state.levels[i].notes.length) && UI.caseACocher('Montrer les notes', true, (oui) => {
+      notes = oui;
+    });
     // murs vus de face : aucun, ceux d'une pièce, ou tous
     const faces = liste([]);
     let pieces = [];
@@ -67,15 +79,20 @@
     format.onchange = maj;
     niveau.onchange = () => {
       maj();
+      plans.maj(choisis().map((n) => n.i));
       majFaces();
     };
     niveau.onchange();
-    UI.modal('Plan à l’échelle', 'Un PDF avec les cotes, à imprimer.', el('div', null, ligne('Niveau', niveau), ligne('Format', format), ligne('Échelle', echelle), cases.length ? ligne('Montrer', cases) : null, pieces.length ? ligne('Murs de face', faces) : null, note), [
+    UI.modal('Plan à l’échelle', 'Un PDF avec les cotes, à imprimer.', el('div', null, ligne('Niveau', niveau), ligne('Format', format), ligne('Échelle', echelle), ligne('Plans', plans.zone), caseNotes ? ligne('Notes', caseNotes) : null, pieces.length ? ligne('Murs de face', faces) : null, note), [
       { label: 'Annuler' },
       { label: 'Créer le PDF', primary: true, action: () => {
         if (!echelle.value) return false;
+        if (!plans.choisis().length) {
+          UI.toast('Cochez au moins un plan');
+          return false;
+        }
         const murs = faces.value === '' ? [] : (faces.value === 'toutes' ? pieces : [pieces[+faces.value]]).flatMap((p) => p.faces);
-        U.download(nomFichier() + '_1-' + echelle.value + '.pdf', E.toPDF(choisis().map((n) => n.i), format.value, +echelle.value, montrer, murs), 'application/pdf');
+        U.download(nomFichier() + '_1-' + echelle.value + '.pdf', E.toPDF(plans.choisis(), format.value, +echelle.value, { notes, faces: murs }), 'application/pdf');
       } },
     ]);
   };
